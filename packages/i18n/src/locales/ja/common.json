@@ -47,7 +47,13 @@
   "saving": "保存中",
   "save_changes": "変更を保存",
   "deactivate_account": "アカウントを無効化",
-  "deactivate_account_description": "アカウントを無効化すると、そのアカウント内のすべてのデータとリソースが完全に削除され、復元できなくなります。",
+  "deactivate_account_description": "サインアウトされ、ワークスペースとプロジェクトにアクセスできなくなります。データは削除されません。",
+  "ask_to_delete_data": "データの削除を依頼する",
+  "legal_links": {
+    "privacy": "プライバシー",
+    "terms": "利用規約",
+    "cookies": "Cookie"
+  },
   "profile_settings": "プロフィール設定",
   "your_account": "あなたのアカウント",
   "security": "セキュリティ",

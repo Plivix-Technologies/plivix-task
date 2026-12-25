@@ -47,7 +47,13 @@
   "saving": "儲存中",
   "save_changes": "儲存變更",
   "deactivate_account": "停用帳號",
-  "deactivate_account_description": "停用帳號時，該帳號內的所有資料和資源將被永久移除，且無法復原。",
+  "deactivate_account_description": "您將登出，並失去對工作區和專案的存取權。此操作不會刪除您的資料。",
+  "ask_to_delete_data": "要求刪除您的資料",
+  "legal_links": {
+    "privacy": "隱私權",
+    "terms": "條款",
+    "cookies": "Cookie"
+  },
   "profile_settings": "個人資料設定",
   "your_account": "您的帳號",
   "security": "安全性",

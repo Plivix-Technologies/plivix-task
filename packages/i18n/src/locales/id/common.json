@@ -47,7 +47,13 @@
   "saving": "Menyimpan",
   "save_changes": "Simpan perubahan",
   "deactivate_account": "Nonaktifkan akun",
-  "deactivate_account_description": "Saat menonaktifkan akun, semua data dan sumber daya dalam akun tersebut akan dihapus secara permanen dan tidak dapat dipulihkan.",
+  "deactivate_account_description": "Anda akan keluar dan kehilangan akses ke ruang kerja dan proyek Anda. Ini tidak menghapus data Anda.",
+  "ask_to_delete_data": "Minta kami menghapus data Anda",
+  "legal_links": {
+    "privacy": "Privasi",
+    "terms": "Ketentuan",
+    "cookies": "Cookie"
+  },
   "profile_settings": "Pengaturan profil",
   "your_account": "Akun Anda",
   "security": "Keamanan",

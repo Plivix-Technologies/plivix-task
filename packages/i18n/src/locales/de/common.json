@@ -47,7 +47,13 @@
   "saving": "Wird gespeichert",
   "save_changes": "Änderungen speichern",
   "deactivate_account": "Konto deaktivieren",
-  "deactivate_account_description": "Wenn Sie Ihr Konto deaktivieren, werden alle damit verbundenen Daten und Ressourcen dauerhaft gelöscht und können nicht wiederhergestellt werden.",
+  "deactivate_account_description": "Sie werden abgemeldet und verlieren den Zugriff auf Ihre Arbeitsbereiche und Projekte. Ihre Daten werden dadurch nicht gelöscht.",
+  "ask_to_delete_data": "Löschung Ihrer Daten anfordern",
+  "legal_links": {
+    "privacy": "Datenschutz",
+    "terms": "Nutzungsbedingungen",
+    "cookies": "Cookies"
+  },
   "profile_settings": "Profileinstellungen",
   "your_account": "Ihr Konto",
   "security": "Sicherheit",

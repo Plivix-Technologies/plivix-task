@@ -47,7 +47,13 @@
   "saving": "Ukladanie",
   "save_changes": "Uložiť zmeny",
   "deactivate_account": "Deaktivovať účet",
-  "deactivate_account_description": "Pri deaktivácii účtu budú všetky dáta a prostriedky v rámci tohto účtu trvalo odstránené a nedajú sa obnoviť.",
+  "deactivate_account_description": "Budete odhlásení a stratíte prístup k svojim pracovným priestorom a projektom. Vaše údaje sa tým nevymažú.",
+  "ask_to_delete_data": "Požiadať o vymazanie údajov",
+  "legal_links": {
+    "privacy": "Súkromie",
+    "terms": "Podmienky",
+    "cookies": "Súbory cookie"
+  },
   "profile_settings": "Nastavenia profilu",
   "your_account": "Váš účet",
   "security": "Zabezpečenie",

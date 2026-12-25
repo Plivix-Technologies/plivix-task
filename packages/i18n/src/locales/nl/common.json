@@ -47,7 +47,13 @@
   "saving": "Opslaan",
   "save_changes": "Wijzigingen opslaan",
   "deactivate_account": "Account deactiveren",
-  "deactivate_account_description": "Bij het deactiveren van een account worden alle gegevens en bronnen binnen dat account permanent verwijderd en kunnen ze niet worden hersteld.",
+  "deactivate_account_description": "Je wordt uitgelogd en verliest de toegang tot je werkruimtes en projecten. Je gegevens worden hiermee niet verwijderd.",
+  "ask_to_delete_data": "Vraag ons je gegevens te verwijderen",
+  "legal_links": {
+    "privacy": "Privacy",
+    "terms": "Voorwaarden",
+    "cookies": "Cookies"
+  },
   "profile_settings": "Profielinstellingen",
   "your_account": "Jouw account",
   "security": "Beveiliging",
