@@ -15,7 +15,7 @@ x-service: &service
 
 x-backend: &backend
   <<: *service
-  image: ghcr.io/plivix-technologies/plivix-task:backend-a5a35349123bf62d2cfd4b365bcd45e0ffc0f13f
+  image: ghcr.io/plivix-technologies/plivix-task:backend-0ec89dfe5e4912e3b99b3579732cdca1736fe928
   environment:
     WEB_URL: https://${APP_DOMAIN:?e.g. plane.example.com}
     CORS_ALLOWED_ORIGINS: https://${APP_DOMAIN}
@@ -51,6 +51,10 @@ x-backend: &backend
     # Calls in the office. Without the secret, rooms and meetings work and calls are off.
     LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-}
     LIVEKIT_URL: wss://${APP_DOMAIN}/livekit
+    # Plivix Monitor. Without the key, its sign-in with Tasks is off.
+    PLIVIX_MONITOR_URL: ${PLIVIX_MONITOR_URL:-https://monitor.plivix.tech}
+    PLIVIX_MONITOR_KEY: ${PLIVIX_MONITOR_KEY:-}
+    PLIVIX_MONITOR_WORKSPACE: ${PLIVIX_MONITOR_WORKSPACE:-}
 
 services:
   plane-proxy:
@@ -61,7 +65,7 @@ services:
       SETUP_CODE: ${SETUP_CODE:?long random, letters and digits}
       # The workflow puts the commit here. Without a change in this service, Docker Compose keeps the
       # running container, and with it the old caddyfile.
-      RELEASE: a5a35349123bf62d2cfd4b365bcd45e0ffc0f13f
+      RELEASE: 0ec89dfe5e4912e3b99b3579732cdca1736fe928
     configs:
       - source: caddyfile
         target: /etc/caddy/Caddyfile
@@ -71,22 +75,22 @@ services:
 
   plane-web:
     <<: *service
-    image: ghcr.io/plivix-technologies/plivix-task:frontend-a5a35349123bf62d2cfd4b365bcd45e0ffc0f13f
+    image: ghcr.io/plivix-technologies/plivix-task:frontend-0ec89dfe5e4912e3b99b3579732cdca1736fe928
     mem_limit: 128m
 
   plane-admin:
     <<: *service
-    image: ghcr.io/plivix-technologies/plivix-task:admin-a5a35349123bf62d2cfd4b365bcd45e0ffc0f13f
+    image: ghcr.io/plivix-technologies/plivix-task:admin-0ec89dfe5e4912e3b99b3579732cdca1736fe928
     mem_limit: 128m
 
   plane-space:
     <<: *service
-    image: ghcr.io/plivix-technologies/plivix-task:space-a5a35349123bf62d2cfd4b365bcd45e0ffc0f13f
+    image: ghcr.io/plivix-technologies/plivix-task:space-0ec89dfe5e4912e3b99b3579732cdca1736fe928
     mem_limit: 384m
 
   plane-live:
     <<: *service
-    image: ghcr.io/plivix-technologies/plivix-task:live-a5a35349123bf62d2cfd4b365bcd45e0ffc0f13f
+    image: ghcr.io/plivix-technologies/plivix-task:live-0ec89dfe5e4912e3b99b3579732cdca1736fe928
     stop_grace_period: 30s
     environment:
       API_BASE_URL: http://plane-api:8000
@@ -98,7 +102,7 @@ services:
   # The connector for Claude (apps/mcp). Plane has no such image: it only exists on "deploy".
   plane-mcp:
     <<: *service
-    image: ghcr.io/plivix-technologies/plivix-task:mcp-a5a35349123bf62d2cfd4b365bcd45e0ffc0f13f
+    image: ghcr.io/plivix-technologies/plivix-task:mcp-0ec89dfe5e4912e3b99b3579732cdca1736fe928
     environment:
       PUBLIC_URL: https://${APP_DOMAIN}
       PLANE_INTERNAL_BASE_URL: http://plane-api:8000
