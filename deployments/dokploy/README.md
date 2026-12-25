@@ -48,6 +48,7 @@ What Plivix added sits in its own files, so a newer Plane touches as little of i
   sends only what changed and asks for changes every 2.5 seconds, so that several people can draw at once. Its fonts come
   with the app (`excalidraw-fonts-plugin.ts`). "Create task" makes a task of a shape and links the shape to it.
 - Reports, tab "Dashboard": `components/plivix/reports`. It counts the tasks that the person can open.
+- Time: opens Plivix Monitor. Its address, `VITE_TIME_TRACKING_URL`, is set in `plivix-release.yml` and goes into the build.
 - Notifications on phones: `web_push.py`. Its key comes from `SECRET_KEY`: with a new `SECRET_KEY`, people turn
   notifications on again.
 - `apps/web/public/sw.js` and `manifest.json`: the app on the Home Screen. `apps/android`: the Android app.
