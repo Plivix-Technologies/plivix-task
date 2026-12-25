@@ -15,7 +15,7 @@ x-service: &service
 
 x-backend: &backend
   <<: *service
-  image: makeplane/plane-backend:v1.5.3
+  image: ghcr.io/plivix-technologies/plivix-task:backend-a61ac7c05520b575812a8f770f81efad96eea4d6
   environment:
     WEB_URL: https://${APP_DOMAIN:?e.g. plane.example.com}
     CORS_ALLOWED_ORIGINS: https://${APP_DOMAIN}
@@ -58,7 +58,7 @@ services:
       SETUP_CODE: ${SETUP_CODE:?long random, letters and digits}
       # The workflow puts the commit here. Without a change in this service, Docker Compose keeps the
       # running container, and with it the old caddyfile.
-      RELEASE: none
+      RELEASE: a61ac7c05520b575812a8f770f81efad96eea4d6
     configs:
       - source: caddyfile
         target: /etc/caddy/Caddyfile
@@ -68,22 +68,22 @@ services:
 
   plane-web:
     <<: *service
-    image: makeplane/plane-frontend:v1.5.3
+    image: ghcr.io/plivix-technologies/plivix-task:frontend-a61ac7c05520b575812a8f770f81efad96eea4d6
     mem_limit: 128m
 
   plane-admin:
     <<: *service
-    image: makeplane/plane-admin:v1.5.3
+    image: ghcr.io/plivix-technologies/plivix-task:admin-a61ac7c05520b575812a8f770f81efad96eea4d6
     mem_limit: 128m
 
   plane-space:
     <<: *service
-    image: makeplane/plane-space:v1.5.3
+    image: ghcr.io/plivix-technologies/plivix-task:space-a61ac7c05520b575812a8f770f81efad96eea4d6
     mem_limit: 384m
 
   plane-live:
     <<: *service
-    image: makeplane/plane-live:v1.5.3
+    image: ghcr.io/plivix-technologies/plivix-task:live-a61ac7c05520b575812a8f770f81efad96eea4d6
     stop_grace_period: 30s
     environment:
       API_BASE_URL: http://plane-api:8000
@@ -95,7 +95,7 @@ services:
   # The connector for Claude (apps/mcp). Plane has no such image: it only exists on "deploy".
   plane-mcp:
     <<: *service
-    image: makeplane/plane-mcp:v1.5.3
+    image: ghcr.io/plivix-technologies/plivix-task:mcp-a61ac7c05520b575812a8f770f81efad96eea4d6
     environment:
       PUBLIC_URL: https://${APP_DOMAIN}
       PLANE_INTERNAL_BASE_URL: http://plane-api:8000
