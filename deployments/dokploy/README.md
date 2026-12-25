@@ -1,6 +1,6 @@
 # Plivix Tasks on Dokploy
 
-Live at https://task.plivix.tech, Dokploy project "Plivix Products", service "Plane".
+Live at https://task.plivix.tech, Dokploy project "Plivix Products", service "plivix-task".
 Based on Plane v1.5.3 (Community Edition, AGPL-3.0: people who use a changed version must be able
 to get its source, which this public repository does). Never commit a password or key here.
 
@@ -69,7 +69,7 @@ custom connector with the address `https://task.plivix.tech/mcp`, sign in, and p
 1. Copy all branches to the new repository and make `main` its default branch. It has to stay public (AGPL).
 2. Put its address in `SOURCE_CODE_URL` in `packages/constants/src/metadata.ts` and push to `main`.
 3. When the release has run, make the new package public.
-4. In Dokploy, change the repository of the existing service "Plane" (branch `deploy`, same compose path) and deploy.
+4. In Dokploy, change the repository of the existing service "plivix-task" (branch `deploy`, same compose path) and deploy.
    Never make a new service for it: the database and the files belong to this one.
 
 ## Taking a newer Plane
