@@ -15,7 +15,7 @@ x-service: &service
 
 x-backend: &backend
   <<: *service
-  image: ghcr.io/plivix-technologies/plivix-task:backend-30bbbb0516298de183f20e041a1cdb62a99684b2
+  image: ghcr.io/plivix-technologies/plivix-task:backend-4e19593b8d3bc59ba6d12055dc323cc3ac01ef2a
   environment:
     WEB_URL: https://${APP_DOMAIN:?e.g. plane.example.com}
     CORS_ALLOWED_ORIGINS: https://${APP_DOMAIN}
@@ -48,6 +48,9 @@ x-backend: &backend
     # The mail service has no TLS: it is only reachable on this server's Docker network
     EMAIL_USE_TLS: ${EMAIL_USE_TLS:-0}
     EMAIL_USE_SSL: ${EMAIL_USE_SSL:-0}
+    # Calls in the office. Without the secret, rooms and meetings work and calls are off.
+    LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-}
+    LIVEKIT_URL: wss://${APP_DOMAIN}/livekit
 
 services:
   plane-proxy:
@@ -58,7 +61,7 @@ services:
       SETUP_CODE: ${SETUP_CODE:?long random, letters and digits}
       # The workflow puts the commit here. Without a change in this service, Docker Compose keeps the
       # running container, and with it the old caddyfile.
-      RELEASE: 30bbbb0516298de183f20e041a1cdb62a99684b2
+      RELEASE: 4e19593b8d3bc59ba6d12055dc323cc3ac01ef2a
     configs:
       - source: caddyfile
         target: /etc/caddy/Caddyfile
@@ -68,22 +71,22 @@ services:
 
   plane-web:
     <<: *service
-    image: ghcr.io/plivix-technologies/plivix-task:frontend-30bbbb0516298de183f20e041a1cdb62a99684b2
+    image: ghcr.io/plivix-technologies/plivix-task:frontend-4e19593b8d3bc59ba6d12055dc323cc3ac01ef2a
     mem_limit: 128m
 
   plane-admin:
     <<: *service
-    image: ghcr.io/plivix-technologies/plivix-task:admin-30bbbb0516298de183f20e041a1cdb62a99684b2
+    image: ghcr.io/plivix-technologies/plivix-task:admin-4e19593b8d3bc59ba6d12055dc323cc3ac01ef2a
     mem_limit: 128m
 
   plane-space:
     <<: *service
-    image: ghcr.io/plivix-technologies/plivix-task:space-30bbbb0516298de183f20e041a1cdb62a99684b2
+    image: ghcr.io/plivix-technologies/plivix-task:space-4e19593b8d3bc59ba6d12055dc323cc3ac01ef2a
     mem_limit: 384m
 
   plane-live:
     <<: *service
-    image: ghcr.io/plivix-technologies/plivix-task:live-30bbbb0516298de183f20e041a1cdb62a99684b2
+    image: ghcr.io/plivix-technologies/plivix-task:live-4e19593b8d3bc59ba6d12055dc323cc3ac01ef2a
     stop_grace_period: 30s
     environment:
       API_BASE_URL: http://plane-api:8000
@@ -95,7 +98,7 @@ services:
   # The connector for Claude (apps/mcp). Plane has no such image: it only exists on "deploy".
   plane-mcp:
     <<: *service
-    image: ghcr.io/plivix-technologies/plivix-task:mcp-30bbbb0516298de183f20e041a1cdb62a99684b2
+    image: ghcr.io/plivix-technologies/plivix-task:mcp-4e19593b8d3bc59ba6d12055dc323cc3ac01ef2a
     environment:
       PUBLIC_URL: https://${APP_DOMAIN}
       PLANE_INTERNAL_BASE_URL: http://plane-api:8000
@@ -215,6 +218,32 @@ services:
       - uploads:/export
     mem_limit: 512m
 
+  # Audio and video for calls. It only starts with COMPOSE_PROFILES=calls (README.md, "Calls").
+  plane-livekit:
+    <<: *service
+    image: livekit/livekit-server:v1.14.1
+    profiles: [calls]
+    environment:
+      # The address that browsers send audio and video to
+      NODE_IP: ${LIVEKIT_IP:-}
+      LIVEKIT_CONFIG: |
+        port: 7880
+        rtc:
+          tcp_port: 7881
+          udp_port: 7882
+          use_external_ip: false
+        keys:
+          plivix: ${LIVEKIT_API_SECRET:-}
+        room:
+          max_participants: 25
+    # Not through Traefik: open both in the firewall of the server
+    ports:
+      - "7881:7881/tcp"
+      - "7882:7882/udp"
+    mem_limit: 1g
+    # A large call must not slow down the rest of the server
+    cpus: 2
+
 networks:
   dokploy-network:
     external: true
@@ -262,6 +291,12 @@ configs:
           max_size 64KB
         }
         reverse_proxy @mcp plane-mcp:8211
+
+        # Calls: only the address for joining, not the API that manages rooms
+        handle /livekit/rtc* {
+          uri strip_prefix /livekit
+          reverse_proxy plane-livekit:7880
+        }
 
         redir /spaces /spaces/ permanent
         reverse_proxy /spaces/* plane-space:3000
