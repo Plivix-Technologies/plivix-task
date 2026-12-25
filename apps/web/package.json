@@ -48,6 +48,7 @@
     "emoji-picker-react": "catalog:",
     "export-to-csv": "catalog:",
     "isbot": "catalog:",
+    "livekit-client": "catalog:",
     "lodash-es": "catalog:",
     "mobx": "catalog:",
     "mobx-react": "catalog:",

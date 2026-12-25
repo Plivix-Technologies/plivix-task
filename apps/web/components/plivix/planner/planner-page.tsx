@@ -26,6 +26,8 @@ import { cn, getDate } from "@plane/utils";
 import { IssuePeekOverview } from "@/components/issues/peek-overview";
 import { useProjectState } from "@/hooks/store/use-project-state";
 import { useUserProfile } from "@/hooks/store/user";
+import { DayMeetings } from "../office/day-meetings";
+import { useMeetings } from "../office/use-meetings";
 import { SectionPage } from "../section-page";
 import { useMyTasks } from "../use-my-tasks";
 
@@ -39,6 +41,7 @@ export const PlannerPage = observer(function PlannerPage({ workspaceSlug }: { wo
   const weekStartsOn = (profile?.start_of_the_week ?? 1) as 0 | 1 | 2 | 3 | 4 | 5 | 6;
   const start = startOfWeek(view === "week" ? date : startOfMonth(date), { weekStartsOn });
   const end = endOfWeek(view === "week" ? date : endOfMonth(date), { weekStartsOn });
+  const { occurrences } = useMeetings(workspaceSlug, start, end);
   const days = Array.from({ length: differenceInCalendarDays(end, start) + 1 }, (_, index) => addDays(start, index));
   const move = (step: number) => setDate(view === "week" ? addDays(date, step * 7) : addMonths(date, step));
 
@@ -159,6 +162,7 @@ export const PlannerPage = observer(function PlannerPage({ workspaceSlug }: { wo
                       {format(day, "d")}
                     </span>
                   </h3>
+                  <DayMeetings workspaceSlug={workspaceSlug} occurrences={occurrences} day={day} />
                   {onDay(day).map(renderTask)}
                 </section>
               ))}

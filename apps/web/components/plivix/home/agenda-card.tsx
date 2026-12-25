@@ -8,6 +8,8 @@ import { observer } from "mobx-react";
 import Link from "next/link";
 import type { TIssue } from "@plane/types";
 import { cn, getDate } from "@plane/utils";
+import { DayMeetings, isOnDay } from "../office/day-meetings";
+import { useMeetings } from "../office/use-meetings";
 import { HomeCard, HomeCardEmpty } from "./card";
 import { TaskRow } from "./my-work-card";
 
@@ -28,6 +30,8 @@ export const AgendaCard = observer(function AgendaCard({ workspaceSlug, tasks, o
       const from = getDate(task.start_date) ?? to;
       return !!from && !!to && startOfDay(from) <= date && startOfDay(to) >= date;
     });
+  const { occurrences } = useMeetings(workspaceSlug, today, addDays(today, 7));
+  const hasMeetings = (date: Date) => !!occurrences?.some((occurrence) => isOnDay(occurrence, date));
   const items = onDay(day);
 
   return (
@@ -61,14 +65,18 @@ export const AgendaCard = observer(function AgendaCard({ workspaceSlug, tasks, o
                   {format(date, "d")}
                 </span>
                 <span
-                  className={cn("size-1 rounded-full", onDay(date).length ? "bg-accent-primary" : "bg-transparent")}
+                  className={cn(
+                    "size-1 rounded-full",
+                    onDay(date).length || hasMeetings(date) ? "bg-accent-primary" : "bg-transparent"
+                  )}
                 />
               </button>
             );
           })}
         </div>
         <div className="flex-1">
-          {tasks && !items.length && <HomeCardEmpty>No tasks on this day.</HomeCardEmpty>}
+          {tasks && !items.length && !hasMeetings(day) && <HomeCardEmpty>Nothing on this day.</HomeCardEmpty>}
+          <DayMeetings workspaceSlug={workspaceSlug} occurrences={occurrences} day={day} className="mx-1 mb-1" />
           {items.map((task) => (
             <TaskRow key={task.id} task={task} openTask={openTask} />
           ))}

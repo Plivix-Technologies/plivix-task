@@ -499,6 +499,10 @@ LIVE_URL = urljoin(LIVE_BASE_URL, LIVE_BASE_PATH) if LIVE_BASE_URL else None
 # Shared secret for server-to-server calls to the live server
 LIVE_SERVER_SECRET_KEY = os.environ.get("LIVE_SERVER_SECRET_KEY")
 
+# LiveKit, the media server of the calls in the office. Without the secret there are rooms, but no calls.
+LIVEKIT_API_SECRET = os.environ.get("LIVEKIT_API_SECRET", "")
+LIVEKIT_URL = os.environ.get("LIVEKIT_URL", "")
+
 # WEB URL
 WEB_URL = os.environ.get("WEB_URL")
 

@@ -77,6 +77,7 @@ export const PhoneTabBar = observer(function PhoneTabBar() {
   const isMore = isIn(
     "more",
     "planner",
+    "office",
     "teams",
     "docs",
     "whiteboards",

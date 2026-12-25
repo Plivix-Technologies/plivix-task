@@ -299,3 +299,96 @@ class Whiteboard(PlivixModel):
     class Meta:
         db_table = "plivix_whiteboards"
         ordering = ("-updated_at",)
+
+
+class Room(PlivixModel):
+    """A room of the office of a workspace. Every member has one of their own, the others are for everyone."""
+
+    class Kind(models.TextChoices):
+        OFFICE = "office"
+        # To talk, with the camera off
+        TEAM = "team"
+        MEETING = "meeting"
+
+    class Access(models.TextChoices):
+        OPEN = "open"
+        KNOCK = "knock"
+        # Nobody comes in or knocks
+        CLOSED = "closed"
+
+    workspace = models.ForeignKey("db.Workspace", on_delete=models.CASCADE, related_name="plivix_rooms")
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    # Empty for an office, which has the name of its owner
+    name = models.CharField(max_length=80, blank=True)
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, related_name="+")
+    access = models.CharField(max_length=10, choices=Access.choices, default=Access.OPEN)
+
+    class Meta:
+        db_table = "plivix_rooms"
+        ordering = ("created_at", "id")
+        constraints = [models.UniqueConstraint(fields=["workspace", "owner"], name="plivix_room_unique_owner")]
+
+
+class Presence(models.Model):
+    """Who is in the app, and in which room. A row that was not renewed for a while counts as gone."""
+
+    workspace = models.ForeignKey("db.Workspace", on_delete=models.CASCADE, related_name="+")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    seen_at = models.DateTimeField()
+    room = models.ForeignKey(Room, on_delete=models.SET_NULL, null=True, related_name="presences")
+    joined_at = models.DateTimeField(null=True)
+    room_seen_at = models.DateTimeField(null=True)
+
+    class Meta:
+        db_table = "plivix_presences"
+        constraints = [models.UniqueConstraint(fields=["workspace", "user"], name="plivix_presence_unique")]
+
+
+class RoomRequest(PlivixModel):
+    """Someone knocks on a room (`to` is empty), or calls someone into it. `created_by` asks."""
+
+    class Status(models.TextChoices):
+        WAITING = "waiting"
+        ACCEPTED = "accepted"
+        DECLINED = "declined"
+
+    room = models.ForeignKey(Room, on_delete=models.CASCADE, related_name="requests")
+    to = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, related_name="+")
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.WAITING)
+
+    class Meta:
+        db_table = "plivix_room_requests"
+        ordering = ("created_at",)
+        indexes = [models.Index(fields=["room", "-created_at"], name="plivix_room_request_idx")]
+
+
+class Meeting(PlivixModel):
+    """A planned meeting. `created_by` leads it, and only the people of a meeting see it."""
+
+    class Repeat(models.TextChoices):
+        NEVER = ""
+        DAY = "day"
+        WEEKDAY = "weekday"
+        WEEK = "week"
+        MONTH = "month"
+
+    workspace = models.ForeignKey("db.Workspace", on_delete=models.CASCADE, related_name="plivix_meetings")
+    title = models.CharField(max_length=255)
+    starts_at = models.DateTimeField()
+    ends_at = models.DateTimeField()
+    room = models.ForeignKey(Room, on_delete=models.SET_NULL, null=True, related_name="meetings")
+    people = models.ManyToManyField(
+        settings.AUTH_USER_MODEL, blank=True, related_name="plivix_meetings", db_table="plivix_meeting_people"
+    )
+    notes = models.TextField(blank=True)
+    # When it is over, the next one is made, at the same time of the day in this time zone
+    repeat = models.CharField(max_length=10, choices=Repeat.choices, blank=True)
+    time_zone = models.CharField(max_length=64, default="UTC")
+    # The day of the first one: a monthly meeting on the 31st stays on the 31st after a shorter month
+    repeat_day = models.PositiveSmallIntegerField(default=1)
+    is_reminded = models.BooleanField(default=False)
+
+    class Meta:
+        db_table = "plivix_meetings"
+        ordering = ("starts_at", "id")
+        indexes = [models.Index(fields=["workspace", "starts_at"], name="plivix_meeting_start_idx")]

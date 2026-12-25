@@ -11,6 +11,15 @@ from .chat import (
     ReadEndpoint,
 )
 from .goals import GoalEndpoint, TargetEndpoint
+from .meetings import MeetingEndpoint
+from .office import (
+    InviteEndpoint,
+    JoinEndpoint,
+    LeaveEndpoint,
+    OfficeEndpoint,
+    RequestEndpoint,
+    RoomEndpoint,
+)
 from .task_views import (
     AutomationEndpoint,
     ChecklistEndpoint,
@@ -31,6 +40,7 @@ CHAT = "workspaces/<str:slug>/chat"
 CHANNEL = f"{CHAT}/channels/<uuid:channel_id>/messages"
 GOALS = "workspaces/<str:slug>/goals"
 BOARDS = "workspaces/<str:slug>/whiteboards"
+OFFICE = "workspaces/<str:slug>/office"
 
 urlpatterns = [
     path("users/me/push-devices/", PushDeviceEndpoint.as_view(), name="plivix-push-devices"),
@@ -111,4 +121,21 @@ urlpatterns = [
         name="plivix-whiteboard",
     ),
     path(f"{BOARDS}/<uuid:pk>/scene/", SceneEndpoint.as_view(), name="plivix-whiteboard-scene"),
+    path(f"{OFFICE}/", OfficeEndpoint.as_view(), name="plivix-office"),
+    path(f"{OFFICE}/leave/", LeaveEndpoint.as_view(), name="plivix-office-leave"),
+    path(f"{OFFICE}/rooms/", RoomEndpoint.as_view(http_method_names=["post"]), name="plivix-rooms"),
+    path(
+        f"{OFFICE}/rooms/<uuid:pk>/",
+        RoomEndpoint.as_view(http_method_names=["patch", "delete"]),
+        name="plivix-room",
+    ),
+    path(f"{OFFICE}/rooms/<uuid:pk>/join/", JoinEndpoint.as_view(), name="plivix-room-join"),
+    path(f"{OFFICE}/rooms/<uuid:pk>/invite/", InviteEndpoint.as_view(), name="plivix-room-invite"),
+    path(f"{OFFICE}/requests/<uuid:pk>/", RequestEndpoint.as_view(), name="plivix-room-request"),
+    path(f"{OFFICE}/meetings/", MeetingEndpoint.as_view(http_method_names=["get", "post"]), name="plivix-meetings"),
+    path(
+        f"{OFFICE}/meetings/<uuid:pk>/",
+        MeetingEndpoint.as_view(http_method_names=["patch", "delete"]),
+        name="plivix-meeting",
+    ),
 ]
