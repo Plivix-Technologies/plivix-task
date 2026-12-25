@@ -3,7 +3,7 @@ name: Plivix Android app
 
 on:
   push:
-    branches: [plivix, clickup-ui]
+    branches: [main, develop]
     paths: ["apps/android/**", ".github/workflows/plivix-android.yml"]
   workflow_dispatch:
 

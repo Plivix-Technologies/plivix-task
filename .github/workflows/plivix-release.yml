@@ -1,4 +1,4 @@
-# Every push to "plivix" builds Plane from this repository on GitHub's machines, then writes
+# Every push to "main" builds Plivix Tasks from this repository on GitHub's machines, then writes
 # the new image names to the branch "deploy". Dokploy follows "deploy", so the live site only
 # changes after all images are ready. It needs no secrets. The images are named after the repository
 # that this runs in, so a copy of the repository builds its own.
@@ -6,7 +6,7 @@ name: Plivix release
 
 on:
   push:
-    branches: [plivix]
+    branches: [main]
     paths-ignore: ["**/*.md"]
   workflow_dispatch:
 
@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/plivix'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     permissions:

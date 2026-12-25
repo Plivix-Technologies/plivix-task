@@ -7,7 +7,7 @@
 // Plivix branding
 export const BRAND_NAME = "Plivix Tasks";
 /** Plane's licence (AGPL-3.0, section 13) asks us to offer users the source of this changed version. */
-export const SOURCE_CODE_URL = "https://github.com/Plivix-Technologies/plane";
+export const SOURCE_CODE_URL = "https://github.com/Plivix-Technologies/plivix-task";
 
 export const SITE_NAME = BRAND_NAME;
 export const SITE_TITLE = BRAND_NAME;

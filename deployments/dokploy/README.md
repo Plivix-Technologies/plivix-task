@@ -1,4 +1,4 @@
-# Plivix's Plane on Dokploy
+# Plivix Tasks on Dokploy
 
 Live at https://task.plivix.tech, Dokploy project "Plivix Products", service "Plane".
 Based on Plane v1.5.3 (Community Edition, AGPL-3.0: people who use a changed version must be able
@@ -6,13 +6,13 @@ to get its source, which this public repository does). Never commit a password o
 
 ## Making a change
 
-1. Work on a branch, then merge it into `plivix`.
+1. Work on `develop`, then merge it into `main`. Every push to `main` goes live.
 2. `.github/workflows/plivix-release.yml` builds six images on GitHub's machines and pushes them to
-   `ghcr.io/<owner>/<repository>` (now `ghcr.io/plivix-technologies/plane`). The package has to be public. The server never builds.
+   `ghcr.io/<owner>/<repository>` (now `ghcr.io/plivix-technologies/plivix-task`). The package has to be public. The server never builds.
 3. It then writes the new image names to the branch `deploy`. Dokploy follows that branch and
    pulls the images. Don't edit `deploy` by hand.
 
-To go back to an earlier version, revert the commit on `plivix`. A change to the database
+To go back to an earlier version, revert the commit on `main`. A change to the database
 (a Django migration) isn't undone by that.
 
 ## The Plivix look
@@ -34,7 +34,7 @@ What Plivix added sits in its own files, so a newer Plane touches as little of i
 - `packages/i18n/src/core/plivix-words.ts`: Plane says project, module, cycle; the team reads space, list, sprint.
   The database and the API keep Plane's names, so `/api/v1` and the links to tasks stay the same.
 - `apps/api/plane/plivix`: folders, teams, checklists, repeating tasks, custom fields, automations, chat and the
-  phones that get notifications, in tables that start with `plivix_` (migrations 0001 to 0006, which run on their own at a release).
+  phones that get notifications, in tables that start with `plivix_` (their migrations run on their own at a release).
 - Repeating tasks: when a task that repeats is done, the worker opens it again or makes a new copy (`repeat.py`). It is
   started from `bgtasks/issue_activities_task.py`.
 - Automations: "Automate" at the top of a space, for its admins. `automation.py` runs them in the worker after a change,
@@ -66,8 +66,8 @@ custom connector with the address `https://task.plivix.tech/mcp`, sign in, and p
 
 ## Moving to another repository
 
-1. Copy all branches to the new repository and make `plivix` its default branch. It has to stay public (AGPL).
-2. Put its address in `SOURCE_CODE_URL` in `packages/constants/src/metadata.ts` and push to `plivix`.
+1. Copy all branches to the new repository and make `main` its default branch. It has to stay public (AGPL).
+2. Put its address in `SOURCE_CODE_URL` in `packages/constants/src/metadata.ts` and push to `main`.
 3. When the release has run, make the new package public.
 4. In Dokploy, change the repository of the existing service "Plane" (branch `deploy`, same compose path) and deploy.
    Never make a new service for it: the database and the files belong to this one.
@@ -77,12 +77,12 @@ custom connector with the address `https://task.plivix.tech/mcp`, sign in, and p
 ```bash
 git remote add upstream https://github.com/makeplane/plane   # once
 git fetch upstream tag v1.6.0
-git switch plivix && git merge v1.6.0
+git switch develop && git merge v1.6.0
 ```
 
 Put the new version in the six `makeplane/plane-*` lines of `docker-compose.yml`, compare its
 `caddyfile` with `apps/proxy/Caddyfile.ce`, and compare the services with
-`deployments/cli/community/docker-compose.yml`. Then push.
+`deployments/cli/community/docker-compose.yml`. Then push, and merge into `main` once it works.
 
 ## Settings (Dokploy, Environment)
 
