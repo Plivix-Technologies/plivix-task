@@ -1,6 +1,6 @@
 # Plivix Tasks on Dokploy
 
-Live at https://task.plivix.tech, Dokploy project "Plivix Products", service "Plane".
+Live at https://task.plivix.tech, Dokploy project "Plivix Products", service "plivix-task".
 Based on Plane v1.5.3 (Community Edition, AGPL-3.0: people who use a changed version must be able
 to get its source, which this public repository does). Never commit a password or key here.
 
@@ -23,7 +23,7 @@ To go back to an earlier version, revert the commit on `main`. A change to the d
 - Name: `packages/constants/src/metadata.ts`. `packages/i18n/src/core/instance.ts` puts it in all
   translated texts, so the translation files stay as Plane ships them.
 - Keep the copyright headers, `LICENSE`, `COPYRIGHT.txt`, and the "Source code" links on the
-  sign-in page and in the top bar. The AGPL asks for them.
+  sign-in page, in the help menu and, on a phone, under More. The AGPL asks for them.
 
 ## The ClickUp-like interface
 
@@ -52,6 +52,7 @@ What Plivix added sits in its own files, so a newer Plane touches as little of i
   don't see the office. Calls need the media server, see "Calls" below.
 - Meetings: `meetings.py`. A meeting that repeats gets its next one from the worker, which also sends the reminders.
 - Reports, tab "Dashboard": `components/plivix/reports`. It counts the tasks that the person can open.
+- Time: opens Plivix Monitor. Its address, `VITE_TIME_TRACKING_URL`, is set in `plivix-release.yml` and goes into the build.
 - Notifications on phones: `web_push.py`. Its key comes from `SECRET_KEY`: with a new `SECRET_KEY`, people turn
   notifications on again.
 - `apps/web/public/sw.js` and `manifest.json`: the app on the Home Screen. `apps/android`: the Android app.
@@ -84,7 +85,7 @@ Calls are encrypted between each person and the server, and nothing is recorded.
 1. Copy all branches to the new repository and make `main` its default branch. It has to stay public (AGPL).
 2. Put its address in `SOURCE_CODE_URL` in `packages/constants/src/metadata.ts` and push to `main`.
 3. When the release has run, make the new package public.
-4. In Dokploy, change the repository of the existing service "Plane" (branch `deploy`, same compose path) and deploy.
+4. In Dokploy, change the repository of the existing service "plivix-task" (branch `deploy`, same compose path) and deploy.
    Never make a new service for it: the database and the files belong to this one.
 
 ## Taking a newer Plane

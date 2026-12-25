@@ -55,7 +55,10 @@ jobs:
           push: true
           provenance: false
           tags: ${{ env.IMAGE }}:${{ matrix.part }}-${{ github.sha }}
-          build-args: APP_VERSION=${{ steps.version.outputs.version }}
+          # Only the web app has "Time", which opens Plivix Monitor
+          build-args: |
+            APP_VERSION=${{ steps.version.outputs.version }}
+            ${{ matrix.part == 'frontend' && 'VITE_TIME_TRACKING_URL=https://monitor.plivix.tech' || '' }}
           cache-from: type=gha,scope=${{ matrix.part }}
           cache-to: type=gha,scope=${{ matrix.part }},mode=max,ignore-error=true
 
