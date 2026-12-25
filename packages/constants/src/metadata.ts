@@ -9,6 +9,14 @@ export const BRAND_NAME = "Plivix Tasks";
 /** Plane's licence (AGPL-3.0, section 13) asks us to offer users the source of this changed version. */
 export const SOURCE_CODE_URL = "https://github.com/Plivix-Technologies/plivix-task";
 
+/** The legal texts live on Plivix's website, so one page serves every app and can change without a release. */
+export const LEGAL_URLS = {
+  privacy: "https://www.plivix-tech.com/privacy/apps#tasks",
+  terms: "https://www.plivix-tech.com/terms",
+  cookies: "https://www.plivix-tech.com/cookies",
+  deleteData: "https://www.plivix-tech.com/delete-account",
+};
+
 export const SITE_NAME = BRAND_NAME;
 export const SITE_TITLE = BRAND_NAME;
 export const SITE_DESCRIPTION = "Plivix's tool for projects, tasks, and plans";

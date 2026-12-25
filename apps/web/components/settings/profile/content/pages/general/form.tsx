@@ -14,6 +14,7 @@ import { useTranslation } from "@plane/i18n";
 import { Button } from "@makeplane/propel/components/button";
 import { setPromiseToast, setToast } from "@plane/blocks/toast";
 import { EFileAssetType } from "@plane/types";
+import { LEGAL_URLS } from "@plane/constants";
 import type { IUser, TUserProfile } from "@plane/types";
 
 import { getFileURL } from "@plane/utils";
@@ -380,7 +381,14 @@ export const GeneralProfileSettingsForm = observer(function GeneralProfileSettin
       <div className="mt-10">
         <SettingsBoxedControlItem
           title={t("deactivate_account")}
-          description={t("deactivate_account_description")}
+          description={
+            <>
+              {t("deactivate_account_description")}{" "}
+              <a href={LEGAL_URLS.deleteData} target="_blank" rel="noopener noreferrer" className="underline">
+                {t("ask_to_delete_data")}
+              </a>
+            </>
+          }
           control={
             <Button
               variant="danger-outline"

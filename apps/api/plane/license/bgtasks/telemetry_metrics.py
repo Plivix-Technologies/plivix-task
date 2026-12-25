@@ -372,7 +372,14 @@ def push_instance_metrics():
 
     Replaces the previous span-based tracing approach with OTLP metrics gauges.
     Scheduled to run every 6 hours via Celery beat.
+
+    Plivix: nothing is sent to Plane's server. Metrics go out only when OTLP_ENDPOINT
+    names a collector of our own. The check is here and not in the schedule, because
+    the schedule is also kept in the database and register_instance starts this too.
     """
+    if not os.environ.get("OTLP_ENDPOINT"):
+        return
+
     logger.debug("Starting push_instance_metrics task")
     try:
         _collect_and_push_metrics()

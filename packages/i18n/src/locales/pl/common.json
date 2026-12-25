@@ -47,7 +47,13 @@
   "saving": "Zapisywanie",
   "save_changes": "Zapisz zmiany",
   "deactivate_account": "Dezaktywuj konto",
-  "deactivate_account_description": "Po dezaktywacji konto i wszystkie zasoby z nim związane zostaną trwale usunięte i nie będzie można ich odzyskać.",
+  "deactivate_account_description": "Nastąpi wylogowanie i utrata dostępu do przestrzeni roboczych i projektów. Nie usuwa to Twoich danych.",
+  "ask_to_delete_data": "Poproś o usunięcie danych",
+  "legal_links": {
+    "privacy": "Prywatność",
+    "terms": "Warunki",
+    "cookies": "Pliki cookie"
+  },
   "profile_settings": "Ustawienia profilu",
   "your_account": "Twoje konto",
   "security": "Bezpieczeństwo",
