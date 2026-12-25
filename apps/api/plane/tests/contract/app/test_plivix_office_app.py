@@ -255,7 +255,7 @@ class TestKnocking:
                 endpoint=f"https://fcm.googleapis.com/{person.id}", p256dh="p", auth="a", created_by=person.user
             )
         knock = sara.join(desk).data["request"]["id"]
-        with patch("plane.plivix.office_push.send", return_value=True) as send:
+        with patch("plane.plivix.push.send", return_value=True) as send:
             push_request(str(knock))
             RoomRequest.objects.update(status="accepted")
             push_request(str(knock))
@@ -368,6 +368,6 @@ class TestMeetings:
         ali.user.save()
         meeting = sara.plan(datetime(2030, 1, 4, 5, tzinfo=ZoneInfo("UTC")), people_ids=[str(ali.id)]).data
         PushDevice.objects.create(endpoint="https://fcm.googleapis.com/1", p256dh="p", auth="a", created_by=ali.user)
-        with patch("plane.plivix.office_push.send", return_value=True) as send:
+        with patch("plane.plivix.push.send", return_value=True) as send:
             push_meeting(str(meeting["id"]), [str(ali.id)], "invited")
         assert b"Fri 4 Jan, 10:00" in send.call_args.args[3]

@@ -180,12 +180,52 @@
   }
 }
 
+/*
+ * iOS 26 blurs the top of a page behind the clock, unless something solid is fixed there. It has to be as wide as the
+ * screen, more than 10px tall, and there before the first script runs, so it is a part of the page itself.
+ * The top bar of the phone layout has the same colour, so the two look like one.
+ */
+@layer components {
+  .plivix-top-strip {
+    display: none;
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 100;
+    height: calc(env(safe-area-inset-top) + 12px);
+    background-color: #2c2163;
+    pointer-events: none;
+  }
+
+  [data-theme*="dark"] .plivix-top-strip {
+    background-color: #1c1736;
+  }
+
+  @media (max-width: 767px), (display-mode: standalone) {
+    .plivix-top-strip {
+      display: block;
+    }
+  }
+
+  .plivix-phone-frame {
+    padding-top: calc(env(safe-area-inset-top) + 8px);
+  }
+
+  .plivix-animated-icon svg {
+    stroke-width: 1.5;
+  }
+}
+
 /* iPhones zoom into a page when a field has text smaller than this. */
 @media (max-width: 767px) and (pointer: coarse) {
   input,
   select,
   textarea {
     font-size: 16px !important;
+  }
+
+  /* Messages stay above the bar of tabs. */
+  [data-base-ui-portal] > .fixed.bottom-4.z-60 {
+    bottom: calc(env(safe-area-inset-bottom) + 72px);
   }
 
   /* The keyboard needs the room of the bar of tabs. */

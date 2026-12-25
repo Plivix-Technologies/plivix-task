@@ -2,19 +2,14 @@
 
 """Tells people on their phones and browsers about a new chat message."""
 
-import json
-
 from bs4 import BeautifulSoup
 from celery import shared_task
 from rest_framework import serializers
 
-from plane.db.models import User, WorkspaceMember
-from plane.utils.exception_logger import log_exception
+from plane.db.models import WorkspaceMember
 
-from .models import Message, PushDevice
-from .web_push import send
-
-MAX_TEXT = 180
+from .models import Message
+from .push import Kind, push
 
 
 def people_in(workspace, ids):
@@ -34,19 +29,6 @@ def mentions_in(html):
         except serializers.ValidationError:
             continue
     return ids
-
-
-def plain_text(html):
-    """A message as one line, for a notification."""
-    soup = BeautifulSoup(html, "html.parser")
-    names = dict(User.objects.filter(pk__in=mentions_in(html)).values_list("id", "display_name"))
-    for tag in soup.find_all("mention-component"):
-        name = next(
-            (name for user_id, name in names.items() if str(user_id) == tag.get("entity_identifier")), "someone"
-        )
-        tag.replace_with(f"@{name}")
-    line = " ".join(soup.get_text(" ").split()) or "sent a picture"
-    return line if len(line) <= MAX_TEXT else f"{line[: MAX_TEXT - 1]}…"
 
 
 def people_to_tell(message):
@@ -77,14 +59,8 @@ def push_message(message_id):
     thread = f"?thread={message.parent_id}" if message.parent_id else ""
     notification = {
         "title": author if channel.direct_key else f"{author} in #{channel.name}",
-        "body": plain_text(message.html),
+        "body": "Replied in a thread" if message.parent_id else "Sent a message",
         "url": f"/{channel.workspace.slug}/chat/{channel.id}/{thread}",
         "tag": str(channel.id),
     }
-    for device in PushDevice.objects.filter(created_by_id__in=people_to_tell(message)):
-        try:
-            if not send(device.endpoint, device.p256dh, device.auth, json.dumps(notification).encode()):
-                device.delete()
-        except Exception as e:
-            # One phone that can't be reached must not stop the others
-            log_exception(e)
+    push(people_to_tell(message), Kind.CHAT, lambda person: notification)

@@ -17,7 +17,9 @@ import { WorkspaceMenuRoot } from "@/components/workspace/sidebar/workspace-menu
 import { useAppRailPreferences } from "@/hooks/use-navigation-preferences";
 import { Tooltip } from "@makeplane/propel/components/tooltip";
 import { IconButton } from "@makeplane/propel/elements/icon-button";
-import { InboxOutline } from "@makeplane/propel/icons";
+import { AnimatedBell, AnimatedIcon } from "@plivix/icons/animated";
+import { useChatCount } from "@/components/plivix/chat/use-chat";
+import { useAppBadge } from "@/components/plivix/use-app-badge";
 import useSWR from "swr";
 import { useWorkspaceNotifications } from "@/hooks/store/notifications";
 
@@ -45,6 +47,8 @@ export const TopNavigationRoot = observer(function TopNavigationRoot() {
     ? unreadNotificationsCount.mention_unread_notifications_count
     : unreadNotificationsCount.total_unread_notifications_count;
 
+  useAppBadge(totalNotifications + useChatCount(workspaceSlug?.toString()));
+
   return (
     <div
       className={cn(
@@ -70,7 +74,9 @@ export const TopNavigationRoot = observer(function TopNavigationRoot() {
           <IconButton
             variant="ghost"
             size="md"
-            aria-label={t("sidebar.inbox")}
+            aria-label={
+              totalNotifications > 0 ? `${t("sidebar.inbox")}, ${totalNotifications} unread` : t("sidebar.inbox")
+            }
             aria-current={pathname?.includes("/notifications/") ? "page" : undefined}
             render={
               <Link
@@ -82,9 +88,11 @@ export const TopNavigationRoot = observer(function TopNavigationRoot() {
             }
           >
             <span className="relative flex">
-              <InboxOutline className="size-4.5" />
+              <AnimatedIcon icon={AnimatedBell} size={18} />
               {totalNotifications > 0 && (
-                <span className="absolute top-0 right-0 size-2 rounded-full bg-danger-primary" />
+                <span className="absolute -top-1.5 left-2.5 min-w-3.5 rounded-full bg-danger-primary px-0.5 text-center text-[9px] leading-3.5 font-semibold text-white">
+                  {totalNotifications > 9 ? "9+" : totalNotifications}
+                </span>
               )}
             </span>
           </IconButton>

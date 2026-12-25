@@ -3,6 +3,7 @@ import * as dotenv from "dotenv";
 import { reactRouter } from "@react-router/dev/vite";
 import { defineConfig } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
+import { plivixIcons } from "../../packages/plivix-icons/src/plugin";
 import { excalidrawFonts } from "./excalidraw-fonts-plugin";
 import { plivixWords } from "./plivix-words-plugin";
 
@@ -26,6 +27,7 @@ export default defineConfig(() => ({
   plugins: [
     reactRouter(),
     tsconfigPaths({ projects: [path.resolve(__dirname, "tsconfig.json")] }),
+    plivixIcons(),
     plivixWords(),
     excalidrawFonts(),
   ],

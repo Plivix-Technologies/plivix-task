@@ -31,7 +31,14 @@ from .task_views import (
     SpaceExtrasEndpoint,
     TaskExtrasEndpoint,
 )
-from .views import FolderEndpoint, HierarchyEndpoint, ListFolderEndpoint, PushDeviceEndpoint, TeamEndpoint
+from .views import (
+    FolderEndpoint,
+    HierarchyEndpoint,
+    ListFolderEndpoint,
+    PushDeviceEndpoint,
+    PushPreferenceEndpoint,
+    TeamEndpoint,
+)
 from .whiteboards import SceneEndpoint, WhiteboardEndpoint
 
 PROJECT = "workspaces/<str:slug>/projects/<uuid:project_id>"
@@ -45,6 +52,7 @@ OFFICE = "workspaces/<str:slug>/office"
 
 urlpatterns = [
     path("users/me/push-devices/", PushDeviceEndpoint.as_view(), name="plivix-push-devices"),
+    path("users/me/push-preferences/", PushPreferenceEndpoint.as_view(), name="plivix-push-preferences"),
     path("workspaces/<str:slug>/hierarchy/", HierarchyEndpoint.as_view(), name="plivix-hierarchy"),
     path(f"{PROJECT}/folders/", FolderEndpoint.as_view(http_method_names=["post"]), name="plivix-folders"),
     path(

@@ -3,18 +3,19 @@
  */
 
 import { useParams, usePathname } from "next/navigation";
-import {
-  AnalyticsOutline,
-  BuildingOutline,
-  CalendarOutline,
-  HomeOutline,
-  FlagOutline,
-  MembersOutline,
-  PagesOutline,
-  TimeTrackingOutline,
-  PresentationOutline,
-} from "@makeplane/propel/icons";
+import { PresentationOutline } from "@makeplane/propel/icons";
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
+import {
+  AnimatedAnalytics,
+  AnimatedBuilding,
+  AnimatedCalendar,
+  AnimatedFile,
+  AnimatedFlag,
+  AnimatedHome,
+  AnimatedIcon,
+  AnimatedPeople,
+  AnimatedTimer,
+} from "@plivix/icons/animated";
 import type { AppSidebarItemData } from "@/components/sidebar/sidebar-item";
 import { useUserPermissions } from "@/hooks/store/user";
 import { TIME_TRACKING_URL } from "./time/monitor";
@@ -29,13 +30,13 @@ export const useRailItems = (): (AppSidebarItemData & { shouldRender: boolean })
   const isMember = isAdmin || allowPermissions([EUserPermissions.MEMBER], EUserPermissionsLevel.WORKSPACE);
 
   const sections = [
-    { label: "Planner", path: "/planner", Icon: CalendarOutline, shouldRender: isMember },
-    { label: "Office", path: "/office", Icon: BuildingOutline, shouldRender: isMember },
-    { label: "Teams", path: "/teams", Icon: MembersOutline, shouldRender: isMember },
-    { label: "Docs", path: "/docs", Icon: PagesOutline, shouldRender: true },
-    { label: "Whiteboards", path: "/whiteboards", Icon: PresentationOutline, shouldRender: isMember },
-    { label: "Goals", path: "/goals", Icon: FlagOutline, shouldRender: isMember },
-    { label: "Reports", path: "/analytics", Icon: AnalyticsOutline, shouldRender: isMember },
+    { label: "Planner", path: "/planner", glyph: AnimatedCalendar, shouldRender: isMember },
+    { label: "Office", path: "/office", glyph: AnimatedBuilding, shouldRender: isMember },
+    { label: "Teams", path: "/teams", glyph: AnimatedPeople, shouldRender: isMember },
+    { label: "Docs", path: "/docs", glyph: AnimatedFile, shouldRender: true },
+    { label: "Whiteboards", path: "/whiteboards", glyph: undefined, shouldRender: isMember },
+    { label: "Goals", path: "/goals", glyph: AnimatedFlag, shouldRender: isMember },
+    { label: "Reports", path: "/analytics", glyph: AnimatedAnalytics, shouldRender: isMember },
   ];
   const isInSection = (path: string) => pathname === `${base}${path}` || pathname.startsWith(`${base}${path}/`);
   const isElsewhere = isInSection("/settings") || sections.some(({ path }) => isInSection(path));
@@ -43,21 +44,25 @@ export const useRailItems = (): (AppSidebarItemData & { shouldRender: boolean })
   return [
     {
       label: "Home",
-      icon: <HomeOutline className="size-5" />,
+      icon: <AnimatedIcon icon={AnimatedHome} isActive={!isElsewhere} />,
       href: `${base}/`,
       isActive: !isElsewhere,
       shouldRender: true,
     },
-    ...sections.map(({ label, path, Icon, shouldRender }) => ({
+    ...sections.map(({ label, path, glyph, shouldRender }) => ({
       label,
-      icon: <Icon className="size-5" />,
+      icon: glyph ? (
+        <AnimatedIcon icon={glyph} isActive={isInSection(path)} />
+      ) : (
+        <PresentationOutline className="size-5" />
+      ),
       href: `${base}${path}`,
       isActive: isInSection(path),
       shouldRender,
     })),
     {
       label: "Time",
-      icon: <TimeTrackingOutline className="size-5" />,
+      icon: <AnimatedIcon icon={AnimatedTimer} />,
       href: `${TIME_TRACKING_URL}/sso?next=${isAdmin ? "/guide" : "/start"}`,
       isExternal: true,
       shouldRender: !!TIME_TRACKING_URL && isMember,

@@ -68,6 +68,32 @@ class PushDevice(PlivixModel):
         db_table = "plivix_push_devices"
 
 
+class PushPreference(PlivixModel):
+    """What the devices of a person (`created_by`) tell them about. Without a row: what is on here."""
+
+    class Kind(models.TextChoices):
+        ASSIGNED = "assigned"
+        MENTIONS = "mentions"
+        COMMENTS = "comments"
+        DUE_TODAY = "due_today"
+        CHAT = "chat"
+        CALLS = "calls"
+        # A new status, date and so on
+        CHANGES = "changes"
+
+    assigned = models.BooleanField(default=True)
+    mentions = models.BooleanField(default=True)
+    comments = models.BooleanField(default=True)
+    due_today = models.BooleanField(default=True)
+    chat = models.BooleanField(default=True)
+    calls = models.BooleanField(default=True)
+    changes = models.BooleanField(default=False)
+
+    class Meta:
+        db_table = "plivix_push_preferences"
+        constraints = [models.UniqueConstraint(fields=["created_by"], name="plivix_push_preference_unique")]
+
+
 class Checklist(PlivixModel):
     issue = models.ForeignKey("db.Issue", on_delete=models.CASCADE, related_name="plivix_checklists")
     name = models.CharField(max_length=255, default="Checklist")

@@ -42,6 +42,9 @@ const isValidURL = isValidNextPath;
 // Plivix Monitor signs people in with their account here. The API answers this address, so the router can't open it.
 const MONITOR_SIGN_IN = "/auth/monitor/authorize/?";
 
+/** The pages that a long press on the icon of the installed app offers: see `shortcuts` in manifest.json */
+const SHORTCUTS = new Set(["my-work", "notifications", "planner"]);
+
 export const AuthenticationWrapper = observer(function AuthenticationWrapper(props: TAuthenticationWrapper) {
   const pathname = usePathname();
   const router = useAppRouter();
@@ -86,14 +89,17 @@ export const AuthenticationWrapper = observer(function AuthenticationWrapper(pro
       (workspace) => workspace.slug === currentWorkspaceSlug
     );
 
-    if (isCurrentWorkspaceValid >= 0) redirectionRoute = `/${currentWorkspaceSlug}`;
+    if (isCurrentWorkspaceValid >= 0) {
+      const page = searchParams.get("open") ?? "";
+      redirectionRoute = `/${currentWorkspaceSlug}${SHORTCUTS.has(page) ? `/${page}` : ""}`;
+    }
 
     return redirectionRoute;
   };
 
   if ((isUserSWRLoading || isUserLoading || workspacesLoader) && !currentUser?.id)
     return (
-      <div className="relative flex h-screen w-full items-center justify-center">
+      <div className="relative flex h-dvh w-full items-center justify-center">
         <LogoSpinner />
       </div>
     );

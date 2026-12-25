@@ -10,8 +10,8 @@ from plane.app.permissions import ROLE, allow_permission
 from plane.app.views.base import BaseAPIView
 from plane.db.models import Module, Project, Workspace, WorkspaceMember
 
-from .models import Folder, FolderList, PushDevice, Team
-from .serializers import FolderSerializer, PushDeviceSerializer, TeamSerializer
+from .models import Folder, FolderList, PushDevice, PushPreference, Team
+from .serializers import FolderSerializer, PushDeviceSerializer, PushPreferenceSerializer, TeamSerializer
 from .web_push import public_key
 
 
@@ -140,3 +140,19 @@ class PushDeviceEndpoint(BaseAPIView):
     def delete(self, request):
         PushDevice.objects.filter(endpoint=request.data.get("endpoint"), created_by=request.user).delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class PushPreferenceEndpoint(BaseAPIView):
+    """What the devices of the person that is signed in tell them about."""
+
+    def get(self, request):
+        preference = PushPreference.objects.filter(created_by=request.user).first() or PushPreference()
+        return Response(PushPreferenceSerializer(preference).data)
+
+    def patch(self, request):
+        serializer = PushPreferenceSerializer(data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        preference, _ = PushPreference.objects.update_or_create(
+            created_by=request.user, defaults=serializer.validated_data
+        )
+        return Response(PushPreferenceSerializer(preference).data)

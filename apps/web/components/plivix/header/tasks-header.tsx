@@ -50,6 +50,7 @@ import { AutomationsDialog } from "../automations/automations-dialog";
 import { PhoneBackButton } from "../phone/back-button";
 import { SpaceAvatar } from "@/components/plivix/space-avatar";
 import { useHierarchy } from "@/components/plivix/use-hierarchy";
+import { useIsPhone } from "@/components/plivix/use-is-phone";
 import { CreateUpdateProjectViewModal } from "@/components/views/modal";
 import { ViewQuickActions } from "@/components/views/quick-actions";
 import { WorkItemFiltersToggle } from "@/components/work-item-filters/filters-toggle";
@@ -95,6 +96,7 @@ export const TasksHeader = observer(function TasksHeader({ storeType }: { storeT
   const viewId = params.viewId?.toString();
   const entityId = moduleId ?? cycleId ?? viewId ?? projectId;
   const parentRef = useRef<HTMLDivElement>(null);
+  const isPhone = useIsPhone();
   // states
   const [isAnalyticsOpen, setIsAnalyticsOpen] = useState(false);
   const [isAutomationsOpen, setIsAutomationsOpen] = useState(false);
@@ -202,7 +204,13 @@ export const TasksHeader = observer(function TasksHeader({ storeType }: { storeT
         />
       )}
       {/* Where you are */}
-      <div ref={parentRef} className="flex h-11 items-center justify-between gap-2 px-3 md:px-4">
+      <div
+        ref={parentRef}
+        className={cn(
+          "flex h-12 items-center justify-between gap-2 px-3 md:h-11 md:px-4",
+          isPhone && "plivix-chrome bg-surface-1"
+        )}
+      >
         <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-0.5">
           <span className="-ml-2 md:hidden">
             <PhoneBackButton />

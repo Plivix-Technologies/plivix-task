@@ -19,6 +19,7 @@
     "**/.server/**/*",
     "**/.client/**/*",
     ".react-router/types/**/*",
-    "../../packages/i18n/src/core/plivix-words.ts"
+    "../../packages/i18n/src/core/plivix-words.ts",
+    "../../packages/plivix-icons/src/**/*"
   ]
 }

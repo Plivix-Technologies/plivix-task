@@ -13,6 +13,13 @@
     "exactOptionalPropertyTypes": false,
     "noUnusedParameters": false
   },
-  "include": ["**/*", "**/.server/**/*", "**/.client/**/*", ".react-router/types/**/*", "additional.d.ts"],
+  "include": [
+    "**/*",
+    "**/.server/**/*",
+    "**/.client/**/*",
+    ".react-router/types/**/*",
+    "additional.d.ts",
+    "../../packages/plivix-icons/src/**/*"
+  ],
   "exclude": ["node_modules"]
 }

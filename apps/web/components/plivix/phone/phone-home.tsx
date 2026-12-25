@@ -10,7 +10,7 @@ import { HomeSidebar } from "../sidebar/home-sidebar";
 export function PhoneHome() {
   return (
     <div className="flex size-full flex-col bg-surface-1">
-      <header className="flex h-13 shrink-0 items-center justify-between gap-2 px-2">
+      <header className="plivix-chrome flex h-12 shrink-0 items-center justify-between gap-2 bg-canvas px-2">
         <WorkspaceMenuRoot variant="top-navigation" />
         <UserMenuRoot />
       </header>

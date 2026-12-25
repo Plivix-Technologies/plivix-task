@@ -61,6 +61,10 @@ app.conf.beat_schedule = {
         "task": "plane.plivix.automation.run_due_date_automations",
         "schedule": crontab(minute=0),
     },
+    "check-every-hour-for-tasks-due-today": {
+        "task": "plane.plivix.tasks.push_due_today",
+        "schedule": crontab(minute=0),
+    },
     "check-every-minute-for-meetings": {
         "task": "plane.plivix.meeting_tasks.run_meetings",
         "schedule": crontab(),

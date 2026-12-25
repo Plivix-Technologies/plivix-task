@@ -18,7 +18,7 @@ export const meta: Route.MetaFunction = () => [
 
 function PageNotFound() {
   return (
-    <div className="h-screen w-full overflow-hidden bg-surface-1 p-4">
+    <div className="h-dvh w-full overflow-hidden bg-surface-1 p-4">
       <EmptyStateDetailed
         align="center"
         assetKey="error-404"

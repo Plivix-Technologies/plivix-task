@@ -3,6 +3,7 @@
 """Contract tests for the notifications on phones, which Plivix adds to Plane."""
 
 import json
+from datetime import date, datetime, timezone
 from unittest.mock import patch
 from uuid import uuid4
 
@@ -11,12 +12,13 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
 from rest_framework.test import APIClient
 
-from plane.db.models import Notification, Project, User
+from plane.db.models import Issue, IssueAssignee, Notification, Project, ProjectMember, User, WorkspaceMember
 from plane.plivix import web_push
 from plane.plivix.models import PushDevice
-from plane.plivix.tasks import push_notifications
+from plane.plivix.tasks import push_due_today, push_notifications
 
 URL = "/api/users/me/push-devices/"
+PREFERENCES = "/api/users/me/push-preferences/"
 # The example in RFC 8291, appendix A
 P256DH = "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4"
 AUTH = "BTBZMqHH6r4Tts7J_aSIgg"
@@ -134,13 +136,14 @@ class TestPushNotifications:
         receiver, client = _user()
         _, other = _user()
         client.post(URL, DEVICE, format="json")
+        client.patch(PREFERENCES, {"changes": True}, format="json")
         other.post(URL, {**DEVICE, "endpoint": DEVICE["endpoint"] + "2"}, format="json")
         issue_id = uuid4()
         ids = [
             str(_notification(workspace, receiver, actor, issue_id, new_value=status).id)
             for status in ("In Progress", "Done")
         ]
-        with patch("plane.plivix.tasks.send", return_value=True) as send:
+        with patch("plane.plivix.push.send", return_value=True) as send:
             push_notifications(ids)
         send.assert_called_once()
         endpoint, _, _, message = send.call_args.args
@@ -157,8 +160,61 @@ class TestPushNotifications:
         receiver, client = _user()
         for number in range(3):
             client.post(URL, {**DEVICE, "endpoint": f"{DEVICE['endpoint']}{number}"}, format="json")
-        notification = _notification(workspace, receiver, actor, uuid4())
-        with patch("plane.plivix.tasks.send", side_effect=[False, ConnectionError, True]) as send:
+        notification = _notification(workspace, receiver, actor, uuid4(), field="comment", verb="created")
+        with patch("plane.plivix.push.send", side_effect=[False, ConnectionError, True]) as send:
             push_notifications([str(notification.id)])
         assert send.call_count == 3
         assert PushDevice.objects.count() == 2
+
+    def _bodies(self, ids):
+        with patch("plane.plivix.push.send", return_value=True) as send:
+            push_notifications([str(pk) for pk in ids])
+        return [json.loads(call.args[3])["body"] for call in send.call_args_list]
+
+    def test_each_kind_has_a_switch(self, workspace):
+        actor, _ = _user()
+        receiver, client = _user()
+        client.post(URL, DEVICE, format="json")
+        name = actor.display_name
+        change = _notification(workspace, receiver, actor, uuid4()).id
+        comment = _notification(
+            workspace, receiver, actor, uuid4(), field="comment", verb="created", issue_comment="Our price is 500"
+        ).id
+        assigned = _notification(
+            workspace, receiver, actor, uuid4(), field="assignees", new_identifier=str(receiver.id)
+        ).id
+        # Changes are off until someone asks for them, and what people wrote never shows on a locked phone
+        assert self._bodies([change, comment, assigned]) == [f"{name} commented", f"{name} assigned this task to you"]
+        assert client.get(PREFERENCES).data["comments"] is True
+        answer = client.patch(PREFERENCES, {"comments": False, "changes": True}, format="json")
+        assert answer.data["comments"] is False and answer.data["assigned"] is True
+        assert self._bodies([change, comment]) == [f"{name} changed the status to Done"]
+
+    def test_many_become_one(self, workspace):
+        actor, _ = _user()
+        receiver, client = _user()
+        client.post(URL, DEVICE, format="json")
+        ids = [_notification(workspace, receiver, actor, uuid4(), field="comment", verb="created").id for _ in range(5)]
+        assert self._bodies(ids)[2:] == [f"{actor.display_name} commented", "4 new comments", "5 new comments"]
+
+    def test_tells_in_the_morning_what_is_due(self, workspace):
+        person, client = _user()
+        person.user_timezone = "Asia/Karachi"
+        person.save()
+        client.post(URL, DEVICE, format="json")
+        WorkspaceMember.objects.create(workspace=workspace, member=person, role=15)
+        project = Project.objects.create(name="Website", identifier="WEB", workspace=workspace)
+        ProjectMember.objects.create(project=project, workspace=workspace, member=person, role=15)
+        for name, day in (("Pay the hosting", 25), ("Call the bank", 26)):
+            issue = Issue.objects.create(
+                name=name, project=project, workspace=workspace, target_date=date(2026, 12, day)
+            )
+            IssueAssignee.objects.create(issue=issue, assignee=person, project=project, workspace=workspace)
+        with patch("plane.plivix.push.send", return_value=True) as send:
+            for hour in (3, 4, 5):  # 8, 9 and 10 in Karachi
+                now = datetime(2026, 12, 25, hour, tzinfo=timezone.utc)
+                with patch("plane.plivix.tasks.timezone.now", return_value=now):
+                    push_due_today()
+        send.assert_called_once()
+        message = json.loads(send.call_args.args[3])
+        assert (message["title"], message["body"]) == ("Pay the hosting", "Due today")

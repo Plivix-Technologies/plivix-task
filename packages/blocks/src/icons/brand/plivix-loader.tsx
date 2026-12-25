@@ -42,8 +42,8 @@ export type PlivixLoaderProps = Omit<ComponentPropsWithoutRef<"span">, "children
 };
 
 /**
- * The Plivix logo, turning, for loading states. Set the size with a height class (h-5 to h-40); the
- * width follows. People who prefer reduced motion see the still logo. Needs plivix-loader.css.
+ * The Plivix mark, turning on its black tile, for loading states. Set the size with a height class (h-5 to h-40); the
+ * tile is as wide. People who prefer reduced motion see the still logo. Needs plivix-loader.css.
  */
 export function PlivixLoader({ className, label = "Loading", ...props }: PlivixLoaderProps) {
   return (

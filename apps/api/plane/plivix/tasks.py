@@ -1,19 +1,19 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
-import json
+from zoneinfo import ZoneInfo
 
 from celery import shared_task
+from django.utils import timezone
 
-from plane.db.models import Notification
-from plane.utils.exception_logger import log_exception
+from plane.db.models import Issue, Notification, User
 
 from .automation import run_automations, run_due_date_automations  # noqa: F401  Celery finds the tasks of an app here
 from .chat_push import push_message  # noqa: F401
 from .meeting_tasks import run_meetings  # noqa: F401
 from .models import PushDevice
 from .office_push import push_meeting, push_request  # noqa: F401
+from .push import Kind, push
 from .repeat import repeat_task  # noqa: F401
-from .web_push import send
 
 FIELD_NAMES = {
     "state": "the status",
@@ -31,20 +31,23 @@ FIELD_NAMES = {
     "link": "the links",
 }
 MAX_TEXT = 180
+# When people start their day, in their own time zone
+DUE_TODAY_HOUR = 9
 
 
 def describe(notification):
-    """One line about what happened, such as "Sara changed the status to Done"."""
+    """What kind of thing happened, and one line about it, such as "Sara changed the status to Done"."""
     activity = (notification.data or {}).get("issue_activity", {})
     field, verb = activity.get("field"), activity.get("verb")
     new_value = activity.get("new_value")
     actor = notification.triggered_by.display_name if notification.triggered_by else "Someone"
+    kind = Kind.CHANGES
     if "mentioned" in notification.sender:
-        text = "mentioned you"
+        kind, text = Kind.MENTIONS, "mentioned you"
     elif field == "comment":
-        text = f"commented: {activity.get('issue_comment') or ''}" if verb == "created" else f"{verb} a comment"
+        kind, text = Kind.COMMENTS, "commented" if verb == "created" else f"{verb} a comment"
     elif field == "assignees" and activity.get("new_identifier") == str(notification.receiver_id):
-        text = "assigned this task to you"
+        kind, text = Kind.ASSIGNED, "assigned this task to you"
     elif field in ("state", "priority", "target_date", "start_date", "name") and new_value not in (None, "", "None"):
         text = f"changed {FIELD_NAMES[field]} to {new_value}"
     elif field in FIELD_NAMES:
@@ -52,34 +55,71 @@ def describe(notification):
     else:
         text = "created this task" if verb == "created" else "changed this task"
     line = f"{actor} {text}"
-    return line if len(line) <= MAX_TEXT else f"{line[: MAX_TEXT - 1]}…"
+    return kind, line if len(line) <= MAX_TEXT else f"{line[: MAX_TEXT - 1]}…"
+
+
+# When several things happen to a task at once, a person hears about the first of these
+IMPORTANCE = (Kind.MENTIONS, Kind.ASSIGNED, Kind.COMMENTS, Kind.CHANGES)
 
 
 @shared_task
 def push_notifications(notification_ids):
     """Sends new inbox items to the phones and browsers of their receivers: one message for each person and task."""
     notifications = Notification.objects.filter(id__in=notification_ids).select_related("workspace", "triggered_by")
-    newest = {}
+    chosen = {}
     for notification in notifications.order_by("created_at"):
-        newest[(notification.receiver_id, notification.entity_identifier)] = notification
+        kind, body = describe(notification)
+        key = (notification.receiver_id, notification.entity_identifier)
+        if key not in chosen or IMPORTANCE.index(kind) <= IMPORTANCE.index(chosen[key][0]):
+            chosen[key] = (kind, body, notification)
 
-    for device in PushDevice.objects.filter(
-        created_by_id__in={receiver_id for receiver_id, _ in newest}, created_by__is_active=True
-    ):
-        for (receiver_id, _), notification in newest.items():
-            if receiver_id != device.created_by_id:
-                continue
-            issue = (notification.data or {}).get("issue", {})
+    for (receiver_id, task_id), (kind, body, notification) in chosen.items():
+        issue = (notification.data or {}).get("issue", {})
+        message = {
+            "title": issue.get("name") or "Plivix Tasks",
+            "body": body,
+            "url": f"/{notification.workspace.slug}/browse/{issue.get('identifier')}-{issue.get('sequence_id')}/",
+            "tag": str(task_id),
+        }
+        push([receiver_id], kind, lambda person, message=message: message)
+
+
+@shared_task
+def push_due_today():
+    """Every hour: the people whose working day has just begun hear once what they have to finish today."""
+    now = timezone.now()
+    people = User.objects.filter(pk__in=PushDevice.objects.values("created_by_id"), is_active=True)
+    for person in people:
+        local = now.astimezone(ZoneInfo(person.user_timezone or "UTC"))
+        if local.hour != DUE_TODAY_HOUR:
+            continue
+        due = (
+            Issue.issue_objects.filter(
+                target_date=local.date(),
+                issue_assignee__assignee=person,
+                issue_assignee__deleted_at__isnull=True,
+                project__project_projectmember__member=person,
+                project__project_projectmember__is_active=True,
+                workspace__workspace_member__member=person,
+                workspace__workspace_member__is_active=True,
+            )
+            .exclude(state__group__in=["completed", "cancelled"])
+            .select_related("project", "workspace")
+            .order_by("sequence_id")
+            .distinct()
+        )
+        by_workspace = {}
+        for issue in due:
+            by_workspace.setdefault(issue.workspace.slug, []).append(issue)
+        for slug, issues in by_workspace.items():
+            first = issues[0]
+            is_one = len(issues) == 1
             message = {
-                "title": issue.get("name") or "Plivix Tasks",
-                "body": describe(notification),
-                "url": f"/{notification.workspace.slug}/browse/{issue.get('identifier')}-{issue.get('sequence_id')}/",
-                "tag": str(notification.entity_identifier),
+                "title": first.name if is_one else f"{len(issues)} tasks are due today",
+                "body": "Due today" if is_one else ", ".join(issue.name for issue in issues)[:MAX_TEXT],
+                "url": f"/{slug}/browse/{first.project.identifier}-{first.sequence_id}/"
+                if is_one
+                else f"/{slug}/my-work/",
+                "tag": f"due-today-{slug}",
             }
-            try:
-                if not send(device.endpoint, device.p256dh, device.auth, json.dumps(message).encode()):
-                    device.delete()
-                    break
-            except Exception as e:
-                # One phone that can't be reached must not stop the others
-                log_exception(e)
+            push([person.id], Kind.DUE_TODAY, lambda person, message=message: message)

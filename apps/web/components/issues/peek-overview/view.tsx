@@ -18,6 +18,7 @@ import type { TNameDescriptionLoader } from "@plane/types";
 import { EIssueServiceType } from "@plane/types";
 import { cn } from "@plane/utils";
 // components
+import { useMorphFrom } from "@/components/plivix/motion/use-morph-from";
 import { useIsPhone } from "@/components/plivix/use-is-phone";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
@@ -74,6 +75,7 @@ export const IssueView = observer(function IssueView(props: IIssueView) {
   // ref
   const issuePeekOverviewRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<EditorRefApi>(null);
+  useMorphFrom(issuePeekOverviewRef, `issue-${issueId}`, !embedIssue);
   // store hooks
   const {
     setPeekIssue,
@@ -160,7 +162,7 @@ export const IssueView = observer(function IssueView(props: IIssueView) {
           }}
         >
           {isError ? (
-            <div className="relative h-screen w-full overflow-hidden">
+            <div className="relative h-dvh w-full overflow-hidden">
               <IssuePeekOverviewError removeRoutePeekId={removeRoutePeekId} />
             </div>
           ) : (

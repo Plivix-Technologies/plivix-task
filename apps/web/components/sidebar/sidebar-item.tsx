@@ -4,6 +4,7 @@
  * See the LICENSE file for details.
  */
 
+import * as m from "motion/react-m";
 import Link from "next/link";
 import { cn } from "@plane/utils";
 
@@ -58,8 +59,8 @@ interface AppSidebarButtonItemProps {
 
 const styles = {
   base: "group flex flex-col gap-0.5 items-center justify-center text-tertiary",
-  icon: "flex items-center justify-center gap-2 size-8 rounded-md text-tertiary",
-  iconActive: "bg-layer-transparent-selected text-secondary !text-icon-primary",
+  icon: "relative flex items-center justify-center gap-2 size-8 rounded-md text-tertiary",
+  iconActive: "text-secondary !text-icon-primary",
   iconInactive: "group-hover:text-icon-secondary group-hover:bg-layer-transparent-hover !text-icon-tertiary",
   label: "text-caption-sm-medium",
   labelActive: "text-secondary",
@@ -97,7 +98,15 @@ function AppSidebarItemIcon({ icon, highlight }: AppSidebarItemIconProps) {
         [styles.iconInactive]: !highlight,
       })}
     >
-      {icon}
+      {highlight && (
+        <m.span
+          layoutId="rail-item"
+          aria-hidden="true"
+          className="absolute inset-0 bg-layer-transparent-selected"
+          style={{ borderRadius: 6 }}
+        />
+      )}
+      <span className="relative flex">{icon}</span>
     </div>
   );
 }

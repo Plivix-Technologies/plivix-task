@@ -230,7 +230,7 @@ class TestMessages:
 class TestPush:
     @pytest.fixture
     def sent(self):
-        with patch("plane.plivix.chat_push.send", return_value=True) as send:
+        with patch("plane.plivix.push.send", return_value=True) as send:
             yield lambda: {call.args[0]: json.loads(call.args[3]) for call in send.call_args_list}
 
     def _device(self, *people):
@@ -247,7 +247,7 @@ class TestPush:
         assert list(sent()) == [ali.user.username]
         notification = sent()[ali.user.username]
         assert notification["title"] == f"{sara.user.display_name} in #general"
-        assert notification["body"] == f"Look @{ali.user.display_name} at this"
+        assert notification["body"] == "Sent a message"
         assert ali.row(channel)["is_member"] is True
 
     def test_a_conversation_tells_everyone_who_did_not_mute_it(self, sara, ali, guest, sent):

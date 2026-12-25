@@ -11,6 +11,7 @@ import { cn } from "@plane/utils";
 import { AppRailRoot } from "@/components/navigation";
 import { useAppRailVisibility } from "@/lib/app-rail";
 import { PhoneTabBar } from "@/components/plivix/phone/tab-bar";
+import { useScreenFade } from "@/components/plivix/motion/use-screen-fade";
 import { useIsPhone } from "@/components/plivix/use-is-phone";
 import { TopNavigationRoot } from "@/components/navigation/top-navigation-root";
 
@@ -23,12 +24,15 @@ export const WorkspaceContentWrapper = observer(function WorkspaceContentWrapper
   const { shouldRenderAppRail } = useAppRailVisibility();
 
   const isPhone = useIsPhone();
+  const pageRef = useScreenFade<HTMLDivElement>();
 
   // A phone has the page and a bar of tabs under it, as an app does
   if (isPhone)
     return (
-      <div className="relative flex size-full flex-col overflow-hidden bg-surface-1">
-        <div className="relative min-h-0 w-full flex-1 overflow-hidden">{children}</div>
+      <div className="plivix-frame plivix-phone-frame relative flex size-full flex-col overflow-hidden">
+        <div ref={pageRef} className="relative min-h-0 w-full flex-1 overflow-hidden">
+          {children}
+        </div>
         <PhoneTabBar />
       </div>
     );
@@ -40,6 +44,7 @@ export const WorkspaceContentWrapper = observer(function WorkspaceContentWrapper
         {/* Conditionally render AppRailRoot based on context */}
         {shouldRenderAppRail && <AppRailRoot />}
         <div
+          ref={pageRef}
           className={cn(
             "relative size-full flex-grow overflow-hidden pr-2 pb-2 pl-2 transition-all duration-300 ease-in-out",
             {

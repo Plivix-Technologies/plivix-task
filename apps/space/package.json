@@ -30,6 +30,7 @@
     "@plane/services": "workspace:*",
     "@plane/types": "workspace:*",
     "@plane/utils": "workspace:*",
+    "@plivix/icons": "workspace:*",
     "@react-router/node": "catalog:",
     "@react-router/serve": "catalog:",
     "axios": "catalog:",

@@ -9,7 +9,7 @@ import { observer } from "mobx-react";
 // plane imports
 import { useTranslation } from "@plane/i18n";
 // components
-import { PushSwitch } from "@/components/plivix/push-switch";
+import { PushSettings } from "@/components/plivix/push-settings";
 import { ProfileSettingsHeading } from "@/components/settings/profile/heading";
 import { EmailSettingsLoader } from "@/components/ui/loader/settings/email";
 // services
@@ -32,7 +32,9 @@ export const NotificationsProfileSettings = observer(function NotificationsProfi
 
   return (
     <div className="size-full">
-      <PushSwitch className="mb-7 flex items-center gap-4 border-b border-subtle pb-7" />
+      <div className="mb-7 border-b border-subtle pb-7">
+        <PushSettings />
+      </div>
       <ProfileSettingsHeading
         title={t("account_settings.notifications.heading")}
         description={t("account_settings.notifications.description")}

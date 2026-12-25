@@ -23,9 +23,10 @@ import { Tooltip } from "@makeplane/propel/components/tooltip";
 import type { TNameDescriptionLoader } from "@plane/types";
 import { EIssuesStoreType } from "@plane/types";
 import { Select } from "@plane/blocks/select";
-import { copyUrlToClipboard, generateWorkItemLink, renderFormattedDate } from "@plane/utils";
+import { cn, copyUrlToClipboard, generateWorkItemLink, renderFormattedDate } from "@plane/utils";
 // components
 import { TaskLocation } from "@/components/plivix/task/task-location";
+import { useIsPhone } from "@/components/plivix/use-is-phone";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useIssues } from "@/hooks/store/use-issues";
@@ -166,8 +167,15 @@ export const IssuePeekOverviewHeader = observer(function IssuePeekOverviewHeader
     }
   };
 
+  const isPhone = useIsPhone();
+
   return (
-    <div className="relative flex items-center justify-between gap-2 border-b border-subtle px-3 py-2">
+    <div
+      className={cn(
+        "relative flex shrink-0 items-center justify-between gap-2 border-b border-subtle px-3 py-2",
+        isPhone && !embedIssue && "plivix-chrome bg-canvas"
+      )}
+    >
       {issueDetails && <TaskLocation workspaceSlug={workspaceSlug} task={issueDetails} onLeave={removeRoutePeekId} />}
       <div className="flex shrink-0 items-center gap-x-3">
         <NameDescriptionUpdateStatus isSubmitting={isSubmitting} />

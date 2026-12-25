@@ -4,6 +4,7 @@
  * See the LICENSE file for details.
  */
 
+import { useState } from "react";
 import { observer } from "mobx-react";
 import { useNavigate } from "react-router";
 // plane imports
@@ -11,7 +12,11 @@ import { ENotificationLoader, ENotificationQueryParamType } from "@plane/constan
 import { useTranslation } from "@plane/i18n";
 import { Icon } from "@makeplane/propel/components/icon";
 import { IconButton } from "@makeplane/propel/components/icon-button";
-import { ArrowLeftOutline, MarkAllReadOutline, RefreshOutline } from "@makeplane/propel/icons";
+import { ArrowLeftOutline, MarkAllReadOutline } from "@makeplane/propel/icons";
+import { cn } from "@plane/utils";
+import { AnimatedBell, AnimatedIcon, AnimatedRefresh } from "@plivix/icons/animated";
+import { PushSettingsDialog } from "@/components/plivix/push-settings";
+import { useIsPhone } from "@/components/plivix/use-is-phone";
 // hooks
 import { useWorkspaceNotifications } from "@/hooks/store/notifications";
 import { usePlatformOS } from "@/hooks/use-platform-os";
@@ -27,6 +32,8 @@ export const NotificationSidebarHeader = observer(function NotificationSidebarHe
   // hooks
   const { t } = useTranslation();
   const { isMobile } = usePlatformOS();
+  const isPhone = useIsPhone();
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const navigate = useNavigate();
   const { loader, getNotifications, markAllNotificationsAsRead } = useWorkspaceNotifications();
 
@@ -60,16 +67,24 @@ export const NotificationSidebarHeader = observer(function NotificationSidebarHe
 
   if (!workspaceSlug) return <></>;
   return (
-    <div className="flex items-center justify-between px-5 py-3">
+    <div
+      className={cn(
+        "flex items-center justify-between",
+        isPhone ? "plivix-chrome h-12 shrink-0 bg-canvas px-3" : "px-5 py-3"
+      )}
+    >
       <div className="flex items-center gap-1">
-        <IconButton
-          size="sm"
-          variant="ghost"
-          icon={<Icon icon={ArrowLeftOutline} />}
-          aria-label={t("common.go_back")}
-          showTooltip={!isMobile}
-          onClick={handleBack}
-        />
+        {/* A tab of the phone has no way back */}
+        {!isPhone && (
+          <IconButton
+            size="sm"
+            variant="ghost"
+            icon={<Icon icon={ArrowLeftOutline} />}
+            aria-label={t("common.go_back")}
+            showTooltip={!isMobile}
+            onClick={handleBack}
+          />
+        )}
         <h2 className="text-h5-semibold text-primary">{t("notification.label")}</h2>
       </div>
       <div className="flex items-center gap-1">
@@ -90,7 +105,7 @@ export const NotificationSidebarHeader = observer(function NotificationSidebarHe
         <IconButton
           size="sm"
           variant="ghost"
-          icon={<Icon icon={RefreshOutline} />}
+          icon={<Icon icon={<AnimatedIcon icon={AnimatedRefresh} size={16} />} />}
           loading={loader === ENotificationLoader.MUTATION_LOADER}
           aria-label={t("notification.options.refresh")}
           showTooltip={!isMobile}
@@ -98,6 +113,15 @@ export const NotificationSidebarHeader = observer(function NotificationSidebarHe
             void refreshNotifications();
           }}
         />
+        <IconButton
+          size="sm"
+          variant="ghost"
+          icon={<Icon icon={<AnimatedIcon icon={AnimatedBell} size={16} />} />}
+          aria-label="Notification settings"
+          showTooltip={!isMobile}
+          onClick={() => setIsSettingsOpen(true)}
+        />
+        <PushSettingsDialog isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
       </div>
     </div>
   );

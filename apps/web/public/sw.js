@@ -5,7 +5,7 @@
  * notifications. It never keeps tasks or other data: everything else goes to the server as always.
  */
 
-const CACHE = "plivix-offline-1";
+const CACHE = "plivix-offline-2";
 const OFFLINE_PAGE = "/offline.html";
 
 self.addEventListener("install", (event) => {
@@ -33,7 +33,7 @@ self.addEventListener("push", (event) => {
     self.registration.showNotification(title, {
       body,
       tag,
-      icon: "/icons/icon-192x192.png",
+      icon: "/icons/app-192.png",
       badge: "/icons/badge-96x96.png",
       data: { url },
     })

@@ -5,6 +5,7 @@ packages:
   - "!apps/proxy"
 
 catalog:
+  "@animateicons/react": "0.13.1"
   "@atlaskit/pragmatic-drag-and-drop": "1.7.4"
   "@atlaskit/pragmatic-drag-and-drop-auto-scroll": "1.4.0"
   "@atlaskit/pragmatic-drag-and-drop-hitbox": "1.1.0"
@@ -24,6 +25,8 @@ catalog:
   "@hocuspocus/extension-redis": "3.4.4"
   "@hocuspocus/provider": "3.4.4"
   "@hocuspocus/server": "3.4.4"
+  "@hugeicons/core-free-icons": "4.5.1"
+  "@hugeicons/react": "1.1.11"
   "@hypermod/utils": "^0.7.1"
   "@makeplane/propel": "0.9.7"
   "@radix-ui/react-scroll-area": "^1.2.3"
@@ -135,6 +138,7 @@ catalog:
   "mobx": "6.12.0"
   "mobx-react": "9.2.2"
   "mobx-utils": "6.0.8"
+  "motion": "15.0.3"
   "next-themes": "0.4.6"
   "oxfmt": "0.35.0"
   "oxlint": "1.51.0"

@@ -12,15 +12,15 @@ import { Button } from "@makeplane/propel/components/button";
 export function InstanceNotReady() {
   return (
     <DefaultLayout>
-      <div className="relative z-10 flex h-screen w-screen overflow-hidden">
+      <div className="relative z-10 flex h-dvh w-screen overflow-hidden">
         {/* Main content */}
         <div className="flex h-full w-full flex-col items-center px-8 pt-6 pb-10">
           <div className="sticky top-0 flex w-full shrink-0 items-center justify-between gap-6">
-            <PlaneLockup height={26} width={127} className="text-accent-primary" />
+            <PlaneLockup height={22} />
           </div>
           <div className="flex h-full w-full flex-col items-center justify-center gap-7">
             <div className="flex flex-col items-center gap-11">
-              <PlaneLogo className="h-24 w-auto text-accent-primary" />
+              <PlaneLogo className="size-24" />
               <div className="flex max-w-124 flex-col items-center gap-3">
                 <h1 className="text-h2-semibold text-primary">Welcome to Plivix Tasks</h1>
                 <p className="text-center text-body-md-regular text-secondary">

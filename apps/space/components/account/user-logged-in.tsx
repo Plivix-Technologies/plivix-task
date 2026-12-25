@@ -23,7 +23,7 @@ export const UserLoggedIn = observer(function UserLoggedIn() {
   return (
     <div className="flex h-screen w-screen flex-col">
       <div className="relative flex w-full items-center justify-between gap-4 border-b border-subtle px-6 py-5">
-        <PlaneLockup className="h-6 w-auto text-accent-primary" />
+        <PlaneLockup height={22} />
         <UserAvatar />
       </div>
 

@@ -2,27 +2,13 @@
 
 """Tells people on their phones and browsers about a knock, a call and a meeting."""
 
-import json
 from zoneinfo import ZoneInfo
 
 from celery import shared_task
 
-from plane.utils.exception_logger import log_exception
-
 from .chat_push import people_in
-from .models import Meeting, PushDevice, RoomRequest
-from .web_push import send
-
-
-def push(user_ids, make):
-    for device in PushDevice.objects.filter(created_by_id__in=user_ids).select_related("created_by"):
-        try:
-            message = json.dumps(make(device.created_by)).encode()
-            if not send(device.endpoint, device.p256dh, device.auth, message):
-                device.delete()
-        except Exception as e:
-            # One phone that can't be reached must not stop the others
-            log_exception(e)
+from .models import Meeting, RoomRequest
+from .push import Kind, push
 
 
 @shared_task
@@ -43,7 +29,7 @@ def push_request(request_id):
         # Who is in a shared room has the app open
         ids, title, body = {room.owner_id} - {None}, f"{who} is knocking", "They want to come into your office"
     message = {"title": title, "body": body, "url": f"/{room.workspace.slug}/office/", "tag": str(request.id)}
-    push(people_in(room.workspace, ids), lambda person: message)
+    push(people_in(room.workspace, ids), Kind.CALLS, lambda person: message)
 
 
 @shared_task
@@ -69,4 +55,4 @@ def push_meeting(meeting_id, user_ids, what):
             "tag": str(meeting.id),
         }
 
-    push(people_in(meeting.workspace, user_ids), make)
+    push(people_in(meeting.workspace, user_ids), Kind.CALLS, make)

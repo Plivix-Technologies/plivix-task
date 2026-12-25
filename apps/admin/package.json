@@ -31,6 +31,7 @@
     "@plane/services": "workspace:*",
     "@plane/types": "workspace:*",
     "@plane/utils": "workspace:*",
+    "@plivix/icons": "workspace:*",
     "@react-router/node": "catalog:",
     "isbot": "catalog:",
     "lodash-es": "catalog:",

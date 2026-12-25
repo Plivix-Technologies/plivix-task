@@ -6,7 +6,7 @@
 
 import { SOURCE_CODE_URL } from "@plane/constants";
 // assets
-import { PlaneLogo } from "@plane/blocks/icons";
+import { PlaneLockup } from "@plane/blocks/icons";
 
 type TPoweredBy = {
   disabled?: boolean;
@@ -25,10 +25,8 @@ export function PoweredBy(props: TPoweredBy) {
       target="_blank"
       rel="noreferrer noopener"
     >
-      <PlaneLogo className="h-3 w-auto text-accent-primary" />
-      <div className="text-caption-sm-regular">
-        <span className="font-semibold">Plivix Tasks</span> · Source code
-      </div>
+      <PlaneLockup height={14} />
+      <span className="text-caption-sm-regular">· Source code</span>
     </a>
   );
 }

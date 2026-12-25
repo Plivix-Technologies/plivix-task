@@ -16,9 +16,9 @@ import { SITE_DESCRIPTION, SITE_NAME } from "@plane/constants";
 // assets
 import favicon16 from "@/app/assets/favicon/favicon-16x16.png?url";
 import favicon32 from "@/app/assets/favicon/favicon-32x32.png?url";
+import faviconSvg from "@/app/assets/favicon/favicon.svg?url";
 import faviconIco from "@/app/assets/favicon/favicon.ico?url";
 import icon180 from "@/app/assets/icons/icon-180x180.png?url";
-import icon512 from "@/app/assets/icons/icon-512x512.png?url";
 import ogImage from "@/app/assets/og-image.png?url";
 import globalStyles from "@/styles/globals.css?url";
 import type { Route } from "./+types/root";
@@ -53,13 +53,12 @@ const IPHONE_SCREENS = [
 ];
 
 export const links: LinksFunction = () => [
+  { rel: "icon", type: "image/svg+xml", href: faviconSvg },
   { rel: "icon", type: "image/png", sizes: "32x32", href: favicon32 },
   { rel: "icon", type: "image/png", sizes: "16x16", href: favicon16 },
   { rel: "shortcut icon", href: faviconIco },
-  { rel: "apple-touch-icon", href: icon512 },
   { rel: "apple-touch-icon", sizes: "180x180", href: icon180 },
-  { rel: "apple-touch-icon", sizes: "512x512", href: icon512 },
-  { rel: "manifest", href: "/manifest.json" },
+  { rel: "manifest", href: "/manifest.json?v=2" },
   // iPhones show these while the installed app starts: the still logo, before the moving one takes over
   ...IPHONE_SCREENS.map(([width, height, ratio]) => ({
     rel: "apple-touch-startup-image",
@@ -85,7 +84,8 @@ export function Layout({ children }: { children: ReactNode }) {
           name="viewport"
           content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
         />
-        <meta name="theme-color" content="#2c2163" />
+        <meta name="theme-color" content="#2c2163" media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content="#1c1736" media="(prefers-color-scheme: dark)" />
         {/* Meta info for PWA */}
         <meta name="application-name" content="Plivix Tasks" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -97,6 +97,8 @@ export function Layout({ children }: { children: ReactNode }) {
         <Links />
       </head>
       <body suppressHydrationWarning>
+        {/* iPhones blur what is behind the clock unless something solid and fixed is there from the first moment on */}
+        <div className="plivix-top-strip" aria-hidden="true" />
         <div id="context-menu-portal" />
         <div id="editor-portal" />
         <ThemeProvider themes={["light", "dark", "light-contrast", "dark-contrast", "custom"]} defaultTheme="system">

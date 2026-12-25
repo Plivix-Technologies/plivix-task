@@ -10,6 +10,7 @@ import { observer } from "mobx-react";
 import { Row } from "@plane/blocks/layout";
 // components
 import { cn } from "@plane/utils";
+import { useIsPhone } from "@/components/plivix/use-is-phone";
 import { ExtendedAppHeader } from "@/components/common/extended-app-header";
 
 export interface AppHeaderProps {
@@ -17,16 +18,24 @@ export interface AppHeaderProps {
   mobileHeader?: ReactNode;
   className?: string;
   rowClassName?: string;
-  /** The header places the back button of the phone layout itself */
+  /** The header places the back button and the top bar of the phone layout itself */
   hasBackButton?: boolean;
 }
 
 export const AppHeader = observer(function AppHeader(props: AppHeaderProps) {
   const { header, mobileHeader, className, rowClassName, hasBackButton } = props;
 
+  const isPhone = useIsPhone();
+
   return (
     <div className={cn("z-[18]", className)}>
-      <Row className={cn("flex h-12 w-full items-center gap-2 border-b border-subtle bg-surface-1", rowClassName)}>
+      <Row
+        className={cn(
+          "flex h-12 w-full items-center gap-2 border-b border-subtle bg-surface-1",
+          isPhone && !hasBackButton && "plivix-chrome",
+          rowClassName
+        )}
+      >
         <ExtendedAppHeader header={header} hasBackButton={hasBackButton} />
       </Row>
       {/* eslint-disable-next-line oxc/const-comparisons */}

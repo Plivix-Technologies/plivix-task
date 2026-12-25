@@ -10,6 +10,7 @@ import { SWRConfig } from "swr";
 import { WEB_SWR_CONFIG } from "@plane/constants";
 import { TranslationProvider } from "@plane/i18n";
 import { PlaneToastProvider } from "@plane/blocks/toast";
+import { MotionProvider } from "@/components/plivix/motion/motion-provider";
 // mobx store provider
 import { StoreProvider } from "@/lib/store-context";
 
@@ -41,13 +42,15 @@ export function AppProvider(props: IAppProvider) {
           {/* The toast viewport is a provider that calls `useTranslation`, so it sits inside
               TranslationProvider and wraps everything that can raise a toast. */}
           <PlaneToastProvider>
-            <StoreWrapper>
-              <InstanceWrapper>
-                <Suspense>
-                  <SWRConfig value={WEB_SWR_CONFIG}>{children}</SWRConfig>
-                </Suspense>
-              </InstanceWrapper>
-            </StoreWrapper>
+            <MotionProvider>
+              <StoreWrapper>
+                <InstanceWrapper>
+                  <Suspense>
+                    <SWRConfig value={WEB_SWR_CONFIG}>{children}</SWRConfig>
+                  </Suspense>
+                </InstanceWrapper>
+              </StoreWrapper>
+            </MotionProvider>
           </PlaneToastProvider>
         </TranslationProvider>
       </>

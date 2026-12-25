@@ -165,3 +165,5 @@ Please read [CONTRIBUTING.md](./CONTRIBUTING.md) for details on the process for 
 ## License
 
 This project is licensed under the [GNU Affero General Public License v3.0](./LICENSE.txt).
+
+The icons and motion of the web apps come from other projects, with their own licences: see [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).

@@ -1,0 +1,24 @@
+/* The colours of the long Plivix logo: see PlaneLockup in @plane/blocks. */
+@layer components {
+  .plivix-logo {
+    flex: none;
+    fill: #2c2163;
+  }
+
+  .plivix-logo .plivix-logo-mark {
+    fill: #000;
+  }
+
+  :is(.dark, [data-theme*="dark"]) .plivix-logo,
+  :is(.dark, [data-theme*="dark"]) .plivix-logo .plivix-logo-mark,
+  .plivix-logo.plivix-logo-white,
+  .plivix-logo.plivix-logo-white .plivix-logo-mark {
+    fill: #fff;
+  }
+
+  /* A person's own theme can have any background, so the logo is as readable as that theme's text. */
+  [data-theme="custom"] .plivix-logo,
+  [data-theme="custom"] .plivix-logo .plivix-logo-mark {
+    fill: var(--txt-primary);
+  }
+}

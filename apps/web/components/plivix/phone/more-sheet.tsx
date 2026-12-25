@@ -13,7 +13,6 @@ import {
   DraftsOutline,
   Github,
   LogOutOutline,
-  MoreHorizontalOutline,
   SettingsOutline,
   StickyNoteOutline,
   UserPlusOutline,
@@ -24,7 +23,7 @@ import { useTranslation } from "@plane/i18n";
 import { useUser, useUserPermissions } from "@/hooks/store/user";
 import { PushSwitch } from "../push-switch";
 import { useRailItems } from "../rail-items";
-import { SectionPage } from "../section-page";
+import { BottomSheet } from "./bottom-sheet";
 import { useInstallApp } from "./install-app";
 
 const ROW =
@@ -53,7 +52,7 @@ function Row({
       {content}
     </a>
   ) : (
-    <Link href={href} className={ROW}>
+    <Link href={href} replace className={ROW}>
       {content}
     </Link>
   );
@@ -63,8 +62,11 @@ const Group = ({ children }: { children: ReactNode }) => (
   <div className="divide-y divide-subtle overflow-hidden rounded-xl border border-subtle bg-surface-1">{children}</div>
 );
 
-/** Everything that has no place of its own in the bar at the bottom of a phone. */
-export const MorePage = observer(function MorePage() {
+/**
+ * Everything that has no place of its own in the bar at the bottom of a phone. It is a step in the history of the
+ * browser, so Back closes it, and a link in it takes its place.
+ */
+export const MoreSheet = observer(function MoreSheet({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const { workspaceSlug } = useParams();
   const { t } = useTranslation();
   const { signOut } = useUser();
@@ -85,8 +87,8 @@ export const MorePage = observer(function MorePage() {
     );
 
   return (
-    <SectionPage icon={<MoreHorizontalOutline className="size-4 text-tertiary" />} title="More">
-      <div className="mx-auto flex min-h-full max-w-lg flex-col gap-4 bg-layer-1 p-3">
+    <BottomSheet isOpen={isOpen} onClose={onClose} title="More">
+      <div className="mx-auto flex max-w-lg flex-col gap-4">
         {way && (
           <Group>
             <button
@@ -139,6 +141,6 @@ export const MorePage = observer(function MorePage() {
           </button>
         </Group>
       </div>
-    </SectionPage>
+    </BottomSheet>
   );
 });

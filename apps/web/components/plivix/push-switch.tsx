@@ -9,8 +9,8 @@ import type { TPushState } from "./push";
 import { usePush } from "./push";
 
 const HINTS: Record<TPushState, string> = {
-  on: "New comments, tasks and changes show up here, even when the app is closed.",
-  off: "Get new comments, tasks and changes here, even when the app is closed.",
+  on: "They show up here, even when the app is closed.",
+  off: "Turn this on to get them here, even when the app is closed.",
   blocked: "Notifications are blocked. Allow them for this site in the settings of your browser or phone.",
   unsupported: "This browser can't show them. On an iPhone, add the app to your Home Screen first.",
 };

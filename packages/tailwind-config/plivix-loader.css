@@ -1,5 +1,5 @@
 /*
- * The Plivix loading mark. The three planes of the logo turn like the pages of one folded ribbon:
+ * The Plivix loading mark, white on its black tile. The three planes of the logo turn like the pages of one folded ribbon:
  * the stem, then the top, then the tail folds back from the corner it shares with the top.
  *
  * Each plane is its own <svg>, and only transform and opacity move, so the browser's compositor runs
@@ -14,24 +14,18 @@
     display: inline-block;
     flex: none;
     height: 3rem;
-    aspect-ratio: 674 / 1241;
-    color: #2c2163;
-  }
-
-  :is(.dark, [data-theme*="dark"]) .plivix-loader {
-    color: #d3cbff;
-  }
-
-  /* A person's own theme can have any background, so the logo takes that theme's accent. */
-  [data-theme="custom"] .plivix-loader {
-    color: var(--txt-accent-primary);
+    aspect-ratio: 1;
+    border-radius: 22.5%;
+    background: #080808;
+    color: #fff;
   }
 
   .plivix-loader > svg {
     position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
+    top: 19.727%;
+    left: 33.594%;
+    width: 32.91%;
+    height: 60.596%;
     overflow: visible;
     fill: currentColor;
     transform-origin: var(--hinge) 0;

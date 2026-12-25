@@ -24,6 +24,12 @@ export type THierarchy = { folders: TFolder[]; lists: THierarchyList[] };
 export type TTeam = { id: string; name: string; color: string; member_ids: string[] };
 
 /** What a browser gives us to reach it when it is closed */
+/** What the devices of a person tell them about */
+export type TPushPreferences = Record<
+  "assigned" | "mentions" | "comments" | "due_today" | "chat" | "calls" | "changes",
+  boolean
+>;
+
 export type TPushDevice = { endpoint: string; p256dh: string; auth: string };
 
 export type TChecklistItem = {
@@ -206,6 +212,11 @@ class PlivixService extends APIService {
   addPushDevice = (device: TPushDevice) => this.send<void>(this.post("/api/users/me/push-devices/", device));
 
   removePushDevice = (endpoint: string) => this.send<void>(this.delete("/api/users/me/push-devices/", { endpoint }));
+
+  pushPreferences = () => this.send<TPushPreferences>(this.get("/api/users/me/push-preferences/"));
+
+  savePushPreferences = (changes: Partial<TPushPreferences>) =>
+    this.send<TPushPreferences>(this.patch("/api/users/me/push-preferences/", changes));
 }
 
 export const plivixService = new PlivixService();

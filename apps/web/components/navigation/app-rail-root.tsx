@@ -7,7 +7,6 @@
 "use client";
 import { observer } from "mobx-react";
 import { useParams, usePathname } from "next/navigation";
-import { SettingsOutline } from "@makeplane/propel/icons";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -16,6 +15,7 @@ import {
   ContextMenuTrigger,
 } from "@makeplane/propel/components/context-menu";
 import { cn } from "@plane/utils";
+import { AnimatedIcon, AnimatedSettings } from "@plivix/icons/animated";
 // components
 import { AppSidebarItem } from "@/components/sidebar/sidebar-item";
 // hooks
@@ -58,7 +58,7 @@ export const AppRailRoot = observer(() => {
               <AppSidebarItem
                 item={{
                   label: "Settings",
-                  icon: <SettingsOutline className="size-5" />,
+                  icon: <AnimatedIcon icon={AnimatedSettings} isActive={isWorkspaceSettingsPath} />,
                   href: `/${workspaceSlug}/settings`,
                   isActive: isWorkspaceSettingsPath,
                   showLabel,

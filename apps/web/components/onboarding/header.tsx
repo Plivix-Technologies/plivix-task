@@ -84,7 +84,7 @@ export const OnboardingHeader = observer(function OnboardingHeader(props: Onboar
               <ChevronLeftOutline className="size-6 text-placeholder" />
             </button>
           )}
-          <PlaneLockup height={26} width={127} className="text-accent-primary" />
+          <PlaneLockup height={22} />
         </div>
         <SwitchAccountDropdown fullName={userName} />
       </div>

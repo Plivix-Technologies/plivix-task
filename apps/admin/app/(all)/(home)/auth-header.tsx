@@ -11,7 +11,7 @@ export function AuthHeader() {
   return (
     <div className="sticky top-0 flex w-full flex-shrink-0 items-center justify-between gap-6">
       <Link href="/">
-        <PlaneLockup height={26} width={127} className="text-accent-primary" />
+        <PlaneLockup height={36} />
       </Link>
     </div>
   );

@@ -1,0 +1,67 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+
+"""Sends a notification to the phones and browsers of people who want to hear about that kind of thing."""
+
+import json
+
+from django.core.cache import cache
+
+from plane.utils.exception_logger import log_exception
+
+from .models import PushDevice, PushPreference
+from .web_push import send
+
+Kind = PushPreference.Kind
+
+# From the fourth of one kind within these seconds, one message counts them instead of a new one for each
+MANY = 3
+MANY_WITHIN = 5 * 60
+MANY_NAMES = {
+    Kind.ASSIGNED: "tasks assigned to you",
+    Kind.MENTIONS: "times you were mentioned",
+    Kind.COMMENTS: "new comments",
+    Kind.CHANGES: "changes to your tasks",
+}
+
+
+def who_wants(user_ids, kind):
+    """Someone who never opened the settings has no row, and gets every kind that is on by default."""
+    user_ids = set(user_ids) - {None}
+    preferences = PushPreference.objects.filter(created_by_id__in=user_ids)
+    choices = dict(preferences.values_list("created_by_id", kind.value))
+    default = PushPreference._meta.get_field(kind.value).default
+    return {user_id for user_id in user_ids if choices.get(user_id, default)}
+
+
+def _count(user_id, kind):
+    key = f"plivix-push:{user_id}:{kind.value}"
+    cache.add(key, 0, MANY_WITHIN)
+    try:
+        return cache.incr(key)
+    except ValueError:  # It ran out between the two lines
+        return 1
+
+
+def push(user_ids, kind, make):
+    """`make` gets the person and returns title, body, url and tag. A phone shows it while it is locked, so it never
+    holds what someone wrote."""
+    messages = {}
+    devices = PushDevice.objects.filter(created_by_id__in=who_wants(user_ids, kind), created_by__is_active=True)
+    for device in devices.select_related("created_by"):
+        person = device.created_by
+        try:
+            if person.id not in messages:
+                message = make(person)
+                if kind in MANY_NAMES and (count := _count(person.id, kind)) > MANY:
+                    message = {
+                        "title": "Plivix Tasks",
+                        "body": f"{count} {MANY_NAMES[kind]}",
+                        "url": f"/{message['url'].split('/')[1]}/notifications/",
+                        "tag": f"many-{kind.value}",
+                    }
+                messages[person.id] = json.dumps(message).encode()
+            if not send(device.endpoint, device.p256dh, device.auth, messages[person.id]):
+                device.delete()
+        except Exception as e:
+            # One phone that can't be reached must not stop the others
+            log_exception(e)

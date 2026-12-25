@@ -14,7 +14,7 @@ export function PhoneBackButton() {
   const pathname = usePathname().replace(/\/$/, "");
   const navigate = useNavigate();
   const base = `/${workspaceSlug}`;
-  if ([base, `${base}/my-work`, `${base}/more`, `${base}/notifications`].includes(pathname)) return null;
+  if ([base, `${base}/my-work`, `${base}/notifications`].includes(pathname)) return null;
 
   const goBack = () => {
     const position = (window.history.state as { idx?: number } | null)?.idx ?? 0;

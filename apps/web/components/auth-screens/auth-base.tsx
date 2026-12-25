@@ -16,7 +16,7 @@ type AuthBaseProps = {
 
 export function AuthBase({ authType }: AuthBaseProps) {
   return (
-    <div className="plivix-auth relative z-10 flex h-screen w-screen flex-col items-center overflow-hidden overflow-y-auto px-5 pt-6 pb-8 sm:px-8">
+    <div className="plivix-auth relative z-10 flex h-dvh w-screen flex-col items-center overflow-hidden overflow-y-auto px-5 pt-6 pb-8 sm:px-8">
       <AuthHeader type={authType} />
       <AuthRoot authMode={authType} />
       <AuthFooter />

@@ -10,11 +10,11 @@
 	root * /usr/share/caddy/html
 
 	# Per-client-IP request limit. A cold page load fetches several hundred files and
-	# users behind one NAT or proxy share an IP, so keep this well above one load.
+	# users behind one NAT or proxy share an IP, so this leaves room for a whole office that reloads after a release.
 	rate_limit {
 		zone static {
 			key {client_ip}
-			events {$WEB_ASSET_RATE_LIMIT:3000}
+			events {$WEB_ASSET_RATE_LIMIT:30000}
 			window 1m
 		}
 	}

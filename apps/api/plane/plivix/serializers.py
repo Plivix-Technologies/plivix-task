@@ -4,7 +4,7 @@ from rest_framework import serializers
 
 from plane.db.models import WorkspaceMember
 
-from .models import Folder, PushDevice, Team
+from .models import Folder, PushDevice, PushPreference, Team
 from .web_push import decode, is_push_service
 
 
@@ -60,6 +60,12 @@ class TeamSerializer(serializers.ModelSerializer):
             **super().to_representation(instance),
             "member_ids": [str(user.id) for user in instance.members.all() if user.id in active],
         }
+
+
+class PushPreferenceSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = PushPreference
+        fields = PushPreference.Kind.values
 
 
 class PushDeviceSerializer(serializers.ModelSerializer):
