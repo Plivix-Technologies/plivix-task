@@ -15,7 +15,7 @@ x-service: &service
 
 x-backend: &backend
   <<: *service
-  image: ghcr.io/plivix-technologies/plivix-task:backend-4e19593b8d3bc59ba6d12055dc323cc3ac01ef2a
+  image: ghcr.io/plivix-technologies/plivix-task:backend-a5a35349123bf62d2cfd4b365bcd45e0ffc0f13f
   environment:
     WEB_URL: https://${APP_DOMAIN:?e.g. plane.example.com}
     CORS_ALLOWED_ORIGINS: https://${APP_DOMAIN}
@@ -61,7 +61,7 @@ services:
       SETUP_CODE: ${SETUP_CODE:?long random, letters and digits}
       # The workflow puts the commit here. Without a change in this service, Docker Compose keeps the
       # running container, and with it the old caddyfile.
-      RELEASE: 4e19593b8d3bc59ba6d12055dc323cc3ac01ef2a
+      RELEASE: a5a35349123bf62d2cfd4b365bcd45e0ffc0f13f
     configs:
       - source: caddyfile
         target: /etc/caddy/Caddyfile
@@ -71,22 +71,22 @@ services:
 
   plane-web:
     <<: *service
-    image: ghcr.io/plivix-technologies/plivix-task:frontend-4e19593b8d3bc59ba6d12055dc323cc3ac01ef2a
+    image: ghcr.io/plivix-technologies/plivix-task:frontend-a5a35349123bf62d2cfd4b365bcd45e0ffc0f13f
     mem_limit: 128m
 
   plane-admin:
     <<: *service
-    image: ghcr.io/plivix-technologies/plivix-task:admin-4e19593b8d3bc59ba6d12055dc323cc3ac01ef2a
+    image: ghcr.io/plivix-technologies/plivix-task:admin-a5a35349123bf62d2cfd4b365bcd45e0ffc0f13f
     mem_limit: 128m
 
   plane-space:
     <<: *service
-    image: ghcr.io/plivix-technologies/plivix-task:space-4e19593b8d3bc59ba6d12055dc323cc3ac01ef2a
+    image: ghcr.io/plivix-technologies/plivix-task:space-a5a35349123bf62d2cfd4b365bcd45e0ffc0f13f
     mem_limit: 384m
 
   plane-live:
     <<: *service
-    image: ghcr.io/plivix-technologies/plivix-task:live-4e19593b8d3bc59ba6d12055dc323cc3ac01ef2a
+    image: ghcr.io/plivix-technologies/plivix-task:live-a5a35349123bf62d2cfd4b365bcd45e0ffc0f13f
     stop_grace_period: 30s
     environment:
       API_BASE_URL: http://plane-api:8000
@@ -98,7 +98,7 @@ services:
   # The connector for Claude (apps/mcp). Plane has no such image: it only exists on "deploy".
   plane-mcp:
     <<: *service
-    image: ghcr.io/plivix-technologies/plivix-task:mcp-4e19593b8d3bc59ba6d12055dc323cc3ac01ef2a
+    image: ghcr.io/plivix-technologies/plivix-task:mcp-a5a35349123bf62d2cfd4b365bcd45e0ffc0f13f
     environment:
       PUBLIC_URL: https://${APP_DOMAIN}
       PLANE_INTERNAL_BASE_URL: http://plane-api:8000
@@ -272,6 +272,10 @@ configs:
         request_body {
           max_size {$$FILE_SIZE_LIMIT}
         }
+
+        # The first page is over 2 MB without this. Not for streams, sign-in and files of people.
+        @text not path /mcp /mcp/* /live/* /livekit/* /auth/* /uploads /uploads/*
+        encode @text zstd gzip
 
         # Whoever opens /god-mode first becomes the owner. Only a browser that came through
         # /setup/<SETUP_CODE> may create that account.
