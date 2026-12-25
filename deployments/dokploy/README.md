@@ -23,7 +23,7 @@ To go back to an earlier version, revert the commit on `main`. A change to the d
 - Name: `packages/constants/src/metadata.ts`. `packages/i18n/src/core/instance.ts` puts it in all
   translated texts, so the translation files stay as Plane ships them.
 - Keep the copyright headers, `LICENSE`, `COPYRIGHT.txt`, and the "Source code" links on the
-  sign-in page and in the top bar. The AGPL asks for them.
+  sign-in page, in the help menu and, on a phone, under More. The AGPL asks for them.
 
 ## The ClickUp-like interface
 
