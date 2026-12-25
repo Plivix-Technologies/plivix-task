@@ -15,7 +15,7 @@ x-service: &service
 
 x-backend: &backend
   <<: *service
-  image: ghcr.io/plivix-technologies/plivix-task:backend-a61ac7c05520b575812a8f770f81efad96eea4d6
+  image: ghcr.io/plivix-technologies/plivix-task:backend-2d26a84ae744d03586c073a953ade8c7c973890a
   environment:
     WEB_URL: https://${APP_DOMAIN:?e.g. plane.example.com}
     CORS_ALLOWED_ORIGINS: https://${APP_DOMAIN}
@@ -58,7 +58,7 @@ services:
       SETUP_CODE: ${SETUP_CODE:?long random, letters and digits}
       # The workflow puts the commit here. Without a change in this service, Docker Compose keeps the
       # running container, and with it the old caddyfile.
-      RELEASE: a61ac7c05520b575812a8f770f81efad96eea4d6
+      RELEASE: 2d26a84ae744d03586c073a953ade8c7c973890a
     configs:
       - source: caddyfile
         target: /etc/caddy/Caddyfile
@@ -68,22 +68,22 @@ services:
 
   plane-web:
     <<: *service
-    image: ghcr.io/plivix-technologies/plivix-task:frontend-a61ac7c05520b575812a8f770f81efad96eea4d6
+    image: ghcr.io/plivix-technologies/plivix-task:frontend-2d26a84ae744d03586c073a953ade8c7c973890a
     mem_limit: 128m
 
   plane-admin:
     <<: *service
-    image: ghcr.io/plivix-technologies/plivix-task:admin-a61ac7c05520b575812a8f770f81efad96eea4d6
+    image: ghcr.io/plivix-technologies/plivix-task:admin-2d26a84ae744d03586c073a953ade8c7c973890a
     mem_limit: 128m
 
   plane-space:
     <<: *service
-    image: ghcr.io/plivix-technologies/plivix-task:space-a61ac7c05520b575812a8f770f81efad96eea4d6
+    image: ghcr.io/plivix-technologies/plivix-task:space-2d26a84ae744d03586c073a953ade8c7c973890a
     mem_limit: 384m
 
   plane-live:
     <<: *service
-    image: ghcr.io/plivix-technologies/plivix-task:live-a61ac7c05520b575812a8f770f81efad96eea4d6
+    image: ghcr.io/plivix-technologies/plivix-task:live-2d26a84ae744d03586c073a953ade8c7c973890a
     stop_grace_period: 30s
     environment:
       API_BASE_URL: http://plane-api:8000
@@ -95,7 +95,7 @@ services:
   # The connector for Claude (apps/mcp). Plane has no such image: it only exists on "deploy".
   plane-mcp:
     <<: *service
-    image: ghcr.io/plivix-technologies/plivix-task:mcp-a61ac7c05520b575812a8f770f81efad96eea4d6
+    image: ghcr.io/plivix-technologies/plivix-task:mcp-2d26a84ae744d03586c073a953ade8c7c973890a
     environment:
       PUBLIC_URL: https://${APP_DOMAIN}
       PLANE_INTERNAL_BASE_URL: http://plane-api:8000
