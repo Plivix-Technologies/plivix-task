@@ -52,6 +52,8 @@ What Plivix added sits in its own files, so a newer Plane touches as little of i
   don't see the office. Calls need the media server, see "Calls" below.
 - Meetings: `meetings.py`. A meeting that repeats gets its next one from the worker, which also sends the reminders.
 - Reports, tab "Dashboard": `components/plivix/reports`. It counts the tasks that the person can open.
+- Plivix Monitor: `monitor.py` (sign-in with the account here, and who may see whose time), `monitor_account.py` (its account
+  in `/api/v1`: reads every space of one workspace, and changes only the links of tasks), `components/plivix/time`. See below.
 - Time: opens Plivix Monitor. Its address, `VITE_TIME_TRACKING_URL`, is set in `plivix-release.yml` and goes into the build.
 - Notifications on phones: `web_push.py`. Its key comes from `SECRET_KEY`: with a new `SECRET_KEY`, people turn
   notifications on again.
@@ -80,6 +82,17 @@ Audio, video and screens go through LiveKit (Apache-2.0), the service `plane-liv
 To turn calls off, remove the three settings and deploy, and stop the container if it still runs. Rooms and meetings stay.
 Calls are encrypted between each person and the server, and nothing is recorded.
 
+## Plivix Monitor
+
+People open the Monitor with "Time" and are signed in with their account here. Off until `PLIVIX_MONITOR_KEY` is set:
+
+1. Make a random key of at least 32 letters and digits. Set the same key in the environment of the Monitor and here.
+2. `PLIVIX_MONITOR_URL` is `https://monitor.plivix.tech` unless you set another one.
+3. `PLIVIX_MONITOR_WORKSPACE` is the slug of the workspace that the Monitor belongs to. Empty: the first workspace.
+
+The owner of the workspace chooses in Settings, "Time access", who sees whose time and screen. Other admins can't. A new key
+in both places cuts off the old one at once.
+
 ## Moving to another repository
 
 1. Copy all branches to the new repository and make `main` its default branch. It has to stay public (AGPL).
@@ -104,7 +117,8 @@ Put the new version in the six `makeplane/plane-*` lines of `docker-compose.yml`
 
 `APP_DOMAIN`, `SECRET_KEY`, `LIVE_SERVER_SECRET_KEY`, `POSTGRES_PASSWORD`, `RABBITMQ_PASSWORD`,
 `MINIO_USER`, `MINIO_PASSWORD`, `SETUP_CODE`. Optional: `FILE_SIZE_LIMIT` in bytes (10 MB),
-`GUNICORN_WORKERS` (2), `ENABLE_SIGNUP` (0, only read on the very first start), and those under "Calls".
+`GUNICORN_WORKERS` (2), `ENABLE_SIGNUP` (0, only read on the very first start), and those under "Calls" and
+"Plivix Monitor".
 
 - `POSTGRES_PASSWORD` and `RABBITMQ_PASSWORD` are only read when their volume is first created.
 - Keep a copy of `SECRET_KEY`: saved passwords in the database (such as SMTP) can't be read without it.

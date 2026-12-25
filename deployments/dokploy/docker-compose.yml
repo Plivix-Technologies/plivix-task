@@ -51,6 +51,10 @@ x-backend: &backend
     # Calls in the office. Without the secret, rooms and meetings work and calls are off.
     LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-}
     LIVEKIT_URL: wss://${APP_DOMAIN}/livekit
+    # Plivix Monitor. Without the key, its sign-in with Tasks is off.
+    PLIVIX_MONITOR_URL: ${PLIVIX_MONITOR_URL:-https://monitor.plivix.tech}
+    PLIVIX_MONITOR_KEY: ${PLIVIX_MONITOR_KEY:-}
+    PLIVIX_MONITOR_WORKSPACE: ${PLIVIX_MONITOR_WORKSPACE:-}
 
 services:
   plane-proxy:

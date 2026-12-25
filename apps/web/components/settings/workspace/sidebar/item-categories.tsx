@@ -19,6 +19,7 @@ import {
 import { useTranslation } from "@plane/i18n";
 import { joinUrlPath } from "@plane/utils";
 // components
+import { useIsTimeAccessShown } from "@/components/plivix/time/monitor";
 import { PROFILE_SETTINGS_ICONS } from "@/components/settings/profile/sidebar/item-categories";
 import { SettingsSidebarItem } from "@/components/settings/sidebar/item";
 import { SettingsSidebarSectionHeading } from "@/components/settings/sidebar/section-heading";
@@ -35,12 +36,15 @@ export const WorkspaceSettingsSidebarItemCategories = observer(function Workspac
   // store hooks
   const { allowPermissions } = useUserPermissions();
   const { currentWorkspace } = useWorkspace();
+  const isTimeAccessShown = useIsTimeAccessShown();
   // translation
   const { t } = useTranslation();
 
   const workspaceItems = WORKSPACE_SETTINGS_CATEGORIES.flatMap((category) =>
-    GROUPED_WORKSPACE_SETTINGS[category].filter((item) =>
-      allowPermissions(item.access, EUserPermissionsLevel.WORKSPACE, workspaceSlug)
+    GROUPED_WORKSPACE_SETTINGS[category].filter(
+      (item) =>
+        allowPermissions(item.access, EUserPermissionsLevel.WORKSPACE, workspaceSlug) &&
+        (item.key !== "time-access" || isTimeAccessShown)
     )
   );
   const groups = [

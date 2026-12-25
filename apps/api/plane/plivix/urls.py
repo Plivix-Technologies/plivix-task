@@ -12,6 +12,7 @@ from .chat import (
 )
 from .goals import GoalEndpoint, TargetEndpoint
 from .meetings import MeetingEndpoint
+from .monitor import TimeAccessEndpoint
 from .office import (
     InviteEndpoint,
     JoinEndpoint,
@@ -137,5 +138,13 @@ urlpatterns = [
         f"{OFFICE}/meetings/<uuid:pk>/",
         MeetingEndpoint.as_view(http_method_names=["patch", "delete"]),
         name="plivix-meeting",
+    ),
+    path(
+        "workspaces/<str:slug>/time-access/", TimeAccessEndpoint.as_view(http_method_names=["get"]), name="plivix-time"
+    ),
+    path(
+        "workspaces/<str:slug>/time-access/<uuid:user_id>/",
+        TimeAccessEndpoint.as_view(http_method_names=["put"]),
+        name="plivix-time-access",
     ),
 ]

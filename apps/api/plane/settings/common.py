@@ -503,6 +503,12 @@ LIVE_SERVER_SECRET_KEY = os.environ.get("LIVE_SERVER_SECRET_KEY")
 LIVEKIT_API_SECRET = os.environ.get("LIVEKIT_API_SECRET", "")
 LIVEKIT_URL = os.environ.get("LIVEKIT_URL", "")
 
+# Plivix Monitor, which signs people in with their account here. Without both, everything for it is off.
+PLIVIX_MONITOR_URL = os.environ.get("PLIVIX_MONITOR_URL", "").rstrip("/")
+PLIVIX_MONITOR_KEY = os.environ.get("PLIVIX_MONITOR_KEY", "")
+# The slug of the workspace that the Monitor belongs to. Empty: the first one.
+PLIVIX_MONITOR_WORKSPACE = os.environ.get("PLIVIX_MONITOR_WORKSPACE", "")
+
 # WEB URL
 WEB_URL = os.environ.get("WEB_URL")
 

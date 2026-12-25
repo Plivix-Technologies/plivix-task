@@ -12,7 +12,7 @@ from django.utils import timezone
 
 from plane.db.models import Workspace, WorkspaceMember
 from plane.plivix import office
-from plane.plivix.meetings import run_meetings
+from plane.plivix.meeting_tasks import run_meetings
 from plane.plivix.models import Meeting, Presence, PushDevice, Room, RoomRequest
 from plane.plivix.office_push import push_meeting, push_request
 from plane.tests.contract.app.test_plivix_app import _user
@@ -65,7 +65,7 @@ class Person:
 
 @pytest.fixture(autouse=True)
 def pushes():
-    with patch.object(office.push_request, "delay"), patch("plane.plivix.meetings.push_meeting.delay") as delay:
+    with patch.object(office.push_request, "delay"), patch("plane.plivix.meeting_tasks.push_meeting.delay") as delay:
         yield delay
 
 
@@ -330,7 +330,7 @@ class TestMeetings:
         assert [at.astimezone(zone).day for at in row["later"]] == [7, 8]
         assert len(ali.meetings(friday + timedelta(days=3), friday + timedelta(days=4))) == 1
 
-        with patch("plane.plivix.meetings.timezone.now", return_value=friday + timedelta(hours=1)):
+        with patch("plane.plivix.meeting_tasks.timezone.now", return_value=friday + timedelta(hours=1)):
             run_meetings()
             run_meetings()
         old, new = Meeting.objects.order_by("starts_at")

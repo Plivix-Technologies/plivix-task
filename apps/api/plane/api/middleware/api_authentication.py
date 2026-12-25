@@ -12,6 +12,7 @@ from rest_framework.exceptions import AuthenticationFailed
 
 # Module imports
 from plane.db.models import APIToken
+from plane.plivix.monitor_account import is_monitor_key, monitor_account
 
 
 class APIKeyAuthentication(authentication.BaseAuthentication):
@@ -48,7 +49,10 @@ class APIKeyAuthentication(authentication.BaseAuthentication):
             return None
 
         # Validate the API token
-        user, token = self.validate_api_token(token)
+        if is_monitor_key(token):
+            user = monitor_account(request)
+        else:
+            user, token = self.validate_api_token(token)
 
         # Mark the underlying Django request, which is the one APITokenLogMiddleware sees
         getattr(request, "_request", request).api_key_authenticated = True

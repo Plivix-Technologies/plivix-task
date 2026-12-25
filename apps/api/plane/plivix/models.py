@@ -392,3 +392,27 @@ class Meeting(PlivixModel):
         db_table = "plivix_meetings"
         ordering = ("starts_at", "id")
         indexes = [models.Index(fields=["workspace", "starts_at"], name="plivix_meeting_start_idx")]
+
+
+class TimeAccess(PlivixModel):
+    """Whose time, screenshots and screen someone sees in Plivix Monitor. Without a row: only their own time."""
+
+    class Access(models.TextChoices):
+        SELF = "self"
+        # The chosen people and those of the team
+        PEOPLE = "people"
+        EVERYONE = "everyone"
+
+    workspace = models.ForeignKey("db.Workspace", on_delete=models.CASCADE, related_name="+")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    access = models.CharField(max_length=10, choices=Access.choices, default=Access.SELF)
+    people = models.ManyToManyField(
+        settings.AUTH_USER_MODEL, blank=True, related_name="+", db_table="plivix_time_access_people"
+    )
+    team = models.ForeignKey(Team, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    live_view = models.BooleanField(default=False)
+    remote_control = models.BooleanField(default=False)
+
+    class Meta:
+        db_table = "plivix_time_access"
+        constraints = [models.UniqueConstraint(fields=["workspace", "user"], name="plivix_time_access_unique")]

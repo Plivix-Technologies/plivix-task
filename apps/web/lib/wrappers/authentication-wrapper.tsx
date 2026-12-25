@@ -39,6 +39,9 @@ type TAuthenticationWrapper = {
 // to use.
 const isValidURL = isValidNextPath;
 
+// Plivix Monitor signs people in with their account here. The API answers this address, so the router can't open it.
+const MONITOR_SIGN_IN = "/auth/monitor/authorize/?";
+
 export const AuthenticationWrapper = observer(function AuthenticationWrapper(props: TAuthenticationWrapper) {
   const pathname = usePathname();
   const router = useAppRouter();
@@ -100,6 +103,10 @@ export const AuthenticationWrapper = observer(function AuthenticationWrapper(pro
   if (pageType === EPageTypes.NON_AUTHENTICATED) {
     if (!currentUser?.id) return <>{children}</>;
     else {
+      if (nextPath?.startsWith(MONITOR_SIGN_IN)) {
+        window.location.replace(nextPath);
+        return <></>;
+      }
       if (currentUserProfile?.id && isUserOnboard) {
         const currentRedirectRoute = getWorkspaceRedirectionUrl();
         router.push(currentRedirectRoute);

@@ -62,7 +62,7 @@ app.conf.beat_schedule = {
         "schedule": crontab(minute=0),
     },
     "check-every-minute-for-meetings": {
-        "task": "plane.plivix.meetings.run_meetings",
+        "task": "plane.plivix.meeting_tasks.run_meetings",
         "schedule": crontab(),
     },
     # Occurs once every day

@@ -17,9 +17,7 @@ import {
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import type { AppSidebarItemData } from "@/components/sidebar/sidebar-item";
 import { useUserPermissions } from "@/hooks/store/user";
-
-/** Address of Plivix Monitor. The item stays hidden while it is empty. */
-const TIME_TRACKING_URL = (import.meta.env.VITE_TIME_TRACKING_URL ?? "").replace(/\/+$/, "");
+import { TIME_TRACKING_URL } from "./time/monitor";
 
 /** The items of the narrow bar on the left. Use it in a component wrapped in `observer`. */
 export const useRailItems = (): (AppSidebarItemData & { shouldRender: boolean })[] => {
@@ -60,7 +58,7 @@ export const useRailItems = (): (AppSidebarItemData & { shouldRender: boolean })
     {
       label: "Time",
       icon: <TimeTrackingOutline className="size-5" />,
-      href: `${TIME_TRACKING_URL}${isAdmin ? "/guide" : "/start"}`,
+      href: `${TIME_TRACKING_URL}/sso?next=${isAdmin ? "/guide" : "/start"}`,
       isExternal: true,
       shouldRender: !!TIME_TRACKING_URL && isMember,
     },

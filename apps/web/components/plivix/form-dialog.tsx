@@ -74,7 +74,10 @@ export function FormDialog({ isOpen, onClose, title, submitLabel, canSubmit, onS
               </DialogHeading>
             </DialogHeader>
             <DialogBody>
-              <div className="flex flex-col gap-4">{children}</div>
+              {/* A long form scrolls, so that its buttons stay in view. The padding leaves room for focus rings. */}
+              <div className="vertical-scrollbar -mx-1 scrollbar-sm flex max-h-[60dvh] flex-col gap-4 overflow-y-auto px-1 pb-1">
+                {children}
+              </div>
             </DialogBody>
           </DialogMain>
           <DialogActions>

@@ -105,12 +105,15 @@ function AppSidebarItemIcon({ icon, highlight }: AppSidebarItemIconProps) {
 function AppSidebarLinkItem({ href, children, className, isExternal }: AppSidebarLinkItemProps) {
   if (!href) return null;
 
+  // Link puts a slash at the end of the path, which another site may not expect
+  if (isExternal)
+    return (
+      <a href={href} className={cn(styles.base, className)} target="_blank" rel="noopener noreferrer">
+        {children}
+      </a>
+    );
   return (
-    <Link
-      href={href}
-      className={cn(styles.base, className)}
-      {...(isExternal ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-    >
+    <Link href={href} className={cn(styles.base, className)}>
       {children}
     </Link>
   );
