@@ -5,6 +5,7 @@
 import { useParams, usePathname } from "next/navigation";
 import {
   AnalyticsOutline,
+  BuildingOutline,
   CalendarOutline,
   HomeOutline,
   FlagOutline,
@@ -31,6 +32,7 @@ export const useRailItems = (): (AppSidebarItemData & { shouldRender: boolean })
 
   const sections = [
     { label: "Planner", path: "/planner", Icon: CalendarOutline, shouldRender: isMember },
+    { label: "Office", path: "/office", Icon: BuildingOutline, shouldRender: isMember },
     { label: "Teams", path: "/teams", Icon: MembersOutline, shouldRender: isMember },
     { label: "Docs", path: "/docs", Icon: PagesOutline, shouldRender: true },
     { label: "Whiteboards", path: "/whiteboards", Icon: PresentationOutline, shouldRender: isMember },

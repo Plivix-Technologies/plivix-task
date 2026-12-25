@@ -111,6 +111,8 @@ export const coreRoutes: RouteConfigEntry[] = [
           ":workspaceSlug/whiteboards/:boardId",
           "./(all)/[workspaceSlug]/(projects)/whiteboards/[boardId]/page.tsx"
         ),
+        route(":workspaceSlug/office", "./(all)/[workspaceSlug]/(projects)/office/page.tsx"),
+        route(":workspaceSlug/office/meetings", "./(all)/[workspaceSlug]/(projects)/office/meetings/page.tsx"),
         route(":workspaceSlug/planner", "./(all)/[workspaceSlug]/(projects)/planner/page.tsx"),
         route(":workspaceSlug/my-work", "./(all)/[workspaceSlug]/(projects)/my-work/page.tsx"),
         route(":workspaceSlug/more", "./(all)/[workspaceSlug]/(projects)/more/page.tsx"),

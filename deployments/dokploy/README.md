@@ -47,6 +47,10 @@ What Plivix added sits in its own files, so a newer Plane touches as little of i
 - Whiteboards: `whiteboards.py`, `components/plivix/whiteboards`. They are drawn with Excalidraw (MIT licence). An open board
   sends only what changed and asks for changes every 2.5 seconds, so that several people can draw at once. Its fonts come
   with the app (`excalidraw-fonts-plugin.ts`). "Create task" makes a task of a shape and links the shape to it.
+- Office: `office.py`, `components/plivix/office`. Everyone has an office, and there are rooms for the team. The app says every
+  5 seconds that the person is there; who is not heard of for 90 seconds is gone. Doors are open, "knock first" or closed. Guests
+  don't see the office. Calls need the media server, see "Calls" below.
+- Meetings: `meetings.py`. A meeting that repeats gets its next one from the worker, which also sends the reminders.
 - Reports, tab "Dashboard": `components/plivix/reports`. It counts the tasks that the person can open.
 - Time: opens Plivix Monitor. Its address, `VITE_TIME_TRACKING_URL`, is set in `plivix-release.yml` and goes into the build.
 - Notifications on phones: `web_push.py`. Its key comes from `SECRET_KEY`: with a new `SECRET_KEY`, people turn
@@ -64,6 +68,17 @@ custom connector with the address `https://task.plivix.tech/mcp`, sign in, and p
   named "Claude connector" in their profile settings; deleting it there cuts the connection.
 - Connections are kept encrypted in `plane-redis`, database 1. If that is lost, people connect again.
 - Only Claude and programs on the person's own computer may connect: other addresses are refused.
+
+## Calls
+
+Audio, video and screens go through LiveKit (Apache-2.0), the service `plane-livekit`. It is off until all of this is done:
+
+1. Open TCP 7881 and UDP 7882 in the firewall of the server. Without them people can join, but hear and see nobody.
+2. In Dokploy, Environment: `COMPOSE_PROFILES=calls`, `LIVEKIT_IP` (the public IPv4 address of the server) and
+   `LIVEKIT_API_SECRET` (random, at least 32 letters and digits). Then deploy.
+
+To turn calls off, remove the three settings and deploy, and stop the container if it still runs. Rooms and meetings stay.
+Calls are encrypted between each person and the server, and nothing is recorded.
 
 ## Moving to another repository
 
@@ -89,7 +104,7 @@ Put the new version in the six `makeplane/plane-*` lines of `docker-compose.yml`
 
 `APP_DOMAIN`, `SECRET_KEY`, `LIVE_SERVER_SECRET_KEY`, `POSTGRES_PASSWORD`, `RABBITMQ_PASSWORD`,
 `MINIO_USER`, `MINIO_PASSWORD`, `SETUP_CODE`. Optional: `FILE_SIZE_LIMIT` in bytes (10 MB),
-`GUNICORN_WORKERS` (2), `ENABLE_SIGNUP` (0, only read on the very first start).
+`GUNICORN_WORKERS` (2), `ENABLE_SIGNUP` (0, only read on the very first start), and those under "Calls".
 
 - `POSTGRES_PASSWORD` and `RABBITMQ_PASSWORD` are only read when their volume is first created.
 - Keep a copy of `SECRET_KEY`: saved passwords in the database (such as SMTP) can't be read without it.

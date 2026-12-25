@@ -48,6 +48,9 @@ x-backend: &backend
     # The mail service has no TLS: it is only reachable on this server's Docker network
     EMAIL_USE_TLS: ${EMAIL_USE_TLS:-0}
     EMAIL_USE_SSL: ${EMAIL_USE_SSL:-0}
+    # Calls in the office. Without the secret, rooms and meetings work and calls are off.
+    LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-}
+    LIVEKIT_URL: wss://${APP_DOMAIN}/livekit
 
 services:
   plane-proxy:
@@ -215,6 +218,32 @@ services:
       - uploads:/export
     mem_limit: 512m
 
+  # Audio and video for calls. It only starts with COMPOSE_PROFILES=calls (README.md, "Calls").
+  plane-livekit:
+    <<: *service
+    image: livekit/livekit-server:v1.14.1
+    profiles: [calls]
+    environment:
+      # The address that browsers send audio and video to
+      NODE_IP: ${LIVEKIT_IP:-}
+      LIVEKIT_CONFIG: |
+        port: 7880
+        rtc:
+          tcp_port: 7881
+          udp_port: 7882
+          use_external_ip: false
+        keys:
+          plivix: ${LIVEKIT_API_SECRET:-}
+        room:
+          max_participants: 25
+    # Not through Traefik: open both in the firewall of the server
+    ports:
+      - "7881:7881/tcp"
+      - "7882:7882/udp"
+    mem_limit: 1g
+    # A large call must not slow down the rest of the server
+    cpus: 2
+
 networks:
   dokploy-network:
     external: true
@@ -262,6 +291,12 @@ configs:
           max_size 64KB
         }
         reverse_proxy @mcp plane-mcp:8211
+
+        # Calls: only the address for joining, not the API that manages rooms
+        handle /livekit/rtc* {
+          uri strip_prefix /livekit
+          reverse_proxy plane-livekit:7880
+        }
 
         redir /spaces /spaces/ permanent
         reverse_proxy /spaces/* plane-space:3000
