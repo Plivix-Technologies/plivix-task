@@ -273,6 +273,10 @@ configs:
           max_size {$$FILE_SIZE_LIMIT}
         }
 
+        # The first page is over 2 MB without this. Not for streams, sign-in and files of people.
+        @text not path /mcp /mcp/* /live/* /livekit/* /auth/* /uploads /uploads/*
+        encode @text zstd gzip
+
         # Whoever opens /god-mode first becomes the owner. Only a browser that came through
         # /setup/<SETUP_CODE> may create that account.
         handle /setup/{$$SETUP_CODE} {
