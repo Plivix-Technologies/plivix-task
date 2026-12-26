@@ -18,6 +18,8 @@ type Props = {
   isActive?: boolean;
   isDropTarget?: boolean;
   count?: number;
+  /** A short text in the place of the count, such as "40%" */
+  note?: string;
   /** A number that asks for attention */
   badge?: number;
   isUnread?: boolean;
@@ -41,6 +43,7 @@ export function SidebarRow(props: Props) {
     isActive,
     isDropTarget,
     count,
+    note,
     badge,
     isUnread,
     isFaded,
@@ -98,11 +101,11 @@ export function SidebarRow(props: Props) {
           {badge > 99 ? "99+" : badge}
         </span>
       )}
-      {!!count && (
+      {(!!count || !!note) && (
         <span
           className={cn("shrink-0 px-1.5 text-caption-sm-medium text-tertiary", actions && "md:group-hover/row:hidden")}
         >
-          {count}
+          {note ?? count}
         </span>
       )}
       {actions && (

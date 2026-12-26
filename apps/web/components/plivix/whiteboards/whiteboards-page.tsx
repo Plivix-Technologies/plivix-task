@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { observer } from "mobx-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Button } from "@makeplane/propel/components/button";
 import { Icon } from "@makeplane/propel/components/icon";
 import { AddOutline, LockOutline, PresentationOutline } from "@makeplane/propel/icons";
@@ -20,8 +21,10 @@ import { WhiteboardMenu } from "./whiteboard-menu";
 export const WhiteboardsPage = observer(function WhiteboardsPage({ workspaceSlug }: { workspaceSlug: string }) {
   const router = useAppRouter();
   const { getUserDetails } = useMember();
-  const { boards, error, refresh } = useWhiteboards(workspaceSlug);
+  const { boards, error, refresh, isMine } = useWhiteboards(workspaceSlug);
   const [isOpen, setIsOpen] = useState(false);
+  const show = useSearchParams().get("show");
+  const shown = boards?.filter((board) => (show === "mine" ? isMine(board) : show !== "private" || board.is_private));
 
   return (
     <SectionPage
@@ -75,9 +78,14 @@ export const WhiteboardsPage = observer(function WhiteboardsPage({ workspaceSlug
             </span>
           </button>
         )}
-        {!!boards?.length && (
+        {!!boards?.length && !shown?.length && (
+          <p className="py-10 text-center text-body-xs-regular text-tertiary">
+            {show === "mine" ? "You have not made a whiteboard yet." : "You have no private whiteboards."}
+          </p>
+        )}
+        {!!shown?.length && (
           <ul className="divide-y divide-subtle rounded-lg border border-subtle bg-surface-1">
-            {boards.map((board) => (
+            {shown.map((board) => (
               <li
                 key={board.id}
                 className="relative flex items-center gap-3 px-4 py-3 hover:bg-layer-transparent-hover"

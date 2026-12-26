@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { observer } from "mobx-react";
 import Link from "next/link";
-import useSWR from "swr";
+import { useSearchParams } from "next/navigation";
 import {
   AddOutline,
   DeleteOutline,
@@ -30,6 +30,7 @@ import { plivixService } from "@/services/plivix.service";
 import type { TTeam } from "@/services/plivix.service";
 import { SectionPage } from "../section-page";
 import { TeamDialog } from "./team-dialog";
+import { useTeams } from "./use-teams";
 
 const Person = observer(function Person({ id, workspaceSlug }: { id: string; workspaceSlug: string }) {
   const { getUserDetails } = useMember();
@@ -57,11 +58,11 @@ export const TeamsPage = observer(function TeamsPage({ workspaceSlug }: { worksp
     workspace: { workspaceMemberIds },
   } = useMember();
   const { allowPermissions } = useUserPermissions();
-  const {
-    data: teams,
-    error,
-    mutate,
-  } = useSWR(`PLIVIX_TEAMS_${workspaceSlug}`, () => plivixService.teams(workspaceSlug));
+  const teamId = useSearchParams().get("team");
+  const { teams, error, refresh } = useTeams(workspaceSlug);
+  const chosen = teams?.find(({ id }) => id === teamId);
+  const shownTeams = chosen ? [chosen] : teams;
+  const peopleIds = chosen ? chosen.member_ids : workspaceMemberIds;
   const [editing, setEditing] = useState<TTeam | undefined>();
   const [deleting, setDeleting] = useState<TTeam | undefined>();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -77,7 +78,7 @@ export const TeamsPage = observer(function TeamsPage({ workspaceSlug }: { worksp
     try {
       await plivixService.deleteTeam(workspaceSlug, deleting.id);
       setDeleting(undefined);
-      void mutate();
+      void refresh();
     } catch {
       setToast({ type: "error", title: "Team not deleted", message: "Check your connection and try again." });
     }
@@ -115,7 +116,7 @@ export const TeamsPage = observer(function TeamsPage({ workspaceSlug }: { worksp
         team={editing}
         isOpen={isDialogOpen}
         onClose={() => setIsDialogOpen(false)}
-        onSaved={() => void mutate()}
+        onSaved={() => void refresh()}
       />
       <ConfirmDialog
         isOpen={!!deleting}
@@ -128,8 +129,8 @@ export const TeamsPage = observer(function TeamsPage({ workspaceSlug }: { worksp
       />
       <div className="mx-auto flex max-w-5xl flex-col gap-8 p-5 md:p-8">
         <section className="flex flex-col gap-3">
-          <h2 className="text-body-sm-semibold text-primary">Teams</h2>
-          {error && <p className="text-body-xs-regular text-danger-primary">Teams could not be loaded.</p>}
+          <h2 className="text-body-sm-semibold text-primary">{chosen ? "Team" : "Teams"}</h2>
+          {!!error && <p className="text-body-xs-regular text-danger-primary">Teams could not be loaded.</p>}
           {teams?.length === 0 && (
             <button
               type="button"
@@ -143,7 +144,7 @@ export const TeamsPage = observer(function TeamsPage({ workspaceSlug }: { worksp
             </button>
           )}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {teams?.map((team) => (
+            {shownTeams?.map((team) => (
               <article key={team.id} className="flex flex-col gap-3 rounded-lg border border-subtle bg-surface-1 p-4">
                 <div className="flex items-center gap-2.5">
                   <span
@@ -206,10 +207,10 @@ export const TeamsPage = observer(function TeamsPage({ workspaceSlug }: { worksp
         </section>
         <section className="flex flex-col gap-3">
           <h2 className="text-body-sm-semibold text-primary">
-            People <span className="font-normal text-tertiary">{workspaceMemberIds?.length}</span>
+            People <span className="font-normal text-tertiary">{peopleIds?.length}</span>
           </h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {workspaceMemberIds?.map((id) => (
+            {peopleIds?.map((id) => (
               <Person key={id} id={id} workspaceSlug={workspaceSlug} />
             ))}
           </div>

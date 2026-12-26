@@ -3,63 +3,23 @@
  */
 
 import { useState } from "react";
-import type { ReactNode } from "react";
 import { orderBy } from "lodash-es";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import { Avatar } from "@makeplane/propel/components/avatar";
-import { Icon } from "@makeplane/propel/components/icon";
-import { IconButton } from "@makeplane/propel/components/icon-button";
-import { AddOutline, ChevronRightOutline } from "@makeplane/propel/icons";
+import { AddOutline } from "@makeplane/propel/icons";
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
-import { cn, getFileURL } from "@plane/utils";
+import { getFileURL } from "@plane/utils";
 import { useMember } from "@/hooks/store/use-member";
 import { useUser, useUserPermissions } from "@/hooks/store/user";
 import { useAppRouter } from "@/hooks/use-app-router";
-import useLocalStorage from "@/hooks/use-local-storage";
 import type { TChannel } from "@/services/chat.service";
 import { ChatDialog } from "../chat/chat-dialog";
 import type { TChatDialog } from "../chat/chat-dialog";
 import { ChannelIcon } from "../chat/chat-page";
 import { chatUrl, countOf, useChannelName, useChannels } from "../chat/use-chat";
 import { SidebarRow } from "./row";
-
-type SectionProps = { id: string; title: string; action?: { label: string; onClick: () => void }; children: ReactNode };
-
-function Section({ id, title, action, children }: SectionProps) {
-  const { storedValue, setValue } = useLocalStorage<boolean>(`plivix_${id}_open`, true);
-  const isOpen = storedValue ?? true;
-  return (
-    <section aria-label={title} className="flex flex-col gap-0.5">
-      <div className="group/section flex h-8 items-center justify-between pr-1 pl-2.5 md:h-7">
-        <button
-          type="button"
-          aria-expanded={isOpen}
-          onClick={() => setValue(!isOpen)}
-          className="flex items-center gap-1 rounded-sm text-body-xs-medium text-tertiary"
-        >
-          {title}
-          <ChevronRightOutline
-            className={cn(
-              "size-3 opacity-0 transition-transform group-hover/section:opacity-100",
-              isOpen && "rotate-90"
-            )}
-          />
-        </button>
-        {action && (
-          <IconButton
-            variant="ghost"
-            size="xs"
-            icon={<Icon icon={AddOutline} />}
-            aria-label={action.label}
-            onClick={action.onClick}
-          />
-        )}
-      </div>
-      {isOpen && children}
-    </section>
-  );
-}
+import { SidebarGroup } from "./sidebar-group";
 
 /** Channels and conversations in the sidebar */
 export const ChatTree = observer(function ChatTree() {
@@ -124,7 +84,7 @@ export const ChatTree = observer(function ChatTree() {
         }}
       />
       {(isMember || named.length > 0) && (
-        <Section
+        <SidebarGroup
           id="channels"
           title="Channels"
           action={isMember ? { label: "New channel", onClick: () => setDialog({ type: "channel" }) } : undefined}
@@ -138,15 +98,15 @@ export const ChatTree = observer(function ChatTree() {
               onClick={() => setDialog({ type: "channel" })}
             />
           )}
-        </Section>
+        </SidebarGroup>
       )}
-      <Section
+      <SidebarGroup
         id="direct"
         title="Direct messages"
         action={{ label: "New message", onClick: () => setDialog({ type: "direct" }) }}
       >
         {conversations.map(row)}
-      </Section>
+      </SidebarGroup>
     </>
   );
 });

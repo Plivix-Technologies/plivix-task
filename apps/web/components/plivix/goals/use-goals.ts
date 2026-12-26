@@ -27,6 +27,7 @@ export const useGoals = (workspaceSlug: string) => {
           ? goals.map((row) => (row.id === goal.id ? goal : row))
           : [...goals, goal]
       ),
+    isMine: (goal: TGoal) => goal.owner_ids.includes(me?.id ?? ""),
     canEdit: (goal: TGoal) => isAdmin || goal.created_by === me?.id || goal.owner_ids.includes(me?.id ?? ""),
   };
 };

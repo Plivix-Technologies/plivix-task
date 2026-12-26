@@ -18,6 +18,8 @@ import {
 } from "@plivix/icons/animated";
 import type { AppSidebarItemData } from "@/components/sidebar/sidebar-item";
 import { useUserPermissions } from "@/hooks/store/user";
+import { SECTIONS, sectionOf } from "./sections";
+import type { TSection } from "./sections";
 import { TIME_TRACKING_URL } from "./time/monitor";
 
 /** The items of the narrow bar on the left. Use it in a component wrapped in `observer`. */
@@ -29,35 +31,39 @@ export const useRailItems = (): (AppSidebarItemData & { shouldRender: boolean })
   const isAdmin = allowPermissions([EUserPermissions.ADMIN], EUserPermissionsLevel.WORKSPACE);
   const isMember = isAdmin || allowPermissions([EUserPermissions.MEMBER], EUserPermissionsLevel.WORKSPACE);
 
-  const sections = [
-    { label: "Planner", path: "/planner", glyph: AnimatedCalendar, shouldRender: isMember },
-    { label: "Office", path: "/office", glyph: AnimatedBuilding, shouldRender: isMember },
-    { label: "Teams", path: "/teams", glyph: AnimatedPeople, shouldRender: isMember },
-    { label: "Docs", path: "/docs", glyph: AnimatedFile, shouldRender: true },
-    { label: "Whiteboards", path: "/whiteboards", glyph: undefined, shouldRender: isMember },
-    { label: "Goals", path: "/goals", glyph: AnimatedFlag, shouldRender: isMember },
-    { label: "Reports", path: "/analytics", glyph: AnimatedAnalytics, shouldRender: isMember },
+  const current = sectionOf(pathname, workspaceSlug?.toString() ?? "");
+  const sections: {
+    label: string;
+    section: TSection;
+    glyph: typeof AnimatedFlag | undefined;
+    shouldRender: boolean;
+  }[] = [
+    { label: "Planner", section: "planner", glyph: AnimatedCalendar, shouldRender: isMember },
+    { label: "Office", section: "office", glyph: AnimatedBuilding, shouldRender: isMember },
+    { label: "Teams", section: "teams", glyph: AnimatedPeople, shouldRender: isMember },
+    { label: "Docs", section: "docs", glyph: AnimatedFile, shouldRender: true },
+    { label: "Whiteboards", section: "whiteboards", glyph: undefined, shouldRender: isMember },
+    { label: "Goals", section: "goals", glyph: AnimatedFlag, shouldRender: isMember },
+    { label: "Reports", section: "reports", glyph: AnimatedAnalytics, shouldRender: isMember },
   ];
-  const isInSection = (path: string) => pathname === `${base}${path}` || pathname.startsWith(`${base}${path}/`);
-  const isElsewhere = isInSection("/settings") || sections.some(({ path }) => isInSection(path));
 
   return [
     {
       label: "Home",
-      icon: <AnimatedIcon icon={AnimatedHome} isActive={!isElsewhere} />,
+      icon: <AnimatedIcon icon={AnimatedHome} isActive={current === "home"} />,
       href: `${base}/`,
-      isActive: !isElsewhere,
+      isActive: current === "home",
       shouldRender: true,
     },
-    ...sections.map(({ label, path, glyph, shouldRender }) => ({
+    ...sections.map(({ label, section, glyph, shouldRender }) => ({
       label,
       icon: glyph ? (
-        <AnimatedIcon icon={glyph} isActive={isInSection(path)} />
+        <AnimatedIcon icon={glyph} isActive={current === section} />
       ) : (
         <PresentationOutline className="size-5" />
       ),
-      href: `${base}${path}`,
-      isActive: isInSection(path),
+      href: `${base}${SECTIONS[section]}`,
+      isActive: current === section,
       shouldRender,
     })),
     {

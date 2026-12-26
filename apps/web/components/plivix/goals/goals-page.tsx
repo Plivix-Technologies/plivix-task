@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { observer } from "mobx-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Avatar } from "@makeplane/propel/components/avatar";
 import { Button } from "@makeplane/propel/components/button";
 import { Icon } from "@makeplane/propel/components/icon";
@@ -57,10 +58,11 @@ const GoalCard = observer(function GoalCard({ workspaceSlug, goal }: { workspace
 
 export const GoalsPage = observer(function GoalsPage({ workspaceSlug }: { workspaceSlug: string }) {
   const router = useAppRouter();
-  const { goals, error, put, refresh } = useGoals(workspaceSlug);
+  const { goals, error, put, refresh, isMine } = useGoals(workspaceSlug);
   const [isOpen, setIsOpen] = useState(false);
-  const [isArchive, setIsArchive] = useState(false);
-  const shown = goals?.filter((goal) => goal.is_archived === isArchive);
+  const show = useSearchParams().get("show");
+  const isArchive = show === "archived";
+  const shown = goals?.filter((goal) => goal.is_archived === isArchive && (show !== "mine" || isMine(goal)));
 
   return (
     <SectionPage
@@ -88,13 +90,13 @@ export const GoalsPage = observer(function GoalsPage({ workspaceSlug }: { worksp
       />
       <div className="mx-auto flex max-w-5xl flex-col gap-4 p-5 md:p-8">
         {goals?.some((goal) => goal.is_archived) && (
-          <div className="flex gap-1">
+          <div className="flex gap-1 md:hidden">
             {[false, true].map((archive) => (
               <button
                 key={String(archive)}
                 type="button"
                 aria-pressed={archive === isArchive}
-                onClick={() => setIsArchive(archive)}
+                onClick={() => router.push(`/${workspaceSlug}/goals${archive ? "?show=archived" : ""}`)}
                 className={cn(
                   "rounded-md px-3 py-1 text-body-xs-medium",
                   archive === isArchive ? "bg-accent-subtle text-accent-primary" : "text-secondary"
@@ -119,7 +121,16 @@ export const GoalsPage = observer(function GoalsPage({ workspaceSlug }: { worksp
             <Loader.Item height="104px" />
           </Loader>
         )}
-        {shown?.length === 0 && !isArchive && (
+        {shown?.length === 0 && !!goals?.length && (
+          <p className="py-10 text-center text-body-xs-regular text-tertiary">
+            {isArchive
+              ? "No archived goals."
+              : show === "mine"
+                ? "No goal has you as its owner."
+                : "All goals are archived."}
+          </p>
+        )}
+        {goals?.length === 0 && (
           <button
             type="button"
             onClick={() => setIsOpen(true)}
