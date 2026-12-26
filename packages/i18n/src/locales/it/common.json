@@ -47,7 +47,13 @@
   "saving": "Salvataggio in corso",
   "save_changes": "Salva modifiche",
   "deactivate_account": "Disattiva account",
-  "deactivate_account_description": "Disattivando un account, tutti i dati e le risorse al suo interno verranno rimossi definitivamente e non potranno essere recuperati.",
+  "deactivate_account_description": "Verrai disconnesso e perderai l’accesso ai tuoi spazi di lavoro e progetti. I tuoi dati non vengono eliminati.",
+  "ask_to_delete_data": "Chiedi di eliminare i tuoi dati",
+  "legal_links": {
+    "privacy": "Privacy",
+    "terms": "Termini",
+    "cookies": "Cookie"
+  },
   "profile_settings": "Impostazioni del profilo",
   "your_account": "Il tuo account",
   "security": "Sicurezza",

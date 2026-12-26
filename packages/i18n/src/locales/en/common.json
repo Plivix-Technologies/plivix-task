@@ -47,7 +47,13 @@
   "saving": "Saving",
   "save_changes": "Save changes",
   "deactivate_account": "Deactivate account",
-  "deactivate_account_description": "When deactivating an account, all of the data and resources within that account will be permanently removed and cannot be recovered.",
+  "deactivate_account_description": "You will be signed out and lose access to your workspaces and projects. This does not delete your data.",
+  "ask_to_delete_data": "Ask us to delete your data",
+  "legal_links": {
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "cookies": "Cookies"
+  },
   "profile_settings": "Profile settings",
   "your_account": "Your account",
   "security": "Security",

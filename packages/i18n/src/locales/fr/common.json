@@ -47,7 +47,13 @@
   "saving": "Enregistrement",
   "save_changes": "Enregistrer les modifications",
   "deactivate_account": "Désactiver le compte",
-  "deactivate_account_description": "Lors de la désactivation d'un compte, toutes les données et ressources de ce compte seront définitivement supprimées et ne pourront pas être récupérées.",
+  "deactivate_account_description": "Vous serez déconnecté et perdrez l’accès à vos espaces de travail et projets. Vos données ne sont pas supprimées pour autant.",
+  "ask_to_delete_data": "Demander la suppression de vos données",
+  "legal_links": {
+    "privacy": "Confidentialité",
+    "terms": "Conditions",
+    "cookies": "Cookies"
+  },
   "profile_settings": "Paramètres du profil",
   "your_account": "Votre compte",
   "security": "Sécurité",

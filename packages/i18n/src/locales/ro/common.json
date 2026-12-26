@@ -47,7 +47,13 @@
   "saving": "Se salvează",
   "save_changes": "Salvează modificările",
   "deactivate_account": "Dezactivează contul",
-  "deactivate_account_description": "Când dezactivezi un cont, toate datele și activitățile din acel cont vor fi șterse permanent și nu pot fi recuperate.",
+  "deactivate_account_description": "Vei fi deconectat și vei pierde accesul la spațiile de lucru și proiectele tale. Datele tale nu se șterg astfel.",
+  "ask_to_delete_data": "Cere ștergerea datelor tale",
+  "legal_links": {
+    "privacy": "Confidențialitate",
+    "terms": "Termeni",
+    "cookies": "Cookie-uri"
+  },
   "profile_settings": "Setări profil",
   "your_account": "Contul tău",
   "security": "Securitate",

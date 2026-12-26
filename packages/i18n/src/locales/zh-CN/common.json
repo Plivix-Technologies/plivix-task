@@ -47,7 +47,13 @@
   "saving": "保存中",
   "save_changes": "保存更改",
   "deactivate_account": "停用账号",
-  "deactivate_account_description": "停用账号后，该账号内的所有数据和资源将被永久删除且无法恢复。",
+  "deactivate_account_description": "您将退出登录，并失去对工作区和项目的访问权限。此操作不会删除您的数据。",
+  "ask_to_delete_data": "请求删除您的数据",
+  "legal_links": {
+    "privacy": "隐私",
+    "terms": "条款",
+    "cookies": "Cookie"
+  },
   "profile_settings": "个人资料设置",
   "your_account": "您的账号",
   "security": "安全",

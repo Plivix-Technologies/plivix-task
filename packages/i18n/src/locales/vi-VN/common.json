@@ -47,7 +47,13 @@
   "saving": "Đang lưu",
   "save_changes": "Lưu thay đổi",
   "deactivate_account": "Vô hiệu hóa tài khoản",
-  "deactivate_account_description": "Khi tài khoản bị vô hiệu hóa, tất cả dữ liệu và tài nguyên trong tài khoản đó sẽ bị xóa vĩnh viễn và không thể khôi phục.",
+  "deactivate_account_description": "Bạn sẽ bị đăng xuất và mất quyền truy cập vào các không gian làm việc và dự án. Thao tác này không xóa dữ liệu của bạn.",
+  "ask_to_delete_data": "Yêu cầu xóa dữ liệu của bạn",
+  "legal_links": {
+    "privacy": "Quyền riêng tư",
+    "terms": "Điều khoản",
+    "cookies": "Cookie"
+  },
   "profile_settings": "Cài đặt hồ sơ",
   "your_account": "Tài khoản của bạn",
   "security": "Bảo mật",

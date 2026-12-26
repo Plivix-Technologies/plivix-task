@@ -47,7 +47,13 @@
   "saving": "Kaydediliyor",
   "save_changes": "Değişiklikleri kaydet",
   "deactivate_account": "Hesabı devre dışı bırak",
-  "deactivate_account_description": "Bir hesap devre dışı bırakıldığında, o hesaptaki tüm veri ve kaynaklar kalıcı olarak kaldırılır ve kurtarılamaz.",
+  "deactivate_account_description": "Oturumunuz kapatılır ve çalışma alanlarınıza ve projelerinize erişiminizi kaybedersiniz. Bu işlem verilerinizi silmez.",
+  "ask_to_delete_data": "Verilerinizin silinmesini isteyin",
+  "legal_links": {
+    "privacy": "Gizlilik",
+    "terms": "Koşullar",
+    "cookies": "Çerezler"
+  },
   "profile_settings": "Profil ayarları",
   "your_account": "Hesabınız",
   "security": "Güvenlik",
