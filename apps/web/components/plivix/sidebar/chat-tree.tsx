@@ -2,22 +2,17 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { useState } from "react";
 import { orderBy } from "lodash-es";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
-import { Avatar } from "@makeplane/propel/components/avatar";
 import { AddOutline } from "@makeplane/propel/icons";
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
-import { getFileURL } from "@plane/utils";
-import { useMember } from "@/hooks/store/use-member";
-import { useUser, useUserPermissions } from "@/hooks/store/user";
-import { useAppRouter } from "@/hooks/use-app-router";
+import { useUserPermissions } from "@/hooks/store/user";
 import type { TChannel } from "@/services/chat.service";
-import { ChatDialog } from "../chat/chat-dialog";
-import type { TChatDialog } from "../chat/chat-dialog";
-import { ChannelIcon } from "../chat/chat-page";
+import { ChannelPicture } from "../chat/channel-icon";
 import { chatUrl, countOf, useChannelName, useChannels } from "../chat/use-chat";
+import { useNewChat } from "../chat/use-new-chat";
+import { useOffice } from "../office/use-office";
 import { SidebarRow } from "./row";
 import { SidebarGroup } from "./sidebar-group";
 
@@ -25,34 +20,19 @@ import { SidebarGroup } from "./sidebar-group";
 export const ChatTree = observer(function ChatTree() {
   const { workspaceSlug: slug, channelId } = useParams();
   const workspaceSlug = slug?.toString() ?? "";
-  const router = useAppRouter();
-  const { channels, mutate } = useChannels(workspaceSlug);
+  const { channels } = useChannels(workspaceSlug);
   const nameOf = useChannelName();
-  const { getUserDetails } = useMember();
-  const { data: me } = useUser();
   const { allowPermissions } = useUserPermissions();
-  const [dialog, setDialog] = useState<TChatDialog | undefined>();
+  const { newChannel, newMessage, dialog } = useNewChat(workspaceSlug);
+  const onlineIds = useOffice(workspaceSlug).office?.people.map(({ user_id }) => user_id) ?? [];
   const isMember = allowPermissions([EUserPermissions.ADMIN, EUserPermissions.MEMBER], EUserPermissionsLevel.WORKSPACE);
   if (!channels) return null;
 
-  const iconOf = (channel: TChannel) => {
-    const others = channel.member_ids.filter((id) => id !== me?.id);
-    if (!channel.is_direct || others.length > 1) return <ChannelIcon channel={channel} className="size-4" />;
-    const person = getUserDetails(others[0] ?? me?.id ?? "");
-    return (
-      <Avatar
-        size="xs"
-        alt=""
-        fallback={person?.display_name[0]?.toUpperCase()}
-        src={getFileURL(person?.avatar_url ?? "")}
-      />
-    );
-  };
   const row = (channel: TChannel) => (
     <SidebarRow
       key={channel.id}
       href={chatUrl(workspaceSlug, channel.id)}
-      icon={iconOf(channel)}
+      icon={<ChannelPicture channel={channel} onlineIds={onlineIds} />}
       label={nameOf(channel)}
       isActive={channelId?.toString() === channel.id}
       isUnread={channel.unread > 0 && !channel.is_muted}
@@ -74,37 +54,20 @@ export const ChatTree = observer(function ChatTree() {
 
   return (
     <>
-      <ChatDialog
-        workspaceSlug={workspaceSlug}
-        dialog={dialog}
-        onClose={() => setDialog(undefined)}
-        onSaved={(channel) => {
-          void mutate((rows) => [...(rows ?? []).filter(({ id }) => id !== channel.id), channel]);
-          router.push(chatUrl(workspaceSlug, channel.id));
-        }}
-      />
+      {dialog}
       {(isMember || named.length > 0) && (
         <SidebarGroup
           id="channels"
           title="Channels"
-          action={isMember ? { label: "New channel", onClick: () => setDialog({ type: "channel" }) } : undefined}
+          action={isMember ? { label: "New channel", onClick: newChannel } : undefined}
         >
           {named.map(row)}
           {isMember && !named.length && (
-            <SidebarRow
-              href="#"
-              icon={<AddOutline className="size-4" />}
-              label="Add channel"
-              onClick={() => setDialog({ type: "channel" })}
-            />
+            <SidebarRow href="#" icon={<AddOutline className="size-4" />} label="Add channel" onClick={newChannel} />
           )}
         </SidebarGroup>
       )}
-      <SidebarGroup
-        id="direct"
-        title="Direct messages"
-        action={{ label: "New message", onClick: () => setDialog({ type: "direct" }) }}
-      >
+      <SidebarGroup id="direct" title="Direct messages" action={{ label: "New message", onClick: newMessage }}>
         {conversations.map(row)}
       </SidebarGroup>
     </>

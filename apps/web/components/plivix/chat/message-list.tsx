@@ -10,6 +10,7 @@ import { Loader } from "@plane/blocks/skeleton";
 import { cn, renderFormattedDate } from "@plane/utils";
 import type { TMessage } from "@/services/chat.service";
 import { MessageItem } from "./message-item";
+import type { TMessageActions } from "./message-item";
 import type { useMessages } from "./use-chat";
 
 const dayOf = (date: string) =>
@@ -21,12 +22,12 @@ function Line({ label, isNew }: { label: string; isNew?: boolean }) {
       role="separator"
       aria-label={label}
       className={cn(
-        "mx-4 mt-4 flex items-center gap-3 text-caption-md-medium md:mx-5",
+        "mx-4 mt-4 flex items-center text-caption-md-medium md:mx-5",
         isNew ? "text-danger-primary" : "text-tertiary"
       )}
     >
       <span className={cn("h-px flex-1", isNew ? "bg-danger-primary" : "bg-layer-3")} />
-      {label}
+      <span className={cn("px-3", !isNew && "rounded-full border border-subtle py-0.5")}>{label}</span>
       <span className={cn("h-px flex-1", isNew ? "bg-danger-primary" : "bg-layer-3")} />
     </div>
   );
@@ -37,18 +38,20 @@ type Props = {
   chat: ReturnType<typeof useMessages>;
   /** What stands above the first message */
   intro: ReactNode;
+  /** Few messages stand at the top instead of next to the text field */
+  isFromTop?: boolean;
   /** Messages from others after this moment are new */
   readUntil?: string | null;
   userId?: string;
   canWrite: boolean;
   canDeleteAll: boolean;
   onReply?: (message: TMessage) => void;
-  onCreateTask?: (message: TMessage) => void;
+  actions: TMessageActions;
 };
 
 /** The messages with the newest at the bottom. It stays there when new ones come in, unless the person scrolled up. */
 export const MessageList = observer(function MessageList(props: Props) {
-  const { workspaceSlug, chat, intro, readUntil, userId, canWrite, canDeleteAll, onReply, onCreateTask } = props;
+  const { workspaceSlug, chat, intro, isFromTop, readUntil, userId, canWrite, canDeleteAll, onReply, actions } = props;
   const { messages, isLoading, error, hasOlder, isLoadingOlder, showOlder, refresh, replace } = chat;
   const firstNew = readUntil
     ? messages.find((message) => message.created_by !== userId && new Date(message.created_at) > new Date(readUntil))
@@ -56,7 +59,7 @@ export const MessageList = observer(function MessageList(props: Props) {
 
   return (
     <div className="vertical-scrollbar scrollbar-md flex min-h-0 flex-1 flex-col-reverse overflow-y-auto overscroll-contain">
-      <div className="pb-4">
+      <div className={cn("pb-4", isFromTop && "min-h-full")}>
         {isLoading && (
           <Loader className="flex flex-col gap-4 p-5">
             <Loader.Item height="40px" width="60%" />
@@ -99,6 +102,7 @@ export const MessageList = observer(function MessageList(props: Props) {
                 isFollowUp={
                   !isNewDay &&
                   !isFirstNew &&
+                  !message.is_shared &&
                   previous.created_by === message.created_by &&
                   differenceInMinutes(message.created_at, previous.created_at) < 5
                 }
@@ -107,7 +111,7 @@ export const MessageList = observer(function MessageList(props: Props) {
                 onChange={(changed) => void replace(changed)}
                 onDeleted={() => void refresh()}
                 onReply={onReply && (() => onReply(message))}
-                onCreateTask={onCreateTask}
+                {...actions}
               />
             </Fragment>
           );

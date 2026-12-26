@@ -7,6 +7,7 @@
 "use client";
 import { observer } from "mobx-react";
 import { useParams, usePathname } from "next/navigation";
+import { UserPlusOutline } from "@makeplane/propel/icons";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -14,15 +15,15 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from "@makeplane/propel/components/context-menu";
-import { cn } from "@plane/utils";
+import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { AnimatedIcon, AnimatedSettings } from "@plivix/icons/animated";
 // components
+import { RailNav } from "@/components/plivix/rail-nav";
 import { AppSidebarItem } from "@/components/sidebar/sidebar-item";
 // hooks
+import { useUserPermissions } from "@/hooks/store/user";
 import { useAppRailPreferences } from "@/hooks/use-navigation-preferences";
 import { useAppRailVisibility } from "@/lib/app-rail/context";
-// local imports
-import { AppSidebarItemsRoot } from "./items-root";
 
 export const AppRailRoot = observer(() => {
   // router
@@ -30,12 +31,14 @@ export const AppRailRoot = observer(() => {
   const pathname = usePathname();
   // preferences
   const { preferences, updateDisplayMode } = useAppRailPreferences();
+  const { allowPermissions } = useUserPermissions();
   const { isCollapsed, toggleAppRail } = useAppRailVisibility();
   // derived values
   const isWorkspaceSettingsPath = pathname.includes(`/${workspaceSlug}/settings`) && !projectId;
+  const isAdmin = allowPermissions([EUserPermissions.ADMIN], EUserPermissionsLevel.WORKSPACE);
+  const isInvitePath = pathname.includes(`/${workspaceSlug}/settings/members`);
   const showLabel = preferences.displayMode === "icon_with_label";
-  // The longest name, "Whiteboards", needs space on both sides
-  const railWidth = showLabel ? "5rem" : "3rem";
+  const railWidth = showLabel ? "4.25rem" : "3rem";
 
   return (
     <div
@@ -47,25 +50,29 @@ export const AppRailRoot = observer(() => {
     >
       <ContextMenu>
         <ContextMenuTrigger render={<div className="h-full" />}>
-          <div className="flex h-full flex-col justify-between gap-4 px-1 py-3">
-            <div
-              className={cn("flex flex-col", {
-                "gap-4": showLabel,
-                "gap-3": !showLabel,
-              })}
-            >
-              <AppSidebarItemsRoot showLabel={showLabel} />
-              <div className="mx-4 border-t border-strong" />
+          <div className="flex h-full flex-col gap-2 px-1 py-2">
+            <RailNav showLabel={showLabel} />
+            <div className="mx-3 border-t border-strong" />
+            {isAdmin && (
               <AppSidebarItem
                 item={{
-                  label: "Settings",
-                  icon: <AnimatedIcon icon={AnimatedSettings} isActive={isWorkspaceSettingsPath} />,
-                  href: `/${workspaceSlug}/settings`,
-                  isActive: isWorkspaceSettingsPath,
+                  label: "Invite",
+                  icon: <UserPlusOutline className="size-5" />,
+                  href: `/${workspaceSlug}/settings/members`,
+                  isActive: isInvitePath,
                   showLabel,
                 }}
               />
-            </div>
+            )}
+            <AppSidebarItem
+              item={{
+                label: "Settings",
+                icon: <AnimatedIcon icon={AnimatedSettings} isActive={isWorkspaceSettingsPath && !isInvitePath} />,
+                href: `/${workspaceSlug}/settings`,
+                isActive: isWorkspaceSettingsPath && !isInvitePath,
+                showLabel,
+              }}
+            />
           </div>
         </ContextMenuTrigger>
         <ContextMenuContent>

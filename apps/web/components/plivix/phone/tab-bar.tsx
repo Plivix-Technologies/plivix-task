@@ -90,6 +90,7 @@ export const PhoneTabBar = observer(function PhoneTabBar() {
   const isInbox = isIn("notifications");
   const isMoreOpen = (location.state as { isMoreOpen?: boolean } | null)?.isMoreOpen === true;
   const isMorePage = isIn(
+    "chat",
     "planner",
     "office",
     "teams",

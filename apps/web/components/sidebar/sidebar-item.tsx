@@ -22,6 +22,10 @@ interface AppSidebarItemData {
   showLabel?: boolean;
   /** Opens in a new tab */
   isExternal?: boolean;
+  /** How many things wait there */
+  badge?: number;
+  /** Something is new there, but does not ask for attention */
+  hasDot?: boolean;
 }
 
 interface AppSidebarItemProps {
@@ -37,9 +41,12 @@ interface AppSidebarItemLabelProps {
 interface AppSidebarItemIconProps {
   icon?: React.ReactNode;
   highlight?: boolean;
+  badge?: number;
+  hasDot?: boolean;
 }
 
 interface AppSidebarLinkItemProps {
+  onClick?: () => void;
   href?: string;
   children: React.ReactNode;
   className?: string;
@@ -86,7 +93,7 @@ function AppSidebarItemLabel({ highlight = false, label }: AppSidebarItemLabelPr
   );
 }
 
-function AppSidebarItemIcon({ icon, highlight }: AppSidebarItemIconProps) {
+function AppSidebarItemIcon({ icon, highlight, badge, hasDot }: AppSidebarItemIconProps) {
   if (!icon) return null;
 
   return (
@@ -105,11 +112,18 @@ function AppSidebarItemIcon({ icon, highlight }: AppSidebarItemIconProps) {
         />
       )}
       <span className="relative flex">{icon}</span>
+      {badge ? (
+        <span className="absolute -top-0.5 left-4.5 min-w-4 rounded-full bg-danger-primary px-1 text-center text-[10px] leading-4 font-semibold text-white">
+          {badge > 99 ? "99+" : badge}
+        </span>
+      ) : (
+        hasDot && <span className="absolute top-1 right-1 size-2 rounded-full bg-danger-primary" />
+      )}
     </div>
   );
 }
 
-function AppSidebarLinkItem({ href, children, className, isExternal }: AppSidebarLinkItemProps) {
+function AppSidebarLinkItem({ href, children, className, isExternal, onClick }: AppSidebarLinkItemProps) {
   if (!href) return null;
 
   // Link puts a slash at the end of the path, which another site may not expect
@@ -120,7 +134,7 @@ function AppSidebarLinkItem({ href, children, className, isExternal }: AppSideba
       </a>
     );
   return (
-    <Link href={href} className={cn(styles.base, className)}>
+    <Link href={href} onClick={onClick} className={cn(styles.base, className)}>
       {children}
     </Link>
   );
@@ -148,18 +162,18 @@ export type AppSidebarItemComponent = React.FC<AppSidebarItemProps> & {
 function AppSidebarItem({ variant = "link", item }: AppSidebarItemProps) {
   if (!item) return null;
 
-  const { icon, isActive, label, href, onClick, disabled, showLabel = true, isExternal } = item;
+  const { icon, isActive, label, href, onClick, disabled, showLabel = true, isExternal, badge, hasDot } = item;
 
   const commonItems = (
     <>
-      <AppSidebarItemIcon icon={icon} highlight={isActive} />
+      <AppSidebarItemIcon icon={icon} highlight={isActive} badge={badge} hasDot={hasDot} />
       {showLabel && <AppSidebarItemLabel highlight={isActive} label={label} />}
     </>
   );
 
   if (variant === "link") {
     return (
-      <AppSidebarLinkItem href={href} isExternal={isExternal}>
+      <AppSidebarLinkItem href={href} isExternal={isExternal} onClick={onClick}>
         {commonItems}
       </AppSidebarLinkItem>
     );

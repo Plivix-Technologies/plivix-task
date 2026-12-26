@@ -2,20 +2,21 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { useEffect, useState } from "react";
 import { observer } from "mobx-react";
-import { Icon } from "@makeplane/propel/components/icon";
-import { IconButton } from "@makeplane/propel/components/icon-button";
-import { CloseOutline } from "@makeplane/propel/icons";
 import { chatService } from "@/services/chat.service";
-import type { TMessage } from "@/services/chat.service";
 import { Composer } from "./composer";
 import { MessageItem } from "./message-item";
+import type { TMessageActions } from "./message-item";
 import { MessageList } from "./message-list";
-import { useMessages } from "./use-chat";
+import { Panel } from "./panel";
+import { useMessages, useThreads } from "./use-chat";
 
 type Props = {
   workspaceSlug: string;
   channelId: string;
+  /** Such as "#design" */
+  channelTitle: string;
   parentId: string;
   userId?: string;
   canWrite: boolean;
@@ -23,34 +24,42 @@ type Props = {
   onClose: () => void;
   /** The number of replies in the channel changed, or its first message */
   onChanged: () => void;
-  onCreateTask?: (message: TMessage) => void;
+  actions: TMessageActions;
 };
 
-/** A message and its replies, next to the channel. On a phone it covers the channel. */
+/** A message and its replies, next to the channel */
 export const ThreadPanel = observer(function ThreadPanel(props: Props) {
-  const { workspaceSlug, channelId, parentId, userId, canWrite, canDeleteAll, onClose, onChanged, onCreateTask } =
-    props;
+  const { workspaceSlug, channelId, channelTitle, parentId, userId, canWrite, canDeleteAll } = props;
+  const { onClose, onChanged, actions } = props;
   const chat = useMessages(workspaceSlug, channelId, parentId);
+  const { refresh: refreshThreads } = useThreads(workspaceSlug);
+  const [isShared, setIsShared] = useState(false);
   const { parent } = chat;
+  const newest = chat.messages.at(-1)?.id;
+
+  // Replies that the person looks at are read
+  useEffect(() => {
+    if (!newest) return;
+    const read = async () => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        await chatService.readThread(workspaceSlug, { id: parentId, channel_id: channelId });
+        await refreshThreads();
+      } catch {
+        // The next reply or visit tries again
+      }
+    };
+    void read();
+    document.addEventListener("visibilitychange", read);
+    return () => document.removeEventListener("visibilitychange", read);
+  }, [workspaceSlug, channelId, parentId, newest, refreshThreads]);
 
   return (
-    <aside
-      aria-label="Thread"
-      className="absolute inset-0 z-[2] flex flex-col bg-surface-1 md:static md:w-[26rem] md:shrink-0 md:border-l md:border-subtle"
-    >
-      <div className="flex h-11 shrink-0 items-center justify-between border-b border-subtle pr-2 pl-4">
-        <h2 className="text-body-sm-semibold text-primary">Thread</h2>
-        <IconButton
-          variant="ghost"
-          size="sm"
-          icon={<Icon icon={CloseOutline} />}
-          aria-label="Close thread"
-          onClick={onClose}
-        />
-      </div>
+    <Panel title="Thread" note={channelTitle} onClose={onClose}>
       <MessageList
         workspaceSlug={workspaceSlug}
         chat={chat}
+        isFromTop
         intro={
           parent && (
             <div className="border-b border-subtle pb-3">
@@ -67,7 +76,7 @@ export const ThreadPanel = observer(function ThreadPanel(props: Props) {
                   onChanged();
                   onClose();
                 }}
-                onCreateTask={onCreateTask}
+                {...actions}
               />
             </div>
           )
@@ -75,24 +84,40 @@ export const ThreadPanel = observer(function ThreadPanel(props: Props) {
         userId={userId}
         canWrite={canWrite}
         canDeleteAll={canDeleteAll}
-        onCreateTask={onCreateTask}
+        actions={{ ...actions, onMarkUnread: undefined }}
       />
       {canWrite && parent && !parent.is_deleted && (
         <div className="shrink-0 px-4 pb-4">
           <Composer
-            key={parentId}
             id={`reply-${parentId}`}
             workspaceSlug={workspaceSlug}
+            channelId={channelId}
             placeholder="Reply"
             hasFocus
-            onSubmit={async (html) => {
-              await chatService.createMessage(workspaceSlug, channelId, html, parentId);
+            onSubmit={async (html, fileIds) => {
+              await chatService.createMessage(workspaceSlug, channelId, {
+                html,
+                file_ids: fileIds,
+                parent_id: parentId,
+                is_shared: isShared,
+              });
+              setIsShared(false);
               await chat.refresh();
               onChanged();
             }}
-          />
+          >
+            <label className="flex cursor-pointer items-center gap-1.5 text-caption-md-regular text-secondary">
+              <input
+                type="checkbox"
+                className="shrink-0 accent-[var(--brand-default)]"
+                checked={isShared}
+                onChange={() => setIsShared(!isShared)}
+              />
+              <span className="truncate">Also send to {channelTitle}</span>
+            </label>
+          </Composer>
         </div>
       )}
-    </aside>
+    </Panel>
   );
 });

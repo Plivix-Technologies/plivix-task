@@ -564,7 +564,7 @@ const Space = observer(function Space(props: SpaceProps) {
 });
 
 /** The Spaces part of the sidebar: spaces, with folders and lists inside. */
-export const SpacesTree = observer(function SpacesTree() {
+export const SpacesTree = observer(function SpacesTree({ hasTitle = true }: { hasTitle?: boolean }) {
   const { workspaceSlug: slug } = useParams();
   const pathname = usePathname();
   const workspaceSlug = slug?.toString() ?? "";
@@ -609,18 +609,20 @@ export const SpacesTree = observer(function SpacesTree() {
         workspaceSlug={workspaceSlug}
       />
       {naming && <NameDialog {...naming} isOpen={isNamingOpen} onClose={() => setIsNamingOpen(false)} />}
-      <div className="group/spaces flex h-7 items-center justify-between pr-1 pl-2">
-        <h2 className="text-body-xs-medium text-tertiary">Spaces</h2>
-        {canCreate && (
-          <IconButton
-            variant="ghost"
-            size="xs"
-            icon={<Icon icon={AddOutline} />}
-            aria-label="New space"
-            onClick={() => setIsCreatingSpace(true)}
-          />
-        )}
-      </div>
+      {hasTitle && (
+        <div className="group/spaces flex h-7 items-center justify-between pr-1 pl-2">
+          <h2 className="text-body-xs-medium text-tertiary">Spaces</h2>
+          {canCreate && (
+            <IconButton
+              variant="ghost"
+              size="xs"
+              icon={<Icon icon={AddOutline} />}
+              aria-label="New space"
+              onClick={() => setIsCreatingSpace(true)}
+            />
+          )}
+        </div>
+      )}
       <SidebarRow
         href={`/${workspaceSlug}/workspace-views/all-issues`}
         icon={<GridOutline className="size-4" />}

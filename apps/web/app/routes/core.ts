@@ -103,6 +103,7 @@ export const coreRoutes: RouteConfigEntry[] = [
         // What Plivix adds
         route(":workspaceSlug/teams", "./(all)/[workspaceSlug]/(projects)/teams/page.tsx"),
         route(":workspaceSlug/docs", "./(all)/[workspaceSlug]/(projects)/docs/page.tsx"),
+        route(":workspaceSlug/chat", "./(all)/[workspaceSlug]/(projects)/chat/page.tsx"),
         route(":workspaceSlug/chat/:channelId", "./(all)/[workspaceSlug]/(projects)/chat/[channelId]/page.tsx"),
         route(":workspaceSlug/goals", "./(all)/[workspaceSlug]/(projects)/goals/page.tsx"),
         route(":workspaceSlug/goals/:goalId", "./(all)/[workspaceSlug]/(projects)/goals/[goalId]/page.tsx"),

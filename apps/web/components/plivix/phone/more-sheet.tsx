@@ -71,7 +71,10 @@ export const MoreSheet = observer(function MoreSheet({ isOpen, onClose }: { isOp
   const { t } = useTranslation();
   const { signOut } = useUser();
   const { allowPermissions } = useUserPermissions();
-  const sections = useRailItems().filter(({ label, shouldRender }) => shouldRender && label !== "Home");
+  // Home shows the spaces
+  const sections = useRailItems().filter(
+    ({ label, shouldRender }) => shouldRender && !["Home", "Spaces"].includes(label)
+  );
   const { way, install } = useInstallApp();
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const base = `/${workspaceSlug}`;
@@ -113,7 +116,7 @@ export const MoreSheet = observer(function MoreSheet({ isOpen, onClose }: { isOp
         )}
         <Group>
           {sections.map(({ label, icon, href, isExternal }) => (
-            <Row key={label} label={label ?? ""} icon={icon} href={href ?? base} isExternal={isExternal} />
+            <Row key={label} label={label} icon={icon} href={href ?? base} isExternal={isExternal} />
           ))}
         </Group>
         <Group>
