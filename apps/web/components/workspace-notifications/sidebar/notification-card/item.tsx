@@ -5,12 +5,13 @@
  */
 
 import { useState } from "react";
+import { isToday } from "date-fns";
 import { observer } from "mobx-react";
 import { ClockOutline } from "@makeplane/propel/icons";
 // plane imports
 import { Avatar } from "@makeplane/propel/components/avatar";
 import { Row } from "@plane/blocks/layout";
-import { cn, calculateTimeAgo, renderFormattedDate, renderFormattedTime, getFileURL } from "@plane/utils";
+import { cn, renderFormattedDate, renderFormattedTime, getFileURL } from "@plane/utils";
 // hooks
 import { useWorkspaceNotifications } from "@/hooks/store/notifications";
 import { useNotification } from "@/hooks/store/notifications/use-notification";
@@ -19,6 +20,10 @@ import { useWorkspace } from "@/hooks/store/use-workspace";
 // local imports
 import { NotificationContent } from "./content";
 import { NotificationOption } from "./options";
+
+/** The hour for today, else the day, as the list is already in groups of days */
+const shortTime = (date: string) =>
+  isToday(new Date(date)) ? renderFormattedTime(date, "12-hour") : renderFormattedDate(date, "MMM d");
 
 type TNotificationItem = {
   workspaceSlug: string;
@@ -40,6 +45,7 @@ export const NotificationItem = observer(function NotificationItem(props: TNotif
   const projectId = notification?.project || undefined;
   const issueId = notification?.data?.issue?.id || undefined;
   const isUnread = notification.read_at === null;
+  const isLater = !!notification.snoozed_till && new Date(notification.snoozed_till) > new Date();
   const workspace = getWorkspaceBySlug(workspaceSlug);
 
   const notificationField = notification?.data?.issue_activity.field || undefined;
@@ -73,78 +79,67 @@ export const NotificationItem = observer(function NotificationItem(props: TNotif
   return (
     <Row
       className={cn(
-        "group relative flex cursor-pointer items-center gap-2 border-b border-subtle py-4 transition-all",
-        {
-          "bg-layer-1/30": currentSelectedNotificationId === notification?.id,
-        }
+        "group relative flex cursor-pointer items-center gap-3 border-b border-subtle py-2.5 hover:bg-layer-transparent-hover lg:h-11 lg:py-0",
+        currentSelectedNotificationId === notification?.id && "bg-layer-1/30"
       )}
       onClick={handleNotificationIssuePeekOverview}
     >
-      {isUnread && (
-        <div className="absolute top-[50%] left-2 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-accent-primary" />
-      )}
-
-      <div className="relative flex w-full gap-2">
-        <div className="relative flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-layer-1">
-          {notificationTriggeredBy && (
-            <Avatar
-              alt={notificationTriggeredBy.display_name || notificationTriggeredBy?.first_name}
-              fallback={(notificationTriggeredBy.display_name ||
-                notificationTriggeredBy?.first_name)?.[0]?.toUpperCase()}
-              src={getFileURL(notificationTriggeredBy.avatar_url)}
-              size="xl"
-            />
+      <span className={cn("size-1.5 shrink-0 rounded-full", isUnread && "bg-accent-primary")} />
+      <Avatar
+        alt=""
+        fallback={(notificationTriggeredBy?.display_name || notificationTriggeredBy?.first_name)?.[0]?.toUpperCase()}
+        src={getFileURL(notificationTriggeredBy?.avatar_url ?? "")}
+        size="md"
+      />
+      {/* One line where there is room, else the task above what happened to it */}
+      <div className="min-w-0 flex-1 lg:flex lg:items-center lg:gap-4">
+        <button
+          type="button"
+          className={cn(
+            "block max-w-full truncate text-left text-body-xs-medium outline-none focus-visible:underline lg:w-2/5 lg:shrink-0",
+            isUnread ? "font-semibold text-primary" : "text-secondary"
           )}
+        >
+          <span className="font-normal mr-2 text-tertiary">
+            {notification?.data?.issue?.identifier}-{notification?.data?.issue?.sequence_id}
+          </span>
+          {notification?.data?.issue?.name}
+        </button>
+        <div className="truncate text-body-xs-regular text-secondary lg:flex-1">
+          <NotificationContent
+            notification={notification}
+            workspaceId={workspace.id}
+            workspaceSlug={workspaceSlug}
+            projectId={projectId}
+            isUnread={isUnread}
+          />
         </div>
-
-        <div className="w-full space-y-1">
-          <div className="relative flex h-8 items-center gap-3">
-            <div
-              className={cn(
-                "-mt-2 line-clamp-1 w-full truncate overflow-hidden break-all whitespace-normal",
-                isUnread ? "text-body-xs-semibold text-primary" : "text-body-xs-regular text-secondary"
-              )}
-            >
-              <NotificationContent
-                notification={notification}
-                workspaceId={workspace.id}
-                workspaceSlug={workspaceSlug}
-                projectId={projectId}
-                isUnread={isUnread}
-              />
-            </div>
-            <NotificationOption
-              workspaceSlug={workspaceSlug}
-              notificationId={notification?.id}
-              isSnoozeStateModalOpen={isSnoozeStateModalOpen}
-              setIsSnoozeStateModalOpen={setIsSnoozeStateModalOpen}
-              customSnoozeModal={customSnoozeModal}
-              setCustomSnoozeModal={setCustomSnoozeModal}
-            />
-          </div>
-
-          <div className="relative flex items-center gap-3 text-caption-sm-regular text-secondary">
-            <div className="line-clamp-1 w-full truncate overflow-hidden break-words whitespace-normal">
-              {notification?.data?.issue?.identifier}-{notification?.data?.issue?.sequence_id}&nbsp;
-              {notification?.data?.issue?.name}
-            </div>
-            <div className="flex-shrink-0">
-              {notification?.snoozed_till ? (
-                <p className="flex flex-shrink-0 items-center justify-end gap-x-1 text-tertiary">
-                  <ClockOutline className="h-4 w-4" />
-                  <span>
-                    Till {renderFormattedDate(notification.snoozed_till)},&nbsp;
-                    {renderFormattedTime(notification.snoozed_till, "12-hour")}
-                  </span>
-                </p>
-              ) : (
-                <p className="mt-auto flex-shrink-0 text-tertiary">
-                  {notification.created_at && calculateTimeAgo(notification.created_at)}
-                </p>
-              )}
-            </div>
-          </div>
-        </div>
+      </div>
+      <div className="flex shrink-0 flex-col items-end gap-1 lg:w-44 lg:flex-row lg:justify-end">
+        <span
+          className={cn(
+            "flex items-center gap-1 text-caption-md-regular text-tertiary lg:group-focus-within:hidden lg:group-hover:hidden",
+            isSnoozeStateModalOpen && "lg:hidden"
+          )}
+        >
+          {isLater && notification.snoozed_till ? (
+            <>
+              <ClockOutline className="size-3.5" />
+              {renderFormattedDate(notification.snoozed_till)},{" "}
+              {renderFormattedTime(notification.snoozed_till, "12-hour")}
+            </>
+          ) : (
+            notification.created_at && shortTime(notification.created_at)
+          )}
+        </span>
+        <NotificationOption
+          workspaceSlug={workspaceSlug}
+          notificationId={notification?.id}
+          isSnoozeStateModalOpen={isSnoozeStateModalOpen}
+          setIsSnoozeStateModalOpen={setIsSnoozeStateModalOpen}
+          customSnoozeModal={customSnoozeModal}
+          setCustomSnoozeModal={setCustomSnoozeModal}
+        />
       </div>
     </Row>
   );

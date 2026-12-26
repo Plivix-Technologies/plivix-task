@@ -11,18 +11,18 @@
       "show_unread": "Show unread",
       "show_snoozed": "Show snoozed",
       "show_archived": "Show archived",
-      "mark_archive": "Archive",
-      "mark_unarchive": "Un archive",
-      "mark_snooze": "Snooze",
-      "mark_unsnooze": "Un snooze"
+      "mark_archive": "Clear",
+      "mark_unarchive": "Move back to the inbox",
+      "mark_snooze": "Remind me later",
+      "mark_unsnooze": "Move back to the inbox"
     },
     "toasts": {
       "read": "Notification marked as read",
       "unread": "Notification marked as unread",
-      "archived": "Notification marked as archived",
-      "unarchived": "Notification marked as un archived",
-      "snoozed": "Notification snoozed",
-      "unsnoozed": "Notification un snoozed"
+      "archived": "Cleared",
+      "unarchived": "Moved back to the inbox",
+      "snoozed": "Moved to Later",
+      "unsnoozed": "Moved back to the inbox"
     },
     "empty_state": {
       "detail": {
@@ -55,7 +55,7 @@
       "2_weeks": "2 weeks",
       "custom": "Custom",
       "modal": {
-        "title": "Customize snooze time",
+        "title": "Remind me at",
         "pick_a_date": "Pick a date",
         "pick_a_time": "Pick a time",
         "select_date": "Select date",

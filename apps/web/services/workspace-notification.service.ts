@@ -106,6 +106,10 @@ export class WorkspaceNotificationService extends APIService {
     }
   }
 
+  async clearInbox(workspaceSlug: string, isMentions: boolean): Promise<void> {
+    await this.post(`/api/workspaces/${workspaceSlug}/inbox/clear/`, { mentions: isMentions });
+  }
+
   async markAllNotificationsAsRead(
     workspaceSlug: string,
     payload: TNotificationPaginatedInfoQueryParams

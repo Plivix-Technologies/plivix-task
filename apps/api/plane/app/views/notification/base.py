@@ -79,8 +79,8 @@ class NotificationViewSet(BaseViewSet, BasePaginator):
 
         # Filters based on query parameters
         snoozed_filters = {
-            "true": Q(snoozed_till__lt=timezone.now()) | Q(snoozed_till__isnull=False),
-            "false": Q(snoozed_till__gte=timezone.now()) | Q(snoozed_till__isnull=True),
+            "true": Q(snoozed_till__gt=timezone.now()),
+            "false": Q(snoozed_till__lte=timezone.now()) | Q(snoozed_till__isnull=True),
         }
 
         notifications = notifications.filter(snoozed_filters[snoozed])
@@ -98,7 +98,9 @@ class NotificationViewSet(BaseViewSet, BasePaginator):
         if read == "true":
             notifications = notifications.filter(read_at__isnull=False)
 
-        if mentioned:
+        if mentioned == "all":
+            pass
+        elif mentioned:
             notifications = notifications.filter(sender__icontains="mentioned")
         else:
             notifications = notifications.exclude(sender__icontains="mentioned")
@@ -206,22 +208,22 @@ class UnreadNotificationEndpoint(BaseAPIView):
         # Watching Issues Count
         unread_notifications_count = (
             Notification.objects.filter(
+                Q(snoozed_till__lte=timezone.now()) | Q(snoozed_till__isnull=True),
                 workspace__slug=slug,
                 receiver_id=request.user.id,
                 read_at__isnull=True,
                 archived_at__isnull=True,
-                snoozed_till__isnull=True,
             )
             .exclude(sender__icontains="mentioned")
             .count()
         )
 
         mention_notifications_count = Notification.objects.filter(
+            Q(snoozed_till__lte=timezone.now()) | Q(snoozed_till__isnull=True),
             workspace__slug=slug,
             receiver_id=request.user.id,
             read_at__isnull=True,
             archived_at__isnull=True,
-            snoozed_till__isnull=True,
             sender__icontains="mentioned",
         ).count()
 
@@ -249,9 +251,9 @@ class MarkAllReadNotificationViewSet(BaseViewSet):
 
         # Filter for snoozed notifications
         if snoozed:
-            notifications = notifications.filter(Q(snoozed_till__lt=timezone.now()) | Q(snoozed_till__isnull=False))
+            notifications = notifications.filter(snoozed_till__gt=timezone.now())
         else:
-            notifications = notifications.filter(Q(snoozed_till__gte=timezone.now()) | Q(snoozed_till__isnull=True))
+            notifications = notifications.filter(Q(snoozed_till__lte=timezone.now()) | Q(snoozed_till__isnull=True))
 
         # Filter for archived or unarchive
         if archived:

@@ -14,6 +14,7 @@ from .chat import (
 )
 from .chat_finds import FileEndpoint, SavedEndpoint, SearchEndpoint, ThreadReadEndpoint, ThreadsEndpoint
 from .goals import GoalEndpoint, TargetEndpoint
+from .inbox import ClearInboxEndpoint
 from .meetings import MeetingEndpoint
 from .monitor import TimeAccessEndpoint
 from .office import (
@@ -174,4 +175,5 @@ urlpatterns = [
         TimeAccessEndpoint.as_view(http_method_names=["put"]),
         name="plivix-time-access",
     ),
+    path("workspaces/<str:slug>/inbox/clear/", ClearInboxEndpoint.as_view(), name="plivix-inbox-clear"),
 ]

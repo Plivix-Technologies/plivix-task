@@ -38,8 +38,8 @@ export const NotificationOption = observer(function NotificationOption(props: TN
 
   return (
     <div
-      className={cn("hidden flex-shrink-0 text-body-xs-medium group-hover:block", {
-        block: isSnoozeStateModalOpen,
+      className={cn("flex-shrink-0 text-body-xs-medium lg:hidden lg:group-focus-within:block lg:group-hover:block", {
+        "lg:block": isSnoozeStateModalOpen,
       })}
     >
       <div className="relative flex items-center justify-center gap-2">

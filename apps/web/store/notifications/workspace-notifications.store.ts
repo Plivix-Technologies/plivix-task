@@ -5,7 +5,7 @@
  */
 
 import { orderBy, isEmpty, update, set } from "lodash-es";
-import { action, makeObservable, observable, runInAction } from "mobx";
+import { action, computed, makeObservable, observable, runInAction } from "mobx";
 import { computedFn } from "mobx-utils";
 // plane imports
 import type { TNotificationTab } from "@plane/constants";
@@ -30,6 +30,9 @@ import type { CoreRootStore } from "@/store/root.store";
 type TNotificationLoader = ENotificationLoader | undefined;
 type TNotificationQueryParamType = ENotificationQueryParamType;
 
+/** The parts of the inbox. Later and Cleared hold both mentions and the rest. */
+export type TInboxFolder = TNotificationTab | "later" | "cleared";
+
 export interface IWorkspaceNotificationStore {
   // observables
   loader: TNotificationLoader;
@@ -40,6 +43,7 @@ export interface IWorkspaceNotificationStore {
   paginationInfo: Omit<TNotificationPaginatedInfo, "results"> | undefined;
   filters: TNotificationFilter;
   // computed
+  inboxFolder: TInboxFolder;
   // computed functions
   notificationIdsByWorkspaceId: (workspaceId: string) => string[] | undefined;
   notificationLiteByNotificationId: (notificationId: string | undefined) => TNotificationLite;
@@ -47,7 +51,9 @@ export interface IWorkspaceNotificationStore {
   mutateNotifications: (notifications: TNotification[]) => void;
   updateFilters: <T extends keyof TNotificationFilter>(key: T, value: TNotificationFilter[T]) => void;
   updateBulkFilters: (filters: Partial<TNotificationFilter>) => void;
+  showInbox: (folder: TInboxFolder) => void;
   // actions
+  clearInbox: (workspaceSlug: string) => Promise<void>;
   setCurrentNotificationTab: (tab: TNotificationTab) => void;
   setCurrentSelectedNotificationId: (notificationId: string | undefined) => void;
   setUnreadNotificationsCount: (type: "increment" | "decrement", newCount?: number) => void;
@@ -59,6 +65,9 @@ export interface IWorkspaceNotificationStore {
   ) => Promise<TNotificationPaginatedInfo | undefined>;
   markAllNotificationsAsRead: (workspaceId: string) => Promise<void>;
 }
+
+/** It comes back when its time is there */
+const isLater = ({ snoozed_till }: INotification) => !!snoozed_till && new Date(snoozed_till) > new Date();
 
 export class WorkspaceNotificationStore implements IWorkspaceNotificationStore {
   // constants
@@ -95,7 +104,9 @@ export class WorkspaceNotificationStore implements IWorkspaceNotificationStore {
       paginationInfo: observable,
       filters: observable,
       // computed
+      inboxFolder: computed,
       // helper actions
+      showInbox: action,
       setCurrentNotificationTab: action,
       setCurrentSelectedNotificationId: action,
       setUnreadNotificationsCount: action,
@@ -110,6 +121,9 @@ export class WorkspaceNotificationStore implements IWorkspaceNotificationStore {
   }
 
   // computed
+  get inboxFolder(): TInboxFolder {
+    return this.filters.archived ? "cleared" : this.filters.snoozed ? "later" : this.currentNotificationTab;
+  }
 
   // computed functions
   /**
@@ -125,25 +139,26 @@ export class WorkspaceNotificationStore implements IWorkspaceNotificationStore {
     );
     const workspaceNotificationIds = workspaceNotifications
       .filter((n) => n.workspace === workspaceId)
-      .filter((n) =>
-        this.currentNotificationTab === ENotificationTab.MENTIONS
-          ? n.is_mentioned_notification
-          : !n.is_mentioned_notification
+      .filter(
+        (n) =>
+          this.filters.archived ||
+          this.filters.snoozed ||
+          !!n.is_mentioned_notification === (this.currentNotificationTab === ENotificationTab.MENTIONS)
       )
       .filter((n) => {
         if (!this.filters.archived && !this.filters.snoozed) {
           if (n.archived_at) {
             return false;
-          } else if (n.snoozed_till) {
+          } else if (isLater(n)) {
             return false;
           } else {
             return true;
           }
         } else {
           if (this.filters.snoozed) {
-            return n.snoozed_till ? true : false;
+            return isLater(n) && !n.archived_at;
           } else if (this.filters.archived) {
-            return n.archived_at ? true : false;
+            return !!n.archived_at;
           } else {
             return true;
           }
@@ -205,7 +220,8 @@ export class WorkspaceNotificationStore implements IWorkspaceNotificationStore {
     // NOTE: This validation is required to show all the read and unread notifications in a single place it may change in future.
     queryParams.read = this.filters.read === true ? false : undefined;
 
-    if (this.currentNotificationTab === ENotificationTab.MENTIONS) queryParams.mentioned = true;
+    if (this.filters.archived || this.filters.snoozed) queryParams.mentioned = "all";
+    else if (this.currentNotificationTab === ENotificationTab.MENTIONS) queryParams.mentioned = true;
 
     return queryParams;
   };
@@ -256,7 +272,24 @@ export class WorkspaceNotificationStore implements IWorkspaceNotificationStore {
     this.getNotifications(workspaceSlug, ENotificationLoader.INIT_LOADER, ENotificationQueryParamType.INIT);
   };
 
+  /** Opens a part of the inbox */
+  showInbox = (folder: TInboxFolder): void => {
+    if (folder === ENotificationTab.ALL || folder === ENotificationTab.MENTIONS)
+      set(this, "currentNotificationTab", folder);
+    this.updateBulkFilters({ archived: folder === "cleared", snoozed: folder === "later" });
+  };
+
   // actions
+  /** Moves everything in the open part of the inbox to Cleared */
+  clearInbox = async (workspaceSlug: string): Promise<void> => {
+    await workspaceNotificationService.clearInbox(
+      workspaceSlug,
+      this.currentNotificationTab === ENotificationTab.MENTIONS
+    );
+    runInAction(() => set(this, "notifications", {}));
+    await this.getNotifications(workspaceSlug);
+  };
+
   /**
    * @description set notification tab
    * @returns { void }

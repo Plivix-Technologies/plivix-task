@@ -6,15 +6,17 @@
 
 import { useState } from "react";
 import { observer } from "mobx-react";
-import { useNavigate } from "react-router";
 // plane imports
-import { ENotificationLoader, ENotificationQueryParamType } from "@plane/constants";
+import { ENotificationLoader, ENotificationQueryParamType, ENotificationTab } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
+import { setToast } from "@plane/blocks/toast";
+import { Button } from "@makeplane/propel/components/button";
 import { Icon } from "@makeplane/propel/components/icon";
 import { IconButton } from "@makeplane/propel/components/icon-button";
-import { ArrowLeftOutline, MarkAllReadOutline } from "@makeplane/propel/icons";
+import { InboxOutline, MarkAllReadOutline } from "@makeplane/propel/icons";
 import { cn } from "@plane/utils";
 import { AnimatedBell, AnimatedIcon, AnimatedRefresh } from "@plivix/icons/animated";
+import { showFailure } from "@/components/plivix/form-dialog";
 import { PushSettingsDialog } from "@/components/plivix/push-settings";
 import { useIsPhone } from "@/components/plivix/use-is-phone";
 // hooks
@@ -23,19 +25,20 @@ import { usePlatformOS } from "@/hooks/use-platform-os";
 
 type TNotificationSidebarHeader = {
   workspaceSlug: string;
+  /** There is something to clear */
+  hasItems: boolean;
 };
 
 export const NotificationSidebarHeader = observer(function NotificationSidebarHeader(
   props: TNotificationSidebarHeader
 ) {
-  const { workspaceSlug } = props;
+  const { workspaceSlug, hasItems } = props;
   // hooks
   const { t } = useTranslation();
   const { isMobile } = usePlatformOS();
   const isPhone = useIsPhone();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const navigate = useNavigate();
-  const { loader, getNotifications, markAllNotificationsAsRead } = useWorkspaceNotifications();
+  const { loader, getNotifications, markAllNotificationsAsRead, inboxFolder, clearInbox } = useWorkspaceNotifications();
 
   const refreshNotifications = async () => {
     if (loader) return;
@@ -56,13 +59,15 @@ export const NotificationSidebarHeader = observer(function NotificationSidebarHe
     }
   };
 
-  // Return to the page the inbox was opened from. React Router stores its history index in
-  // `history.state.idx`; at 0 there is no earlier in-app entry (direct visit, reload, or a redirect that
-  // replaced the first entry), so fall back to the workspace home instead of leaving Plane.
-  const handleBack = () => {
-    const historyIndex = (window.history.state as { idx?: number } | null)?.idx ?? 0;
-    if (historyIndex > 0) void navigate(-1);
-    else void navigate(`/${workspaceSlug}/`);
+  const isInInbox = inboxFolder === ENotificationTab.ALL || inboxFolder === ENotificationTab.MENTIONS;
+  const clear = async () => {
+    if (loader) return;
+    try {
+      await clearInbox(workspaceSlug);
+      setToast({ type: "success", title: "Your inbox is clear", message: "You find everything in Cleared." });
+    } catch (error) {
+      showFailure(error);
+    }
   };
 
   if (!workspaceSlug) return <></>;
@@ -70,23 +75,15 @@ export const NotificationSidebarHeader = observer(function NotificationSidebarHe
     <div
       className={cn(
         "flex items-center justify-between",
-        isPhone ? "plivix-chrome h-12 shrink-0 bg-canvas px-3" : "px-5 py-3"
+        isPhone ? "plivix-chrome h-12 shrink-0 bg-canvas px-3" : "h-12 shrink-0 border-b border-subtle px-5"
       )}
     >
-      <div className="flex items-center gap-1">
-        {/* A tab of the phone has no way back */}
-        {!isPhone && (
-          <IconButton
-            size="sm"
-            variant="ghost"
-            icon={<Icon icon={ArrowLeftOutline} />}
-            aria-label={t("common.go_back")}
-            showTooltip={!isMobile}
-            onClick={handleBack}
-          />
-        )}
-        <h2 className="text-h5-semibold text-primary">{t("notification.label")}</h2>
-      </div>
+      <h2
+        className={cn("flex items-center gap-2 text-primary", isPhone ? "text-h5-semibold" : "text-body-sm-semibold")}
+      >
+        {!isPhone && <InboxOutline className="size-4 text-tertiary" />}
+        {t("notification.label")}
+      </h2>
       <div className="flex items-center gap-1">
         {/* mark all notifications as read*/}
         <IconButton
@@ -121,6 +118,9 @@ export const NotificationSidebarHeader = observer(function NotificationSidebarHe
           showTooltip={!isMobile}
           onClick={() => setIsSettingsOpen(true)}
         />
+        {isInInbox && hasItems && (
+          <Button variant="secondary" size="sm" stretch="auto" label="Clear all" onClick={() => void clear()} />
+        )}
         <PushSettingsDialog isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
       </div>
     </div>

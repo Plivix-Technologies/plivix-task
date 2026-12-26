@@ -4,19 +4,18 @@
  * See the LICENSE file for details.
  */
 
-import { useCallback } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 // plane imports
 import { ScrollArea } from "@makeplane/propel/components/scroll-area";
 import { Tab, Tabs, TabsList, TabsPanel } from "@makeplane/propel/components/tabs";
-import type { TNotificationTab } from "@plane/constants";
 import { NOTIFICATION_TABS } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import { cn, getNumberCount } from "@plane/utils";
 // hooks
 import { useWorkspaceNotifications } from "@/hooks/store/notifications";
 import { useWorkspace } from "@/hooks/store/use-workspace";
+import type { TInboxFolder } from "@/store/notifications/workspace-notifications.store";
 // local imports
 import { NotificationEmptyState } from "./empty-state";
 import { AppliedFilters } from "./filters/applied-filter";
@@ -34,8 +33,8 @@ export const NotificationsSidebarRoot = observer(function NotificationsSidebarRo
     unreadNotificationsCount,
     loader,
     notificationIdsByWorkspaceId,
-    currentNotificationTab,
-    setCurrentNotificationTab,
+    inboxFolder,
+    showInbox,
   } = useWorkspaceNotifications();
 
   const { t } = useTranslation();
@@ -43,43 +42,39 @@ export const NotificationsSidebarRoot = observer(function NotificationsSidebarRo
   const workspace = workspaceSlug ? getWorkspaceBySlug(workspaceSlug.toString()) : undefined;
   const notificationIds = workspace ? notificationIdsByWorkspaceId(workspace.id) : undefined;
 
-  const handleTabClick = useCallback(
-    (tabValue: TNotificationTab | null) => {
-      if (
-        tabValue !== null &&
-        NOTIFICATION_TABS.some((tab) => tab.value === tabValue) &&
-        currentNotificationTab !== tabValue
-      ) {
-        setCurrentNotificationTab(tabValue);
-      }
-    },
-    [currentNotificationTab, setCurrentNotificationTab]
-  );
+  const folders: { value: TInboxFolder; label: string; count?: number }[] = [
+    ...NOTIFICATION_TABS.map((tab) => ({
+      value: tab.value,
+      label: t(tab.i18n_label),
+      count: tab.count(unreadNotificationsCount),
+    })),
+    { value: "later", label: "Later" },
+    { value: "cleared", label: "Cleared" },
+  ];
 
   if (!workspaceSlug || !workspace) return <></>;
 
   return (
     <div
       className={cn(
-        "relative h-full shrink-0 border-subtle bg-surface-1 transition-all md:border-r",
-        currentSelectedNotificationId ? "w-0 md:w-3/12 md:min-w-80" : "w-full md:w-3/12 md:min-w-80"
+        "relative h-full shrink-0 bg-surface-1",
+        // An open task takes the place of the list
+        currentSelectedNotificationId ? "hidden" : "w-full"
       )}
     >
       <div className="flex h-full flex-col overflow-hidden">
-        <NotificationSidebarHeader workspaceSlug={workspaceSlug.toString()} />
+        <NotificationSidebarHeader workspaceSlug={workspaceSlug.toString()} hasItems={!!notificationIds?.length} />
 
-        <Tabs variant="contained" layout="fill" value={currentNotificationTab} onValueChange={handleTabClick}>
-          <div className="flex items-center justify-between gap-2 self-stretch border-b border-subtle px-5 pt-1.5 pb-2">
-            <div className="w-fit">
+        <Tabs variant="contained" layout="fill" value={inboxFolder} onValueChange={showInbox}>
+          <div className="flex items-center justify-between gap-2 self-stretch border-b border-subtle px-3 pt-2 pb-2 md:px-5">
+            <div className="no-scrollbar min-w-0 overflow-x-auto">
               <TabsList aria-label={t("notification.label")}>
-                {NOTIFICATION_TABS.map((tab) => {
-                  const label = t(tab.i18n_label);
-                  const count = tab.count(unreadNotificationsCount);
+                {folders.map(({ value, label, count = 0 }) => {
                   const formattedCount = getNumberCount(count);
                   return (
                     <Tab
-                      key={tab.value}
-                      value={tab.value}
+                      key={value}
+                      value={value}
                       label=""
                       aria-label={count > 0 ? `${label} ${formattedCount}` : label}
                       icon={
@@ -101,7 +96,7 @@ export const NotificationsSidebarRoot = observer(function NotificationsSidebarRo
           <AppliedFilters workspaceSlug={workspaceSlug.toString()} />
 
           <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
-            <TabsPanel value={currentNotificationTab}>
+            <TabsPanel value={inboxFolder}>
               {/* rendering notifications */}
               {loader === "init-loader" ? (
                 <div className="relative h-full w-full overflow-hidden">
@@ -117,7 +112,7 @@ export const NotificationsSidebarRoot = observer(function NotificationsSidebarRo
                 </div>
               ) : (
                 <div className="relative flex h-full w-full items-center justify-center">
-                  <NotificationEmptyState currentNotificationTab={currentNotificationTab} />
+                  <NotificationEmptyState folder={inboxFolder} />
                 </div>
               )}
             </TabsPanel>

@@ -71,7 +71,7 @@ export type TNotificationPaginatedInfoQueryParams = {
   type?: string | undefined;
   snoozed?: boolean;
   archived?: boolean;
-  mentioned?: boolean;
+  mentioned?: boolean | "all";
   read?: boolean;
   per_page?: number;
   cursor?: string;

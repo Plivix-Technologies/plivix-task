@@ -5,7 +5,7 @@
  */
 
 import { observer } from "mobx-react";
-import { ArchiveOutline, RestoreOutline } from "@makeplane/propel/icons";
+import { RestoreOutline, TickCircleOutline } from "@makeplane/propel/icons";
 // plane imports
 import { useTranslation } from "@plane/i18n";
 import { setToast } from "@plane/blocks/toast";
@@ -50,7 +50,7 @@ export const NotificationItemArchiveOption = observer(function NotificationItemA
       {data.archived_at ? (
         <RestoreOutline className="size-4 text-icon-secondary" />
       ) : (
-        <ArchiveOutline className="size-4 text-icon-secondary" />
+        <TickCircleOutline className="size-4 text-icon-secondary" />
       )}
     </NotificationItemOptionButton>
   );

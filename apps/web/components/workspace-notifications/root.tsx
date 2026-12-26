@@ -9,8 +9,6 @@ import { observer } from "mobx-react";
 import useSWR from "swr";
 // plane imports
 import { ENotificationLoader, ENotificationQueryParamType } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
-import { EmptyStateDetailed } from "@plane/blocks/empty-state";
 import { cn } from "@plane/utils";
 // components
 import { LogoSpinner } from "@/components/common/logo-spinner";
@@ -29,7 +27,6 @@ type NotificationsRootProps = {
 
 export const NotificationsRoot = observer(function NotificationsRoot({ workspaceSlug }: NotificationsRootProps) {
   // hooks
-  const { t } = useTranslation();
   const { currentWorkspace } = useWorkspace();
   const {
     currentSelectedNotificationId,
@@ -86,16 +83,7 @@ export const NotificationsRoot = observer(function NotificationsRoot({ workspace
 
   return (
     <div className={cn("h-full w-full overflow-hidden", isWorkItem && "overflow-y-auto")}>
-      {!currentSelectedNotificationId ? (
-        <div className="flex size-full items-center justify-center">
-          <EmptyStateDetailed
-            align="center"
-            assetKey="inbox"
-            title={t("notification.empty_state.detail.title")}
-            description={t("notification.empty_state.detail.description")}
-          />
-        </div>
-      ) : (
+      {currentSelectedNotificationId && (
         <>
           {is_inbox_issue === true && workspace_slug && project_id && issue_id ? (
             <>

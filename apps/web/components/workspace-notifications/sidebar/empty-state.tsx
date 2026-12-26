@@ -4,34 +4,23 @@
  * See the LICENSE file for details.
  */
 
-import { observer } from "mobx-react";
 // plane imports
 import { ENotificationTab } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
 import { EmptyStateCompact } from "@plane/blocks/empty-state";
+import type { TInboxFolder } from "@/store/notifications/workspace-notifications.store";
 
-type TNotificationEmptyStateProps = {
-  currentNotificationTab: ENotificationTab;
+const TITLES: Record<TInboxFolder, string> = {
+  [ENotificationTab.ALL]: "You're all caught up. News about your tasks shows here.",
+  [ENotificationTab.MENTIONS]: "Nobody mentioned you yet.",
+  later: "Choose the clock on a line of the inbox, and it comes back when you want.",
+  cleared: "What you clear from the inbox stays here.",
 };
 
-export const NotificationEmptyState = observer(function NotificationEmptyState({
-  currentNotificationTab,
-}: TNotificationEmptyStateProps) {
-  // plane imports
-  const { t } = useTranslation();
-
-  return (
-    <>
-      <EmptyStateCompact
-        assetKey="inbox"
-        assetClassName="size-24"
-        title={
-          currentNotificationTab === ENotificationTab.ALL
-            ? t("workspace_empty_state.inbox_sidebar_all.title")
-            : t("workspace_empty_state.inbox_sidebar_mentions.title")
-        }
-        className="max-w-none px-5"
-      />
-    </>
-  );
-});
+export const NotificationEmptyState = ({ folder }: { folder: TInboxFolder }) => (
+  <EmptyStateCompact
+    assetKey="inbox"
+    assetClassName="size-24"
+    title={TITLES[folder]}
+    className="max-w-none px-5 text-center"
+  />
+);

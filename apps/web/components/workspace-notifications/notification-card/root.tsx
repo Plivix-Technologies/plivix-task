@@ -4,6 +4,8 @@
  * See the LICENSE file for details.
  */
 
+import { differenceInCalendarDays, format } from "date-fns";
+import { groupBy } from "lodash-es";
 import { observer } from "mobx-react";
 // plane imports
 import { ENotificationLoader, ENotificationQueryParamType } from "@plane/constants";
@@ -13,6 +15,14 @@ import { NotificationItem } from "@/components/workspace-notifications/sidebar/n
 // hooks
 import { useWorkspaceNotifications } from "@/hooks/store/notifications";
 
+const periodOf = (date: string | undefined) => {
+  const day = new Date(date ?? Date.now());
+  const days = differenceInCalendarDays(new Date(), day);
+  if (days < 1) return "Today";
+  if (days === 1) return "Yesterday";
+  return days < 7 ? "Last 7 days" : format(day, "MMMM yyyy");
+};
+
 type TNotificationCardListRoot = {
   workspaceSlug: string;
   workspaceId: string;
@@ -21,7 +31,8 @@ type TNotificationCardListRoot = {
 export const NotificationCardListRoot = observer(function NotificationCardListRoot(props: TNotificationCardListRoot) {
   const { workspaceSlug, workspaceId } = props;
   // hooks
-  const { loader, paginationInfo, getNotifications, notificationIdsByWorkspaceId } = useWorkspaceNotifications();
+  const { loader, paginationInfo, getNotifications, notifications, notificationIdsByWorkspaceId } =
+    useWorkspaceNotifications();
   const notificationIds = notificationIdsByWorkspaceId(workspaceId);
   const { t } = useTranslation();
 
@@ -36,9 +47,16 @@ export const NotificationCardListRoot = observer(function NotificationCardListRo
   if (!workspaceSlug || !workspaceId || !notificationIds) return <></>;
   return (
     <>
-      {notificationIds.map((notificationId: string) => (
-        <NotificationItem key={notificationId} workspaceSlug={workspaceSlug} notificationId={notificationId} />
-      ))}
+      {Object.entries(groupBy(notificationIds, (id) => periodOf(notifications[id]?.created_at))).map(
+        ([period, ids]) => (
+          <section key={period} aria-label={period}>
+            <h3 className="px-5 pt-5 pb-1.5 text-body-xs-semibold text-secondary">{period}</h3>
+            {ids.map((id) => (
+              <NotificationItem key={id} workspaceSlug={workspaceSlug} notificationId={id} />
+            ))}
+          </section>
+        )
+      )}
 
       {/* fetch next page notifications */}
       {paginationInfo && paginationInfo?.next_page_results && (
