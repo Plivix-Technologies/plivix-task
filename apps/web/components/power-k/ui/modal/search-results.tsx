@@ -9,11 +9,15 @@ import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 // plane imports
 import type { IWorkspaceSearchResults } from "@plane/types";
+import { FOUND } from "@/components/plivix/search/kinds";
 // hooks
 import { useAppRouter } from "@/hooks/use-app-router";
 // helpers
 import { PowerKModalCommandItem } from "./command-item";
 import { POWER_K_SEARCH_RESULTS_GROUPS_MAP } from "./search-results-map";
+
+/** What people look for most is first */
+const ORDER = ["issue", "page", "module", "project", "cycle", "issue_view", "workspace"] as const;
 
 type Props = {
   closePalette: () => void;
@@ -30,26 +34,16 @@ export const PowerKModalSearchResults = observer(function PowerKModalSearchResul
 
   return (
     <>
-      {Object.keys(results.results).map((key) => {
-        const section = results.results[key as keyof typeof results.results];
-        const currentSection = POWER_K_SEARCH_RESULTS_GROUPS_MAP[key as keyof typeof POWER_K_SEARCH_RESULTS_GROUPS_MAP];
+      {ORDER.map((key) => {
+        const section = results.results[key];
+        const currentSection = POWER_K_SEARCH_RESULTS_GROUPS_MAP[key];
 
         if (!currentSection) return null;
-        if (section.length <= 0) return null;
+        if (!section?.length) return null;
 
         return (
           <Command.Group key={key} heading={currentSection.title}>
             {section.map((item) => {
-              let value = `${key}-${item?.id}-${item.name}`;
-
-              if ("project__identifier" in item) {
-                value = `${value}-${item.project__identifier}`;
-              }
-
-              if ("sequence_id" in item) {
-                value = `${value}-${item.sequence_id}`;
-              }
-
               return (
                 <PowerKModalCommandItem
                   key={item.id}
@@ -61,7 +55,7 @@ export const PowerKModalSearchResults = observer(function PowerKModalSearchResul
                     closePalette();
                     router.push(currentSection.path(item, projectId));
                   }}
-                  value={value}
+                  value={`${FOUND}${item.id}`}
                 />
               );
             })}

@@ -33,15 +33,14 @@ export function ProjectsAppPowerKCommandsList(props: TPowerKCommandsListProps) {
   } = props;
 
   return (
-    <>
-      <PowerKModalSearchMenu
-        activePage={activePage}
-        context={context}
-        isWorkspaceLevel={!context.params.projectId || isWorkspaceLevel}
-        searchTerm={searchTerm}
-        updateSearchTerm={setSearchTerm}
-        handleSearchMenuClose={handleSearchMenuClose}
-      />
+    <PowerKModalSearchMenu
+      activePage={activePage}
+      context={context}
+      isWorkspaceLevel={!context.params.projectId || isWorkspaceLevel}
+      searchTerm={searchTerm}
+      updateSearchTerm={setSearchTerm}
+      handleSearchMenuClose={handleSearchMenuClose}
+    >
       <PowerKContextBasedPagesList
         activeContext={context.activeContext}
         activePage={activePage}
@@ -53,6 +52,6 @@ export function ProjectsAppPowerKCommandsList(props: TPowerKCommandsListProps) {
         onPageDataSelect={handlePageDataSelection}
         onCommandSelect={handleCommandSelect}
       />
-    </>
+    </PowerKModalSearchMenu>
   );
 }

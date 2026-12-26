@@ -175,7 +175,7 @@
       "search_commands": "Search..."
     },
     "footer": {
-      "workspace_level": "Workspace level"
+      "workspace_level": "Search all spaces"
     },
     "shortcuts_modal": {
       "search_placeholder": "Search for shortcuts",

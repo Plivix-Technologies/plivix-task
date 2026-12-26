@@ -9,6 +9,7 @@ import { useState, useEffect, useCallback } from "react";
 import { Command } from "cmdk";
 import { observer } from "mobx-react";
 import { Dialog, DialogContent } from "@makeplane/propel/components/dialog";
+import { FOUND } from "@/components/plivix/search/kinds";
 // hooks
 import { usePowerK } from "@/hooks/store/use-power-k";
 // local imports
@@ -29,7 +30,7 @@ export const ProjectsAppPowerKModalWrapper = observer(function ProjectsAppPowerK
   const { commandsListComponent: CommandsListComponent, context, hideFooter = false, isOpen, onClose } = props;
   // states
   const [searchTerm, setSearchTerm] = useState("");
-  const [isWorkspaceLevel, setIsWorkspaceLevel] = useState(false);
+  const [isWorkspaceLevel, setIsWorkspaceLevel] = useState(true);
   // store hooks
   const { activePage, setActivePage } = usePowerK();
 
@@ -134,7 +135,7 @@ export const ProjectsAppPowerKModalWrapper = observer(function ProjectsAppPowerK
       <DialogContent size="md">
         <Command
           filter={(i18nValue: string, search: string) => {
-            if (i18nValue === "no-results") return 1;
+            if (i18nValue === "no-results" || i18nValue.startsWith(FOUND)) return 1;
             if (i18nValue.toLowerCase().includes(search.toLowerCase())) return 1;
             return 0;
           }}

@@ -15,6 +15,7 @@ import { CloseOutline, SearchOutline } from "@makeplane/propel/icons";
 import { useTranslation } from "@plane/i18n";
 import { cn } from "@plane/utils";
 // power-k
+import { FOUND } from "@/components/plivix/search/kinds";
 import type { TPowerKCommandConfig, TPowerKContext } from "@/components/power-k/core/types";
 import { ProjectsAppPowerKCommandsList } from "@/components/power-k/ui/modal/commands-list";
 import { PowerKModalFooter } from "@/components/power-k/ui/modal/footer";
@@ -35,7 +36,7 @@ export const TopNavPowerK = observer(() => {
   const [searchTerm, setSearchTerm] = useState("");
   const [activeCommand, setActiveCommand] = useState<TPowerKCommandConfig | null>(null);
   const [shouldShowContextBasedActions, setShouldShowContextBasedActions] = useState(true);
-  const [isWorkspaceLevel, setIsWorkspaceLevel] = useState(false);
+  const [isWorkspaceLevel, setIsWorkspaceLevel] = useState(true);
 
   // store hooks
   const { activeContext, setActivePage, activePage, setTopNavInputRef } = usePowerK();
@@ -199,7 +200,8 @@ export const TopNavPowerK = observer(() => {
       if (e.key === "Enter" && isOpen) {
         e.preventDefault();
         // Find the currently selected/focused item
-        const selectedItem = containerRef.current?.querySelector('[cmdk-item][aria-selected="true"]') as HTMLElement;
+        const selectedItem = (containerRef.current?.querySelector('[cmdk-item][aria-selected="true"]') ??
+          containerRef.current?.querySelector('[cmdk-item]:not([aria-disabled="true"])')) as HTMLElement | null;
         if (selectedItem) {
           // Trigger click on the selected item
           selectedItem.click();
@@ -272,7 +274,7 @@ export const TopNavPowerK = observer(() => {
         {isOpen && (
           <Command
             filter={(i18nValue: string, search: string) => {
-              if (i18nValue === "no-results") return 1;
+              if (i18nValue === "no-results" || i18nValue.startsWith(FOUND)) return 1;
               if (i18nValue.toLowerCase().includes(search.toLowerCase())) return 1;
               return 0;
             }}
