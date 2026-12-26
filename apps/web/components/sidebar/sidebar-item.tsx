@@ -79,8 +79,6 @@ function AppSidebarItemLabel({ highlight = false, label }: AppSidebarItemLabelPr
       className={cn(styles.label, {
         [styles.labelActive]: highlight,
         [styles.labelInactive]: !highlight,
-        // Such as "Whiteboards", which is as wide as the bar
-        "text-[10px]! tracking-[-0.03em]": label.length > 10,
       })}
     >
       {label}

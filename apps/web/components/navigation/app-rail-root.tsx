@@ -34,7 +34,8 @@ export const AppRailRoot = observer(() => {
   // derived values
   const isWorkspaceSettingsPath = pathname.includes(`/${workspaceSlug}/settings`) && !projectId;
   const showLabel = preferences.displayMode === "icon_with_label";
-  const railWidth = showLabel ? "3.75rem" : "3rem";
+  // The longest name, "Whiteboards", needs space on both sides
+  const railWidth = showLabel ? "5rem" : "3rem";
 
   return (
     <div
@@ -46,7 +47,7 @@ export const AppRailRoot = observer(() => {
     >
       <ContextMenu>
         <ContextMenuTrigger render={<div className="h-full" />}>
-          <div className="flex h-full flex-col justify-between gap-4 px-2 py-3">
+          <div className="flex h-full flex-col justify-between gap-4 px-1 py-3">
             <div
               className={cn("flex flex-col", {
                 "gap-4": showLabel,
@@ -54,7 +55,7 @@ export const AppRailRoot = observer(() => {
               })}
             >
               <AppSidebarItemsRoot showLabel={showLabel} />
-              <div className="mx-2 border-t border-strong" />
+              <div className="mx-4 border-t border-strong" />
               <AppSidebarItem
                 item={{
                   label: "Settings",
