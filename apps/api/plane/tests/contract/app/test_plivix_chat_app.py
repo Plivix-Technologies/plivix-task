@@ -9,8 +9,8 @@ import pytest
 
 from plane.db.models import Workspace, WorkspaceMember
 from plane.plivix.chat import PAGE_SIZE
-from plane.plivix.chat_push import push_message
-from plane.plivix.models import Channel, Message, PushDevice
+from plane.plivix.chat_push import push_message, remove_unsent_files
+from plane.plivix.models import Channel, Message, MessageFile, PushDevice
 from plane.tests.contract.app.test_plivix_app import _user
 
 
@@ -270,3 +270,138 @@ class TestPush:
         sara.say(channel)
         assert sara.delete(f"channels/{channel}/").status_code == 204
         assert not Channel.objects.exists() and not Message.objects.exists()
+
+
+@pytest.mark.contract
+@pytest.mark.django_db
+class TestFinds:
+    def test_a_reply_waits_in_its_thread(self, sara, ali):
+        channel = sara.make("general", member_ids=[str(ali.user.id)])
+        parent = sara.say(channel)
+        url = f"channels/{channel}/messages/{parent['id']}/read/"
+        assert sara.get("threads/").data == []
+        ali.say(channel, parent_id=str(parent["id"]))
+        assert sara.row(channel)["unread"] == 0
+        assert [row["is_unread"] for row in sara.get("threads/").data] == [True]
+        # Ali only heard himself
+        assert ali.get("threads/").data == []
+        sara.post(url)
+        assert [row["is_unread"] for row in sara.get("threads/").data] == [False]
+        sara.post(url, {"is_unread": True})
+        assert [row["is_unread"] for row in sara.get("threads/").data] == [True]
+        sara.say(channel, parent_id=str(parent["id"]))
+        assert [row["is_unread"] for row in sara.get("threads/").data] == [False]
+        assert [row["is_unread"] for row in ali.get("threads/").data] == [True]
+
+    def test_a_reply_can_show_in_the_channel_too(self, sara, ali):
+        channel = sara.make("general", member_ids=[str(ali.user.id)])
+        parent = sara.say(channel, "<p>The plan</p>")
+        ali.say(channel, "<p>Only here</p>", parent_id=str(parent["id"]))
+        ali.say(channel, "<p>For all</p>", parent_id=str(parent["id"]), is_shared=True)
+        rows = sara.messages(channel)["messages"]
+        assert [row["html"] for row in rows] == ["<p>For all</p>", "<p>The plan</p>"]
+        assert rows[0]["thread_text"] == "The plan"
+        assert sara.row(channel)["unread"] == 1
+        assert len(sara.messages(channel, f"?thread={parent['id']}")["messages"]) == 2
+
+    def test_pin_and_save(self, sara, ali, guest):
+        channel = sara.make("general")
+        message = sara.say(channel)
+        url = f"channels/{channel}/messages/{message['id']}/"
+        assert ali.post(f"{url}pin/").status_code == 403
+        assert sara.post(f"{url}pin/").data["pinned_by"] == sara.user.id
+        assert len(sara.messages(channel, "?pinned=1")["messages"]) == 1
+        assert sara.post(f"{url}pin/").data["pinned_at"] is None
+        assert ali.post(f"{url}save/").data["is_saved"] is True
+        assert [row["id"] for row in ali.get("saved/").data] == [message["id"]]
+        assert sara.get("saved/").data == []
+        assert ali.post(f"{url}save/").data["is_saved"] is False
+        assert guest.post(f"{url}save/").status_code == 404
+
+    def test_a_saved_message_goes_when_the_channel_closes(self, sara, ali):
+        channel = sara.make("general", member_ids=[str(ali.user.id)])
+        ali.post(f"channels/{channel}/messages/{sara.say(channel)['id']}/save/")
+        sara.patch(f"channels/{channel}/", {"is_private": True})
+        assert len(ali.get("saved/").data) == 1
+        ali.delete(f"channels/{channel}/members/")
+        assert ali.get("saved/").data == []
+
+    def test_search(self, sara, ali):
+        channel, secret = sara.make("general"), sara.make("secret", is_private=True)
+        sara.say(channel, "<p>The <b>Red</b> car</p>")
+        sara.say(secret, "<p>Red house</p>")
+        assert len(sara.get("search/?q=red").data) == 2
+        assert [row["html"] for row in ali.get("search/?q=RED car").data] == ["<p>The <b>Red</b> car</p>"]
+        assert len(sara.get(f"search/?q=red&channel={secret}").data) == 1
+        assert ali.get(f"search/?q=red&channel={secret}").data == []
+        # Not the markup, and not everything for one letter
+        assert sara.get("search/?q=<b>").data == []
+        assert sara.get("search/?q=r").data == []
+
+    def test_unread_from_a_message(self, sara, ali):
+        channel = sara.make("general", member_ids=[str(ali.user.id)])
+        ali.post(f"channels/{channel}/read/", {"read_at": sara.say(channel)["created_at"]})
+        second = sara.say(channel)
+        ali.post(f"channels/{channel}/read/", {"read_at": sara.say(channel)["created_at"]})
+        assert ali.row(channel)["unread"] == 0
+        ali.post(f"channels/{channel}/read/", {"unread_from": str(second["id"])})
+        assert ali.row(channel)["unread"] == 2
+
+
+@pytest.mark.contract
+@pytest.mark.django_db
+class TestFiles:
+    @pytest.fixture(autouse=True)
+    def storage(self):
+        with (
+            patch("plane.plivix.chat_finds.S3Storage") as storage,
+            patch("plane.plivix.chat.S3Storage") as other,
+            patch("plane.plivix.chat_push.S3Storage"),
+        ):
+            storage.return_value.generate_presigned_post.return_value = {"url": "x", "fields": {}}
+            storage.return_value.generate_presigned_url.return_value = "https://files.example/x"
+            self.removed = other.return_value.delete_files
+            self.address = storage.return_value.generate_presigned_url
+            yield
+
+    def _add(self, person, channel, name="plan.pdf", kind="application/pdf", size=10):
+        return person.post(f"channels/{channel}/files/", {"name": name, "type": kind, "size": size})
+
+    def test_send_and_open(self, sara, ali, django_capture_on_commit_callbacks):
+        channel = sara.make("secret", is_private=True)
+        file = self._add(sara, channel).data["id"]
+        assert sara.get(f"channels/{channel}/files/").data == []
+        message = sara.say(channel, "", file_ids=[str(file)])
+        assert message["files"][0]["name"] == "plan.pdf" and message["html"] == ""
+        assert sara.get(f"channels/{channel}/files/").data[0]["message_id"] == message["id"]
+        assert sara.get(f"channels/{channel}/files/{file}/").status_code == 302
+        assert self.address.call_args.kwargs["disposition"] == "inline"
+        assert ali.get(f"channels/{channel}/files/{file}/").status_code == 404
+        assert len(sara.get("search/?q=plan").data) == 1
+        # A file is sent once
+        assert sara.post(f"channels/{channel}/messages/", {"html": "", "file_ids": [str(file)]}).status_code == 400
+        with django_capture_on_commit_callbacks(execute=True):
+            sara.delete(f"channels/{channel}/messages/{message['id']}/")
+        self.removed.assert_called_once()
+        assert not MessageFile.objects.exists()
+
+    def test_a_page_with_scripts_is_only_downloaded(self, sara):
+        channel = sara.make("general")
+        file = self._add(sara, channel, "x.svg", "image/svg+xml").data["id"]
+        sara.get(f"channels/{channel}/files/{file}/")
+        assert self.address.call_args.kwargs["disposition"] == "attachment"
+
+    def test_what_cannot_be_sent(self, sara, ali):
+        channel = sara.make("general", member_ids=[str(ali.user.id)])
+        assert self._add(sara, channel, "x.exe", "application/x-msdownload").status_code == 400
+        assert self._add(sara, channel, size=10**9).status_code == 400
+        file = str(self._add(sara, channel).data["id"])
+        assert ali.post(f"channels/{channel}/messages/", {"html": "<p>x</p>", "file_ids": [file]}).status_code == 400
+
+    def test_files_that_were_never_sent_go(self, sara):
+        channel = sara.make("general")
+        old, new, sent = (self._add(sara, channel).data["id"] for _ in range(3))
+        sara.say(channel, "", file_ids=[str(sent)])
+        MessageFile.objects.filter(pk__in=[old, sent]).update(created_at="2020-01-01T00:00Z")
+        remove_unsent_files()
+        assert set(MessageFile.objects.values_list("id", flat=True)) == {new, sent}

@@ -70,6 +70,10 @@ app.conf.beat_schedule = {
         "schedule": crontab(),
     },
     # Occurs once every day
+    "check-every-day-for-chat-files-that-were-never-sent": {
+        "task": "plane.plivix.chat_push.remove_unsent_files",
+        "schedule": crontab(hour=3, minute=0),
+    },
     "check-every-day-to-delete-hard-delete": {
         "task": "plane.bgtasks.deletion_task.hard_delete",
         "schedule": crontab(hour=0, minute=0),  # UTC 00:00

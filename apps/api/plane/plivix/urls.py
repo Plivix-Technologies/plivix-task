@@ -9,7 +9,10 @@ from .chat import (
     MessageEndpoint,
     ReactionEndpoint,
     ReadEndpoint,
+    PinEndpoint,
+    SaveEndpoint,
 )
+from .chat_finds import FileEndpoint, SavedEndpoint, SearchEndpoint, ThreadReadEndpoint, ThreadsEndpoint
 from .goals import GoalEndpoint, TargetEndpoint
 from .meetings import MeetingEndpoint
 from .monitor import TimeAccessEndpoint
@@ -115,6 +118,22 @@ urlpatterns = [
         name="plivix-message",
     ),
     path(f"{CHANNEL}/<uuid:pk>/reactions/", ReactionEndpoint.as_view(), name="plivix-message-reactions"),
+    path(f"{CHANNEL}/<uuid:pk>/pin/", PinEndpoint.as_view(), name="plivix-message-pin"),
+    path(f"{CHANNEL}/<uuid:pk>/save/", SaveEndpoint.as_view(), name="plivix-message-save"),
+    path(f"{CHANNEL}/<uuid:pk>/read/", ThreadReadEndpoint.as_view(), name="plivix-thread-read"),
+    path(f"{CHAT}/threads/", ThreadsEndpoint.as_view(), name="plivix-threads"),
+    path(f"{CHAT}/saved/", SavedEndpoint.as_view(), name="plivix-saved-messages"),
+    path(f"{CHAT}/search/", SearchEndpoint.as_view(), name="plivix-chat-search"),
+    path(
+        f"{CHAT}/channels/<uuid:channel_id>/files/",
+        FileEndpoint.as_view(http_method_names=["get", "post"]),
+        name="plivix-chat-files",
+    ),
+    path(
+        f"{CHAT}/channels/<uuid:channel_id>/files/<uuid:pk>/",
+        FileEndpoint.as_view(http_method_names=["get"]),
+        name="plivix-chat-file",
+    ),
     path(f"{GOALS}/", GoalEndpoint.as_view(http_method_names=["get", "post"]), name="plivix-goals"),
     path(f"{GOALS}/<uuid:pk>/", GoalEndpoint.as_view(http_method_names=["patch", "delete"]), name="plivix-goal"),
     path(f"{GOALS}/<uuid:goal_id>/targets/", TargetEndpoint.as_view(http_method_names=["post"]), name="plivix-targets"),

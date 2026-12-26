@@ -8,7 +8,7 @@ from django.utils import timezone
 from plane.db.models import Issue, Notification, User
 
 from .automation import run_automations, run_due_date_automations  # noqa: F401  Celery finds the tasks of an app here
-from .chat_push import push_message  # noqa: F401
+from .chat_push import push_message, remove_unsent_files  # noqa: F401
 from .meeting_tasks import run_meetings  # noqa: F401
 from .models import PushDevice
 from .office_push import push_meeting, push_request  # noqa: F401

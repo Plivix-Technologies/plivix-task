@@ -244,6 +244,12 @@ class Message(PlivixModel):
     edited_at = models.DateTimeField(null=True)
     # The text is gone, the row stays for its replies
     is_deleted = models.BooleanField(default=False)
+    # The words without the markup, to search in
+    text = models.TextField(blank=True)
+    # A reply that shows in the channel too
+    is_shared = models.BooleanField(default=False)
+    pinned_at = models.DateTimeField(null=True)
+    pinned_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+")
 
     class Meta:
         db_table = "plivix_messages"
@@ -262,6 +268,47 @@ class MessageReaction(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["message", "user", "emoji"], name="plivix_message_reaction_unique")
         ]
+
+
+class MessageFile(PlivixModel):
+    """A file in a channel. It is uploaded first, and belongs to a message once that is sent."""
+
+    channel = models.ForeignKey(Channel, on_delete=models.CASCADE, related_name="files")
+    message = models.ForeignKey(Message, on_delete=models.CASCADE, null=True, related_name="files")
+    name = models.CharField(max_length=255)
+    type = models.CharField(max_length=120)
+    size = models.PositiveBigIntegerField()
+    # Where it is in the storage
+    key = models.CharField(max_length=400)
+
+    class Meta:
+        db_table = "plivix_message_files"
+        ordering = ("created_at",)
+
+
+class SavedMessage(models.Model):
+    """A message that someone keeps for later. Only they see it."""
+
+    message = models.ForeignKey(Message, on_delete=models.CASCADE, related_name="saves")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "plivix_saved_messages"
+        ordering = ("-created_at",)
+        constraints = [models.UniqueConstraint(fields=["message", "user"], name="plivix_saved_message_unique")]
+
+
+class ThreadRead(models.Model):
+    """Up to when someone read the replies to a message."""
+
+    message = models.ForeignKey(Message, on_delete=models.CASCADE, related_name="reads")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    last_read_at = models.DateTimeField()
+
+    class Meta:
+        db_table = "plivix_thread_reads"
+        constraints = [models.UniqueConstraint(fields=["message", "user"], name="plivix_thread_read_unique")]
 
 
 class Goal(PlivixModel):

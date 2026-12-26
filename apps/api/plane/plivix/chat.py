@@ -4,6 +4,7 @@
 
 import hashlib
 from collections import defaultdict
+from datetime import timedelta
 
 from bs4 import BeautifulSoup
 from django.db import transaction
@@ -17,15 +18,18 @@ from rest_framework.response import Response
 from plane.app.permissions import ROLE, allow_permission
 from plane.app.views.base import BaseAPIView
 from plane.db.models import Workspace, WorkspaceMember
+from plane.settings.storage import S3Storage
 from plane.utils.content_validator import validate_html_content
 
 from .chat_push import mentions_in, people_in, push_message
-from .models import Channel, ChannelMember, Message, MessageReaction
+from .models import Channel, ChannelMember, Message, MessageFile, MessageReaction, SavedMessage, ThreadRead
 
 EVERYONE = [ROLE.ADMIN, ROLE.MEMBER, ROLE.GUEST]
 PAGE_SIZE = 40
 MAX_HTML = 20_000
 MAX_PEOPLE = 10
+MAX_FILES = 10
+IN_CHANNEL = Q(parent=None) | Q(is_shared=True)
 
 
 class ChannelSerializer(serializers.ModelSerializer):
@@ -90,7 +94,11 @@ def channel_rows(channels, user):
         .exclude(created_by=user)
         .order_by()
         .values_list("channel_id")
-        .annotate(total=Count("id"), mentions=Count("id", filter=Q(mentions__contains=[str(user.id)])))
+        .annotate(
+            # Replies wait in their thread
+            total=Count("id", filter=IN_CHANNEL),
+            mentions=Count("id", filter=Q(mentions__contains=[str(user.id)])),
+        )
     }
     return [
         {
@@ -112,16 +120,29 @@ def channel_rows(channels, user):
     ]
 
 
-def message_rows(messages):
+def file_rows(files):
+    return [{"id": file.id, "name": file.name, "type": file.type, "size": file.size} for file in files]
+
+
+def message_rows(messages, user):
     messages = list(
-        messages.annotate(
+        messages.select_related("parent")
+        .prefetch_related("files")
+        .annotate(
             reply_count=Count("replies", filter=Q(replies__is_deleted=False)),
             last_reply_at=Max("replies__created_at", filter=Q(replies__is_deleted=False)),
-        ).order_by("-created_at", "-id")
+        )
+        .order_by("-created_at", "-id")
     )
     reactions = defaultdict(lambda: defaultdict(list))
     for reaction in MessageReaction.objects.filter(message__in=messages):
         reactions[reaction.message_id][reaction.emoji].append(reaction.user_id)
+    saved = set(SavedMessage.objects.filter(message__in=messages, user=user).values_list("message_id", flat=True))
+    repliers = defaultdict(list)
+    replies = Message.objects.filter(parent__in=messages, is_deleted=False).order_by("created_at")
+    for parent_id, user_id in replies.values_list("parent_id", "created_by_id"):
+        if user_id not in repliers[parent_id]:
+            repliers[parent_id].append(user_id)
     return [
         {
             "id": message.id,
@@ -134,21 +155,33 @@ def message_rows(messages):
             "is_deleted": message.is_deleted,
             "reply_count": message.reply_count,
             "last_reply_at": message.last_reply_at,
+            "replier_ids": repliers[message.id][:4],
+            "is_shared": message.is_shared,
+            "thread_text": message.parent.text[:120] if message.is_shared and message.parent else "",
+            "is_saved": message.id in saved,
+            "pinned_at": message.pinned_at,
+            "pinned_by": message.pinned_by_id,
+            "files": file_rows(message.files.all()),
             "reactions": [{"emoji": emoji, "user_ids": ids} for emoji, ids in reactions[message.id].items()],
         }
         for message in messages
     ]
 
 
-def clean_html(data):
+def words_of(html):
+    return BeautifulSoup(html, "html.parser").get_text(" ", strip=True)
+
+
+def clean_html(data, has_files=False):
     html = data.get("html")
     if not isinstance(html, str) or len(html) > MAX_HTML:
         raise ValidationError({"html": "The message is empty or too long."})
     is_valid, _, html = validate_html_content(html)
     soup = BeautifulSoup(html or "", "html.parser")
-    if not is_valid or not (soup.get_text(strip=True) or soup.find(["image-component", "mention-component", "img"])):
+    is_empty = not (soup.get_text(strip=True) or soup.find(["image-component", "mention-component", "img"]))
+    if not is_valid or (is_empty and not has_files):
         raise ValidationError({"html": "The message is empty or too long."})
-    return html
+    return "" if is_empty else html
 
 
 def reachable_mentions(channel, html):
@@ -158,6 +191,13 @@ def reachable_mentions(channel, html):
         add_people(channel, ids)
         return ids
     return ids & set(channel.members.values_list("user_id", flat=True))
+
+
+def remove_files(files):
+    keys = list(files.values_list("key", flat=True))
+    files.delete()
+    if keys:
+        transaction.on_commit(lambda: S3Storage().delete_files(object_names=keys))
 
 
 class ChatView(BaseAPIView):
@@ -209,6 +249,7 @@ class ChannelEndpoint(ChatView):
         if channel.direct_key:
             raise ValidationError("A conversation can't be deleted.")
         self.check_owner(channel)
+        remove_files(channel.files.all())
         channel.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -276,8 +317,14 @@ class ChannelMemberEndpoint(ChatView):
 class ReadEndpoint(ChatView):
     @allow_permission(EVERYONE, level="WORKSPACE")
     def post(self, request, slug, pk):
-        """Marks as read up to the newest message that the person has seen, not one that came in since."""
+        """Marks as read up to the newest message that the person has seen, or as unread from a message on."""
         channel = self.my_channel(slug, pk)
+        if request.data.get("unread_from"):
+            message = get_object_or_404(channel.messages, pk=request.data["unread_from"])
+            channel.members.filter(user=request.user).update(
+                last_read_at=message.created_at - timedelta(microseconds=1)
+            )
+            return Response(status=status.HTTP_204_NO_CONTENT)
         read_at = serializers.DateTimeField().run_validation(request.data.get("read_at"))
         channel.members.filter(user=request.user, last_read_at__lt=read_at).update(
             last_read_at=min(read_at, timezone.now())
@@ -302,7 +349,12 @@ class MessageEndpoint(ChatView):
         thread = request.query_params.get("thread")
         before = request.query_params.get("before")
         parent = get_object_or_404(channel.messages, pk=thread) if thread else None
-        messages = channel.messages.filter(parent=parent)
+        if parent:
+            messages = channel.messages.filter(parent=parent)
+        elif request.query_params.get("pinned"):
+            messages = channel.messages.exclude(pinned_at=None)
+        else:
+            messages = channel.messages.filter(IN_CHANNEL)
         # A deleted message only stays visible when people replied to it
         messages = messages.filter(Q(is_deleted=False) | Q(replies__is_deleted=False)).distinct()
         if before:
@@ -311,19 +363,26 @@ class MessageEndpoint(ChatView):
                 Q(created_at__lt=last.created_at) | Q(created_at=last.created_at, id__lt=last.id)
             )
         page = list(messages.values_list("id", flat=True)[: PAGE_SIZE + 1])
-        rows = message_rows(Message.objects.filter(pk__in=page[:PAGE_SIZE]))
+        rows = message_rows(Message.objects.filter(pk__in=page[:PAGE_SIZE]), request.user)
         return Response(
             {
                 "messages": rows,
                 "before": page[PAGE_SIZE - 1] if len(page) > PAGE_SIZE else None,
-                "parent": message_rows(Message.objects.filter(pk=parent.pk))[0] if parent else None,
+                "parent": message_rows(Message.objects.filter(pk=parent.pk), request.user)[0] if parent else None,
             }
         )
 
     @allow_permission(EVERYONE, level="WORKSPACE")
     def post(self, request, slug, channel_id):
         channel = self.channel(slug, channel_id)
-        html = clean_html(request.data)
+        file_ids = serializers.ListField(child=serializers.UUIDField(), max_length=MAX_FILES).run_validation(
+            request.data.get("file_ids", [])
+        )
+        files = MessageFile.objects.filter(pk__in=file_ids, channel=channel, message=None, created_by=request.user)
+        if len(files) != len(set(file_ids)):
+            raise ValidationError({"file_ids": "A file is not there anymore. Add it again."})
+        html = clean_html(request.data, has_files=bool(files))
+        is_shared = serializers.BooleanField().run_validation(request.data.get("is_shared", False))
         parent = None
         if request.data.get("parent_id"):
             parent = get_object_or_404(channel.messages, pk=request.data["parent_id"], parent=None, is_deleted=False)
@@ -334,30 +393,43 @@ class MessageEndpoint(ChatView):
                 channel=channel,
                 parent=parent,
                 html=html,
+                text=words_of(html),
+                is_shared=is_shared and parent is not None,
                 mentions=[str(user_id) for user_id in reachable_mentions(channel, html)],
                 created_by=request.user,
             )
+            files.update(message=message)
+            if parent:
+                ThreadRead.objects.update_or_create(
+                    message=parent, user=request.user, defaults={"last_read_at": message.created_at}
+                )
             Channel.objects.filter(pk=channel.pk).update(last_message_at=message.created_at)
             channel.members.filter(user=request.user).update(last_read_at=message.created_at)
         transaction.on_commit(lambda: push_message.delay(str(message.id)))
-        return Response(message_rows(Message.objects.filter(pk=message.pk))[0], status=status.HTTP_201_CREATED)
+        return Response(
+            message_rows(Message.objects.filter(pk=message.pk), request.user)[0], status=status.HTTP_201_CREATED
+        )
 
     @allow_permission(EVERYONE, level="WORKSPACE")
     def patch(self, request, slug, channel_id, pk):
         channel = self.my_channel(slug, channel_id)
         message = self.mine(channel, pk)
-        message.html = clean_html(request.data)
+        message.html = clean_html(request.data, has_files=message.files.exists())
+        message.text = words_of(message.html)
         message.mentions = [str(user_id) for user_id in reachable_mentions(channel, message.html)]
         message.edited_at = timezone.now()
         message.save()
-        return Response(message_rows(Message.objects.filter(pk=message.pk))[0])
+        return Response(message_rows(Message.objects.filter(pk=message.pk), request.user)[0])
 
     @allow_permission(EVERYONE, level="WORKSPACE")
     def delete(self, request, slug, channel_id, pk):
         message = self.mine(self.channel(slug, channel_id), pk, or_admin=True)
-        message.html, message.mentions, message.is_deleted = "", [], True
+        message.html, message.text, message.mentions, message.is_deleted = "", "", [], True
+        message.pinned_at = message.pinned_by = None
         message.save()
         message.reactions.all().delete()
+        message.saves.all().delete()
+        remove_files(message.files.all())
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -371,4 +443,27 @@ class ReactionEndpoint(ChatView):
         reaction, is_new = MessageReaction.objects.get_or_create(message=message, user=request.user, emoji=emoji)
         if not is_new:
             reaction.delete()
-        return Response(message_rows(Message.objects.filter(pk=message.pk))[0])
+        return Response(message_rows(Message.objects.filter(pk=message.pk), request.user)[0])
+
+
+class PinEndpoint(ChatView):
+    @allow_permission(EVERYONE, level="WORKSPACE")
+    def post(self, request, slug, channel_id, pk):
+        """Pins the message for everyone in the channel, or takes the pin away."""
+        message = get_object_or_404(self.my_channel(slug, channel_id).messages, pk=pk, is_deleted=False)
+        is_pinned = message.pinned_at is not None
+        message.pinned_at = None if is_pinned else timezone.now()
+        message.pinned_by = None if is_pinned else request.user
+        message.save()
+        return Response(message_rows(Message.objects.filter(pk=pk), request.user)[0])
+
+
+class SaveEndpoint(ChatView):
+    @allow_permission(EVERYONE, level="WORKSPACE")
+    def post(self, request, slug, channel_id, pk):
+        """Keeps the message for later, or takes it off the list."""
+        message = get_object_or_404(self.channel(slug, channel_id).messages, pk=pk, is_deleted=False)
+        saved, is_new = SavedMessage.objects.get_or_create(message=message, user=request.user)
+        if not is_new:
+            saved.delete()
+        return Response(message_rows(Message.objects.filter(pk=pk), request.user)[0])

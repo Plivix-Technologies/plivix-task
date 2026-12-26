@@ -1,15 +1,21 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
-"""Tells people on their phones and browsers about a new chat message."""
+"""What happens for the chat in the background: telling people about a message, and cleaning up files."""
+
+from datetime import timedelta
 
 from bs4 import BeautifulSoup
 from celery import shared_task
+from django.utils import timezone
 from rest_framework import serializers
 
 from plane.db.models import WorkspaceMember
+from plane.settings.storage import S3Storage
 
-from .models import Message
+from .models import Message, MessageFile
 from .push import Kind, push
+
+KEPT_UNSENT = timedelta(days=1)
 
 
 def people_in(workspace, ids):
@@ -64,3 +70,12 @@ def push_message(message_id):
         "tag": str(channel.id),
     }
     push(people_to_tell(message), Kind.CHAT, lambda person: notification)
+
+
+@shared_task
+def remove_unsent_files():
+    old = MessageFile.objects.filter(message=None, created_at__lt=timezone.now() - KEPT_UNSENT)
+    keys = list(old.values_list("key", flat=True)[:1000])
+    if keys:
+        S3Storage().delete_files(object_names=keys)
+        MessageFile.objects.filter(key__in=keys).delete()
