@@ -7,6 +7,7 @@ import { observer } from "mobx-react";
 import {
   AssigneeOutline,
   CalendarOutline,
+  ChevronUpOutline,
   CyclesOutline,
   EstimateOutline,
   LabelsOutline,
@@ -36,6 +37,7 @@ import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useProject } from "@/hooks/store/use-project";
 import { useProjectState } from "@/hooks/store/use-project-state";
 import { useUserProfile } from "@/hooks/store/user";
+import { useHidesEmpty } from "./hides-empty";
 import { RepeatButton } from "./repeat-button";
 import { getTrackedTime } from "./tracked-time";
 import { useSpaceData } from "./use-space-data";
@@ -47,11 +49,14 @@ function Row({
   icon: RowIcon,
   label,
   children,
+  isHidden = false,
 }: {
   icon: ComponentType<{ className?: string }>;
   label: string;
   children: ReactNode;
+  isHidden?: boolean;
 }) {
+  if (isHidden) return null;
   return (
     <div className="flex min-h-9 items-center gap-2">
       <span className="flex w-28 shrink-0 items-center gap-2 text-body-xs-regular text-tertiary">
@@ -83,6 +88,7 @@ export const TaskDetailsGrid = observer(function TaskDetailsGrid(props: Props) {
   const { areEstimateEnabledByProjectId } = useProjectEstimates();
   const { data: profile } = useUserProfile();
   useSpaceData(workspaceSlug, projectId);
+  const { hidesEmpty, setHidesEmpty } = useHidesEmpty();
   const task = getIssueById(issueId);
   if (!task) return null;
 
@@ -90,6 +96,15 @@ export const TaskDetailsGrid = observer(function TaskDetailsGrid(props: Props) {
   const doneStatus = getProjectStates(projectId)?.find(({ group }) => group === "completed");
   const space = getProjectById(projectId);
   const tracked = getTrackedTime((getLinksByIssueId(issueId) ?? []).map(getLinkById), issueId);
+  const empty = {
+    dates: !task.start_date && !task.target_date,
+    priority: !task.priority || task.priority === "none",
+    estimate: !task.estimate_point,
+    tags: !task.label_ids?.length,
+    lists: !task.module_ids?.length,
+    sprint: !task.cycle_id,
+    parent: !task.parent_id,
+  };
   const update = (data: Partial<TIssue>) => void issueOperations.update(workspaceSlug, projectId, issueId, data);
   const shared = { workspaceSlug, projectId, issueId, issueOperations, disabled };
   const toPayload = (date: Date | null) => (date ? (renderFormattedPayloadDate(date) ?? null) : null);
@@ -138,7 +153,7 @@ export const TaskDetailsGrid = observer(function TaskDetailsGrid(props: Props) {
             tooltip={{ heading: "Assignees" }}
           />
         </Row>
-        <Row icon={CalendarOutline} label="Dates">
+        <Row icon={CalendarOutline} label="Dates" isHidden={hidesEmpty && empty.dates}>
           <span className="shrink-0">
             <DateSelect
               testId="work-item-start-date-select"
@@ -182,7 +197,7 @@ export const TaskDetailsGrid = observer(function TaskDetailsGrid(props: Props) {
             disabled={disabled}
           />
         </Row>
-        <Row icon={FlagOutline} label="Priority">
+        <Row icon={FlagOutline} label="Priority" isHidden={hidesEmpty && empty.priority}>
           <PrioritySelect
             testId="work-item-priority-select"
             value={task.priority}
@@ -193,7 +208,7 @@ export const TaskDetailsGrid = observer(function TaskDetailsGrid(props: Props) {
           />
         </Row>
         {areEstimateEnabledByProjectId(projectId) && (
-          <Row icon={EstimateOutline} label="Estimate">
+          <Row icon={EstimateOutline} label="Estimate" isHidden={hidesEmpty && empty.estimate}>
             <EstimateSelect
               value={task.estimate_point ?? undefined}
               onChange={(estimate_point) => update({ estimate_point })}
@@ -217,23 +232,34 @@ export const TaskDetailsGrid = observer(function TaskDetailsGrid(props: Props) {
             </a>
           </Row>
         )}
-        <Row icon={LabelsOutline} label="Tags">
+        <Row icon={LabelsOutline} label="Tags" isHidden={hidesEmpty && empty.tags}>
           <IssueLabel workspaceSlug={workspaceSlug} projectId={projectId} issueId={issueId} disabled={disabled} />
         </Row>
         {space?.module_view && (
-          <Row icon={ListOutline} label="Lists">
+          <Row icon={ListOutline} label="Lists" isHidden={hidesEmpty && empty.lists}>
             <IssueModuleSelect className="w-full grow" {...shared} />
           </Row>
         )}
         {space?.cycle_view && (
-          <Row icon={CyclesOutline} label="Sprint">
+          <Row icon={CyclesOutline} label="Sprint" isHidden={hidesEmpty && empty.sprint}>
             <IssueCycleSelect className="h-8 w-full grow" {...shared} />
           </Row>
         )}
-        <Row icon={ParentOutline} label="Parent task">
+        <Row icon={ParentOutline} label="Parent task" isHidden={hidesEmpty && empty.parent}>
           <IssueParentSelectRoot className="w-full grow" {...shared} />
         </Row>
       </div>
+      {(hidesEmpty || Object.values(empty).some(Boolean)) && (
+        <button
+          type="button"
+          aria-expanded={!hidesEmpty}
+          onClick={() => setHidesEmpty(!hidesEmpty)}
+          className="mt-1 flex items-center gap-1.5 rounded-md py-1 pr-2 text-body-xs-medium text-tertiary hover:text-primary"
+        >
+          <ChevronUpOutline className={cn("size-4 transition-transform", hidesEmpty && "rotate-180")} />
+          {hidesEmpty ? "Show empty fields" : "Collapse empty fields"}
+        </button>
+      )}
     </div>
   );
 });

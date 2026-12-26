@@ -13,6 +13,7 @@ from .chat import (
     SaveEndpoint,
 )
 from .chat_finds import FileEndpoint, SavedEndpoint, SearchEndpoint, ThreadReadEndpoint, ThreadsEndpoint
+from .followers import FollowerEndpoint
 from .goals import GoalEndpoint, TargetEndpoint
 from .inbox import ClearInboxEndpoint
 from .meetings import MeetingEndpoint
@@ -176,4 +177,10 @@ urlpatterns = [
         name="plivix-time-access",
     ),
     path("workspaces/<str:slug>/inbox/clear/", ClearInboxEndpoint.as_view(), name="plivix-inbox-clear"),
+    path(f"{TASK}/followers/", FollowerEndpoint.as_view(http_method_names=["get"]), name="plivix-followers"),
+    path(
+        f"{TASK}/followers/<uuid:member_id>/",
+        FollowerEndpoint.as_view(http_method_names=["put", "delete"]),
+        name="plivix-followers",
+    ),
 ]

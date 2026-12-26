@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { useId, useMemo } from "react";
+import { useId, useMemo, useState } from "react";
 import uniq from "lodash-es/uniq";
 import { observer } from "mobx-react";
 // plane package imports
@@ -15,7 +15,11 @@ import { useLocalStorage } from "@plane/hooks";
 import { useTranslation } from "@plane/i18n";
 //types
 import type { TFileSignedURLResponse, TIssueComment } from "@plane/types";
+import { Icon } from "@makeplane/propel/components/icon";
+import { IconButton } from "@makeplane/propel/components/icon-button";
+import { SearchOutline } from "@makeplane/propel/icons";
 // components
+import { TEXT_FIELD } from "@/components/plivix/people-field";
 import { CommentCreate } from "@/components/comments/comment-create";
 // hooks
 import { useProject } from "@/hooks/store/use-project";
@@ -76,6 +80,7 @@ export const IssueActivity = observer(function IssueActivity(props: TIssueActivi
     DEFAULT_ACTIVITY_TAB
   );
   const tabIdPrefix = useId();
+  const [search, setSearch] = useState<string | null>(null);
 
   const activityTabs: TActivityTab<TActivityTabKey>[] = [
     { key: "all", label: t("common.all") },
@@ -139,6 +144,14 @@ export const IssueActivity = observer(function IssueActivity(props: TIssueActivi
         ariaLabel={t("common.activity")}
         actionsElement={
           <>
+            <IconButton
+              variant="ghost"
+              size="md"
+              aria-label="Search comments"
+              aria-pressed={search !== null}
+              icon={<Icon icon={SearchOutline} />}
+              onClick={() => setSearch(search === null ? "" : null)}
+            />
             {activeTabFilters.length > 1 && (
               <ActivityFilterRoot
                 selectedFilters={effectiveFilters}
@@ -153,6 +166,20 @@ export const IssueActivity = observer(function IssueActivity(props: TIssueActivi
         }
       />
 
+      {search !== null && (
+        <div className={isPane ? "shrink-0 px-4 py-2" : "pt-3"}>
+          <input
+            type="search"
+            // oxlint-disable-next-line jsx-a11y/no-autofocus -- it opens on a press of its button
+            autoFocus
+            aria-label="Search comments"
+            placeholder="Search comments"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            className={TEXT_FIELD}
+          />
+        </div>
+      )}
       {/* rendering activity */}
       <div
         id={tabPanelId}
@@ -177,6 +204,7 @@ export const IssueActivity = observer(function IssueActivity(props: TIssueActivi
               showAccessSpecifier={!!project.anchor}
               disabled={disabled}
               sortOrder={sortOrder || E_SORT_ORDER.ASC}
+              search={search ?? ""}
             />
             {showCommentBox && !isPane && sortOrder === E_SORT_ORDER.ASC && renderCommentCreationBox}
           </div>

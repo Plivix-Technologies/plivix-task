@@ -25,6 +25,9 @@ import { EIssuesStoreType } from "@plane/types";
 import { Select } from "@plane/blocks/select";
 import { cn, copyUrlToClipboard, generateWorkItemLink, renderFormattedDate } from "@plane/utils";
 // components
+import { FavoriteStar } from "@/components/plivix/task/favorite-star";
+import { TaskFollowers } from "@/components/plivix/task/followers";
+import { TaskSteps } from "@/components/plivix/task/task-steps";
 import { TaskLocation } from "@/components/plivix/task/task-location";
 import { useIsPhone } from "@/components/plivix/use-is-phone";
 // hooks
@@ -34,7 +37,6 @@ import { useProject } from "@/hooks/store/use-project";
 import { useUser } from "@/hooks/store/user";
 import { usePlatformOS } from "@/hooks/use-platform-os";
 // local imports
-import { IssueSubscription } from "../issue-detail/subscription";
 import { WorkItemDetailQuickActions } from "../issue-layouts/quick-action-dropdowns";
 import { NameDescriptionUpdateStatus } from "../issue-update-status";
 import { IconButton } from "@makeplane/propel/components/icon-button";
@@ -176,7 +178,10 @@ export const IssuePeekOverviewHeader = observer(function IssuePeekOverviewHeader
         isPhone && !embedIssue && "plivix-chrome bg-canvas"
       )}
     >
-      {issueDetails && <TaskLocation workspaceSlug={workspaceSlug} task={issueDetails} onLeave={removeRoutePeekId} />}
+      <div className="flex min-w-0 items-center">
+        {!embedIssue && <TaskSteps workspaceSlug={workspaceSlug} issueId={issueId} />}
+        {issueDetails && <TaskLocation workspaceSlug={workspaceSlug} task={issueDetails} onLeave={removeRoutePeekId} />}
+      </div>
       <div className="flex shrink-0 items-center gap-x-3">
         <NameDescriptionUpdateStatus isSubmitting={isSubmitting} />
         <div className="flex items-center gap-1">
@@ -185,9 +190,10 @@ export const IssuePeekOverviewHeader = observer(function IssuePeekOverviewHeader
               Created {createdOn}
             </span>
           )}
-          {currentUser && !isArchived && (
+          {currentUser && !isArchived && <TaskFollowers task={{ workspaceSlug, projectId, issueId }} />}
+          {issueDetails && !isArchived && (
             <span className="hidden sm:block">
-              <IssueSubscription workspaceSlug={workspaceSlug} projectId={projectId} issueId={issueId} />
+              <FavoriteStar workspaceSlug={workspaceSlug} task={issueDetails} />
             </span>
           )}
           <Tooltip label={t("common.actions.copy_link")} disabled={isMobile}>

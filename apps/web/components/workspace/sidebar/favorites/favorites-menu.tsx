@@ -221,7 +221,7 @@ export const SidebarFavoritesMenu = observer(function SidebarFavoritesMenu() {
             </>
           ) : (
             orderBy(Object.values(groupedFavorites), "sequence", "desc")
-              .filter((fav) => !fav.parent)
+              .filter((fav) => !fav.parent && (fav.is_folder || fav.entity_data))
               .map((fav, index, { length }) => (
                 <>
                   {fav?.is_folder ? (

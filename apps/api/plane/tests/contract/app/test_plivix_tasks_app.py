@@ -269,3 +269,43 @@ class TestFields:
         user, member = _member(space)
         field = self._field(client, other, name="Cost", type="number")
         assert member.put(_url(space, task, f"fields/{field}/"), {"value": 1}, format="json").status_code == 404
+
+
+@pytest.mark.contract
+@pytest.mark.django_db
+class TestFollowers:
+    def test_member_sets_who_follows_and_a_guest_only_for_oneself(self, space, task):
+        space.guest_view_all_features = True
+        space.save()
+        user, client = _member(space)
+        guest, guest_client = _member(space, role=5)
+        url = _url(space, task, "followers/")
+        for person in (user, guest, guest):
+            assert client.put(f"{url}{person.id}/").status_code == 204
+        assert client.get(url).data == [user.id, guest.id]
+
+        assert guest_client.delete(f"{url}{user.id}/").status_code == 403
+        assert guest_client.delete(f"{url}{guest.id}/").status_code == 204
+        assert client.get(url).data == [user.id]
+
+    def test_only_people_of_the_space_who_see_the_task(self, space, task):
+        _, client = _member(space)
+        _, guest_client = _member(space, role=5)
+        outsider = User.objects.create(email="outsider@plane.so", username="outsider")
+        url = _url(space, task, "followers/")
+        assert client.put(f"{url}{outsider.id}/").status_code == 404
+        assert guest_client.get(url).status_code == 403
+
+
+@pytest.mark.contract
+@pytest.mark.django_db
+class TestFavoriteTask:
+    def test_a_favorite_task_has_its_name_until_it_is_hidden(self, space, task):
+        user, client = _member(space)
+        url = f"/api/workspaces/{space.workspace.slug}/user-favorites/"
+        data = {"entity_type": "issue", "entity_identifier": str(task.id), "project_id": str(space.id)}
+        assert client.post(url, data, format="json").status_code == 200
+        assert client.get(url).data[0]["entity_data"]["name"] == "Write the report"
+
+        ProjectMember.objects.filter(member=user).update(role=5)
+        assert client.get(url).data[0]["entity_data"] is None

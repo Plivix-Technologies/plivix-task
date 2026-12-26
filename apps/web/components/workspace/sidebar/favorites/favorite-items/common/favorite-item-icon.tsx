@@ -8,12 +8,20 @@ import type { IconGlyph } from "@makeplane/propel/components/icon";
 // plane imports
 import type { TLogoProps } from "@plane/types";
 import { FavoriteFolderIcon } from "@plane/blocks/icons";
-import { CyclesOutline, ModuleOutline, PagesOutline, ProjectsOutline, ViewsOutline } from "@makeplane/propel/icons";
+import {
+  CyclesOutline,
+  ModuleOutline,
+  PagesOutline,
+  ProjectsOutline,
+  TickCircleOutline,
+  ViewsOutline,
+} from "@makeplane/propel/icons";
 import type { ISvgIcons } from "@plane/blocks/icons";
 import { Logo } from "@plane/blocks/emoji-icon-picker";
 
 const ICON_MAP: Record<string, React.FC<ISvgIcons> | IconGlyph> = {
   page: PagesOutline,
+  issue: TickCircleOutline,
   project: ProjectsOutline,
   view: ViewsOutline,
   module: ModuleOutline,

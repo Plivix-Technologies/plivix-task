@@ -16,17 +16,25 @@ type Props = {
   value: string[];
   onChange: (ids: string[]) => void;
   /** People who are not offered, such as who is already in */
-  exclude: string[];
+  exclude?: string[];
+  /** Who can be chosen, else everyone of the workspace */
+  people?: string[];
 };
 
 /** Choose people of the workspace, with a search */
-export const PeopleField = observer(function PeopleField({ label, value, onChange, exclude }: Props) {
+export const PeopleField = observer(function PeopleField({
+  label,
+  value,
+  onChange,
+  exclude = [],
+  people: offered,
+}: Props) {
   const {
     getUserDetails,
     workspace: { workspaceMemberIds },
   } = useMember();
   const [search, setSearch] = useState("");
-  const people = (workspaceMemberIds ?? [])
+  const people = (offered ?? workspaceMemberIds ?? [])
     .filter((id) => !exclude.includes(id))
     .flatMap((id) => getUserDetails(id) ?? [])
     .filter((user) =>

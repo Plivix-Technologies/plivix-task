@@ -54,10 +54,16 @@ class ViewFavoriteSerializer(serializers.ModelSerializer):
         fields = ["id", "name", "logo_props", "project_id"]
 
 
+class IssueFavoriteLiteSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Issue
+        fields = ["id", "name", "project_id"]
+
+
 def get_entity_model_and_serializer(entity_type):
     entity_map = {
         "cycle": (Cycle, CycleFavoriteLiteSerializer),
-        "issue": (Issue, None),
+        "issue": (Issue, IssueFavoriteLiteSerializer),
         "module": (Module, ModuleFavoriteLiteSerializer),
         "view": (IssueView, ViewFavoriteSerializer),
         "page": (Page, PageFavoriteLiteSerializer),
@@ -91,6 +97,10 @@ def get_favorite_entities(entity_type, user_id, project_id):
         "page": Q(project_pages__project_id=project_id, project_pages__deleted_at__isnull=True),
     }.get(entity_type, Q(project_id=project_id))
     entities = entity_model.objects.filter(in_project, Exists(member))
+
+    if entity_type == "issue":
+        restricted_guest = member.filter(role=5, project__guest_view_all_features=False)
+        return entities.filter(Q(created_by_id=user_id) | ~Exists(restricted_guest))
 
     public_access = {"page": Page.PUBLIC_ACCESS, "view": 1}.get(entity_type)
     if public_access is not None:

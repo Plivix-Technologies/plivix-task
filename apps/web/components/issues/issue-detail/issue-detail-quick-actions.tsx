@@ -15,6 +15,8 @@ import { setToast } from "@plane/blocks/toast";
 import { Tooltip } from "@makeplane/propel/components/tooltip";
 import { EIssuesStoreType } from "@plane/types";
 import { generateWorkItemLink, copyTextToClipboard } from "@plane/utils";
+import { FavoriteStar } from "@/components/plivix/task/favorite-star";
+import { TaskFollowers } from "@/components/plivix/task/followers";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useIssues } from "@/hooks/store/use-issues";
@@ -24,7 +26,6 @@ import { useAppRouter } from "@/hooks/use-app-router";
 import { usePlatformOS } from "@/hooks/use-platform-os";
 // local imports
 import { WorkItemDetailQuickActions } from "../issue-layouts/quick-action-dropdowns";
-import { IssueSubscription } from "./subscription";
 
 type Props = {
   workspaceSlug: string;
@@ -144,9 +145,8 @@ export const IssueDetailQuickActions = observer(function IssueDetailQuickActions
     <>
       <div className="flex flex-shrink-0 items-center justify-end">
         <div className="flex flex-wrap items-center gap-2">
-          {currentUser && !issue?.archived_at && (
-            <IssueSubscription workspaceSlug={workspaceSlug} projectId={projectId} issueId={issueId} />
-          )}
+          {currentUser && !issue?.archived_at && <TaskFollowers task={{ workspaceSlug, projectId, issueId }} />}
+          {issue && !issue.archived_at && <FavoriteStar workspaceSlug={workspaceSlug} task={issue} />}
           <div className="flex flex-wrap items-center gap-2 text-tertiary">
             <Tooltip label={t("common.actions.copy_link")} disabled={isMobile}>
               <IconButton

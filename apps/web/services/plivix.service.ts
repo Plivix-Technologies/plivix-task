@@ -198,6 +198,12 @@ class PlivixService extends APIService {
   automations = (slug: string, projectId: string) =>
     this.send<TAutomation[]>(this.get(`${spaceUrl(slug, projectId)}/automations/`));
 
+  followers = (task: TTaskRef) => this.send<string[]>(this.get(`${taskUrl(task)}/followers/`));
+
+  follow = (task: TTaskRef, userId: string) => this.send<void>(this.put(`${taskUrl(task)}/followers/${userId}/`));
+
+  unfollow = (task: TTaskRef, userId: string) => this.send<void>(this.delete(`${taskUrl(task)}/followers/${userId}/`));
+
   createAutomation = (slug: string, projectId: string, data: TAutomationData) =>
     this.send<TAutomation>(this.post(`${spaceUrl(slug, projectId)}/automations/`, data));
 

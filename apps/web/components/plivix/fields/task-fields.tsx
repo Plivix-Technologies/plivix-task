@@ -3,6 +3,7 @@
  */
 
 import { useState } from "react";
+import { isNil } from "lodash-es";
 import { observer } from "mobx-react";
 import { Icon } from "@makeplane/propel/components/icon";
 import { IconButton } from "@makeplane/propel/components/icon-button";
@@ -15,6 +16,7 @@ import { useUserPermissions } from "@/hooks/store/user";
 import { plivixService } from "@/services/plivix.service";
 import type { TField, TTaskRef } from "@/services/plivix.service";
 import { useRefreshSpaceExtras, useSetFieldValue, useSpaceExtras, useTaskExtras } from "../use-extras";
+import { useHidesEmpty } from "../task/hides-empty";
 import { FieldDialog } from "./field-dialog";
 import { FIELD_TYPES, FieldValue } from "./field-value";
 
@@ -29,7 +31,13 @@ export const TaskFields = observer(function TaskFields({ task, disabled }: { tas
   const [dialog, setDialog] = useState<{ field?: TField } | null>(null);
   const [toDelete, setToDelete] = useState<TField | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  const fields = space?.fields ?? [];
+  const { hidesEmpty } = useHidesEmpty();
+  const getValue = (field: TField) => space?.values[issueId]?.[field.id] ?? extras?.values[field.id];
+  const isEmpty = (field: TField) => {
+    const value = getValue(field);
+    return isNil(value) || value === "" || value === false || (Array.isArray(value) && !value.length);
+  };
+  const fields = (space?.fields ?? []).filter((field) => !hidesEmpty || !isEmpty(field));
   const isAdmin = allowPermissions([EUserPermissions.ADMIN], EUserPermissionsLevel.PROJECT, workspaceSlug, projectId);
   if (!space || (disabled && !fields.length)) return null;
 
@@ -79,7 +87,7 @@ export const TaskFields = observer(function TaskFields({ task, disabled }: { tas
                   <div className="flex min-w-0 flex-1 items-center border-l border-subtle px-1 py-1">
                     <FieldValue
                       field={field}
-                      value={space.values[issueId]?.[field.id] ?? extras?.values[field.id]}
+                      value={getValue(field)}
                       onChange={(value) => void setFieldValue(issueId, field.id, value)}
                       disabled={disabled}
                     />

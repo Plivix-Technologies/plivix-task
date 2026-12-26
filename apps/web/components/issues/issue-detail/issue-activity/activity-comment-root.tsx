@@ -29,6 +29,8 @@ type TIssueActivityCommentRoot = {
   showAccessSpecifier?: boolean;
   disabled?: boolean;
   sortOrder: E_SORT_ORDER;
+  /** Shows only the comments with these words */
+  search?: string;
 };
 
 export const IssueActivityCommentRoot = observer(function IssueActivityCommentRoot(props: TIssueActivityCommentRoot) {
@@ -42,6 +44,7 @@ export const IssueActivityCommentRoot = observer(function IssueActivityCommentRo
     projectId,
     disabled,
     sortOrder,
+    search = "",
   } = props;
   // translation
   const { t } = useTranslation();
@@ -55,7 +58,16 @@ export const IssueActivityCommentRoot = observer(function IssueActivityCommentRo
 
   if (!activityAndComments) return <IssueActivityLoader />;
 
-  const filteredActivityAndComments = filterActivityOnSelectedFilters(activityAndComments, selectedFilters);
+  const words = search.trim().toLowerCase();
+  const filteredActivityAndComments = words
+    ? activityAndComments.filter(
+        ({ activity_type, id }) =>
+          activity_type === "COMMENT" && getCommentById(id)?.comment_stripped?.toLowerCase().includes(words)
+      )
+    : filterActivityOnSelectedFilters(activityAndComments, selectedFilters);
+
+  if (words && !filteredActivityAndComments.length)
+    return <p className="py-6 text-center text-body-xs-regular text-tertiary">No comment has these words.</p>;
 
   if (filteredActivityAndComments.length <= 0) {
     const isCommentsOnly = selectedFilters.every((filter) => filter === EActivityFilterType.COMMENT);
