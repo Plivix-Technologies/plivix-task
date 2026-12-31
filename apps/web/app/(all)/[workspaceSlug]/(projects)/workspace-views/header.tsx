@@ -23,6 +23,8 @@ import { Header } from "@plane/blocks/layout";
 // components
 import { BreadcrumbLink } from "@/components/common/breadcrumb-link";
 import { SwitcherLabel } from "@/components/common/switcher-label";
+import { AddButton } from "@/components/plivix/phone/add-button";
+import { useIsPhone } from "@/components/plivix/use-is-phone";
 import { DisplayFiltersSelection, FiltersDropdown } from "@/components/issues/issue-layouts/filters";
 import { WorkItemFiltersToggle } from "@/components/work-item-filters/filters-toggle";
 import { DefaultWorkspaceViewQuickActions } from "@/components/workspace/views/default-view-quick-action";
@@ -34,6 +36,7 @@ import { useIssues } from "@/hooks/store/use-issues";
 import { useAppRouter } from "@/hooks/use-app-router";
 
 export const GlobalIssuesHeader = observer(function GlobalIssuesHeader() {
+  const isPhone = useIsPhone();
   // states
   const [createViewModal, setCreateViewModal] = useState(false);
   // router
@@ -133,7 +136,9 @@ export const GlobalIssuesHeader = observer(function GlobalIssuesHeader() {
                   suffix={
                     workItemsCount && workItemsCount > 0 ? (
                       <Tooltip label={`${workItemsCount} ${t("issue.label", { count: workItemsCount })}`} side="bottom">
-                        <Badge variant="brand" size="xs" label={String(workItemsCount)} />
+                        <span className="max-md:hidden">
+                          <Badge variant="brand" size="xs" label={String(workItemsCount)} />
+                        </span>
                       </Tooltip>
                     ) : null
                   }
@@ -161,13 +166,17 @@ export const GlobalIssuesHeader = observer(function GlobalIssuesHeader() {
               />
             </FiltersDropdown>
           )}
-          <Button
-            variant="primary"
-            size="md"
-            stretch="auto"
-            label={t("workspace_views.add_view")}
-            onClick={() => setCreateViewModal(true)}
-          />
+          {isPhone ? (
+            <AddButton label="" name={t("workspace_views.add_view")} onClick={() => setCreateViewModal(true)} />
+          ) : (
+            <Button
+              variant="primary"
+              size="md"
+              stretch="auto"
+              label={t("workspace_views.add_view")}
+              onClick={() => setCreateViewModal(true)}
+            />
+          )}
           <div className="hidden md:block">
             {viewDetails && <WorkspaceViewQuickActions workspaceSlug={workspaceSlug?.toString()} view={viewDetails} />}
             {isDefaultView && defaultViewDetails && (

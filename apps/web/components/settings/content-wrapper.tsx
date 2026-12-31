@@ -22,14 +22,15 @@ export function SettingsContentWrapper(props: Props) {
   return (
     <div className="@container flex size-full grow flex-col overflow-hidden">
       {header && (
-        <div className="w-full shrink-0">
+        // On a phone SettingsMobileNav is the top bar
+        <div className="w-full shrink-0 max-md:hidden">
           <AppHeader header={header} />
         </div>
       )}
       {/* `inset` keeps the scrollbar track reserved so content does not shift when it stops overflowing. */}
       <ScrollArea orientation="vertical" variant="inset" size="sm">
         <div
-          className={cn("py-9", {
+          className={cn("py-9 max-md:py-6", {
             "w-full px-page-x lg:px-12": hugging,
             "mx-auto w-full max-w-200 px-page-x @min-[52.7rem]:px-0": !hugging, // 52.7rem = max-width(50rem) + padding-x(1.35rem * 2)
           })}

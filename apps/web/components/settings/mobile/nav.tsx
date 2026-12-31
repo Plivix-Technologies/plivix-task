@@ -9,16 +9,18 @@ import { observer } from "mobx-react";
 import { usePathname } from "next/navigation";
 import { useOutsideClickDetector } from "@plane/hooks";
 import { useTranslation } from "@plane/i18n";
-import { ChevronRightOutline, MenuOutline } from "@makeplane/propel/icons";
+import { ChevronDownOutline } from "@makeplane/propel/icons";
+import { cn } from "@plane/utils";
+import { RefreshButton } from "@/components/plivix/live/refresh-button";
+import { PhoneBackButton } from "@/components/plivix/phone/back-button";
 import { useUserSettings } from "@/hooks/store/user";
-import { IconButton } from "@makeplane/propel/components/icon-button";
-import { Icon } from "@makeplane/propel/components/icon";
 
 type Props = {
   hamburgerContent: React.ComponentType<{ className?: string; isMobile?: boolean }>;
   activePath: string;
 };
 
+/** The top bar of the settings on a phone: where you are, and on a tap the menu with the other pages */
 export const SettingsMobileNav = observer(function SettingsMobileNav(props: Props) {
   const { hamburgerContent: HamburgerContent, activePath } = props;
   // refs
@@ -39,29 +41,31 @@ export const SettingsMobileNav = observer(function SettingsMobileNav(props: Prop
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run on route change only
   }, [pathname]);
 
+  const isOpen = !sidebarCollapsed;
   return (
-    <div className="flex items-center gap-4 border-b border-subtle px-page-x py-3 md:hidden">
-      <div ref={sidebarRef} className="relative z-50 w-fit">
-        {!sidebarCollapsed && (
-          // Selecting the current page does not change the pathname, so close the menu on any selection too.
-          <div role="presentation" className="absolute top-10.5 left-0 z-50" onClick={() => toggleSidebar(true)}>
-            <HamburgerContent className="max-h-100 rounded-lg border border-subtle pb-3" />
-          </div>
-        )}
-        <IconButton
-          variant="secondary"
-          size="sm"
-          render={<button type="button" className="group z-50 shrink-0" />}
-          icon={<Icon icon={MenuOutline} />}
-          aria-label="Toggle settings menu"
+    <div ref={sidebarRef} className="relative z-50 shrink-0 md:hidden">
+      <div className="plivix-chrome flex h-12 items-center gap-1 border-b border-subtle bg-surface-1 px-page-x">
+        <PhoneBackButton />
+        <button
+          type="button"
+          aria-expanded={isOpen}
+          aria-label={`${t(activePath)}, toggle settings menu`}
           onClick={() => toggleSidebar()}
-        />
+          className="flex h-11 min-w-0 flex-1 items-center gap-1.5 text-left text-body-sm-semibold text-primary"
+        >
+          <span className="truncate">{t(activePath)}</span>
+          <ChevronDownOutline
+            className={cn("size-4 shrink-0 text-tertiary transition-transform", isOpen && "rotate-180")}
+          />
+        </button>
+        <RefreshButton className="-mr-2" />
       </div>
-      {/* path */}
-      <div className="flex items-center gap-2">
-        <ChevronRightOutline className="size-4 text-tertiary" />
-        <span className="text-body-xs-medium text-secondary">{t(activePath)}</span>
-      </div>
+      {isOpen && (
+        // Selecting the current page does not change the pathname, so close the menu on any selection too.
+        <div role="presentation" className="absolute inset-x-0 top-full" onClick={() => toggleSidebar(true)}>
+          <HamburgerContent className="h-auto max-h-[70dvh] w-full border-r-0 border-b border-b-subtle pb-3 shadow-raised-200" />
+        </div>
+      )}
     </div>
   );
 });

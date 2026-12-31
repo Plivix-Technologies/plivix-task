@@ -44,7 +44,7 @@ const WorkspaceSettingLayout = observer(function WorkspaceSettingLayout({ params
     <>
       <SettingsMobileNav
         hamburgerContent={WorkspaceSettingsSidebarRoot}
-        activePath={getWorkspaceActivePath(pathname) || ""}
+        activePath={getWorkspaceActivePath(pathname) ?? "Settings"}
       />
       <div className="inset-y-0 flex min-h-0 w-full flex-1 flex-row">
         {workspaceUserInfo && !isAuthorized ? (
