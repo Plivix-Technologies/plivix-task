@@ -85,7 +85,7 @@ export function Layout({ children }: { children: ReactNode }) {
           content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
         />
         <meta name="theme-color" content="#2c2163" media="(prefers-color-scheme: light)" />
-        <meta name="theme-color" content="#1c1736" media="(prefers-color-scheme: dark)" />
+        <meta name="theme-color" content="#0e0d11" media="(prefers-color-scheme: dark)" />
         {/* Meta info for PWA */}
         <meta name="application-name" content="Plivix Tasks" />
         <meta name="apple-mobile-web-app-capable" content="yes" />

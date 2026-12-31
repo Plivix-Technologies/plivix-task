@@ -11,6 +11,7 @@ import { WEB_SWR_CONFIG } from "@plane/constants";
 import { TranslationProvider } from "@plane/i18n";
 import { PlaneToastProvider } from "@plane/blocks/toast";
 import { MotionProvider } from "@/components/plivix/motion/motion-provider";
+import { TitleBarColour } from "@/components/plivix/title-bar-colour";
 // mobx store provider
 import { StoreProvider } from "@/lib/store-context";
 
@@ -38,6 +39,7 @@ export function AppProvider(props: IAppProvider) {
     <StoreProvider>
       <>
         <AppProgressBar />
+        <TitleBarColour />
         <TranslationProvider>
           {/* The toast viewport is a provider that calls `useTranslation`, so it sits inside
               TranslationProvider and wraps everything that can raise a toast. */}
