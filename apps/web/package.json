@@ -70,6 +70,7 @@
     "serve": "catalog:",
     "smooth-scroll-into-view-if-needed": "catalog:",
     "swr": "catalog:",
+    "three": "catalog:",
     "use-font-face-observer": "catalog:",
     "uuid": "catalog:"
   },
@@ -83,6 +84,7 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "@types/three": "catalog:",
     "dotenv": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",

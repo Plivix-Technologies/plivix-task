@@ -88,6 +88,7 @@ catalog:
   "@types/react": "19.2.17"
   "@types/react-dom": "19.2.3"
   "@types/sanitize-html": "2.16.0"
+  "@types/three": "0.187.0"
   "@types/ws": "^8.18.1"
   "@vitest/coverage-v8": "^4.1.12"
   "ast-types": "0.14.2"
@@ -194,6 +195,7 @@ catalog:
   "y-protocols": "^1.0.6"
   "yjs": "^13.6.20"
   # CVE-2023-54404 (unbounded array-issue allocation) is fixed only in 4.6.6; 3.x has no fix.
+  "three": "0.187.0"
   "zod": "^4.6.7"
 
 overrides:

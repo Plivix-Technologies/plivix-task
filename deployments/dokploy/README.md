@@ -50,6 +50,8 @@ What Plivix added sits in its own files, so a newer Plane touches as little of i
 - Office: `office.py`, `components/plivix/office`. Everyone has an office, and there are rooms for the team. The app says every
   5 seconds that the person is there; who is not heard of for 90 seconds is gone. Doors are open, "knock first" or closed. Guests
   don't see the office. Calls need the media server, see "Calls" below.
+  The floor is drawn in 3D with three.js (MIT licence) in `components/plivix/office/scene`, from simple shapes and without
+  picture files. It draws only when something changes. Without WebGL, and next to a call, the same rooms are a list.
 - Meetings: `meetings.py`. A meeting that repeats gets its next one from the worker, which also sends the reminders.
 - Reports, tab "Dashboard": `components/plivix/reports`. It counts the tasks that the person can open.
 - Plivix Monitor: `monitor.py` (sign-in with the account here, and who may see whose time), `monitor_account.py` (its account
