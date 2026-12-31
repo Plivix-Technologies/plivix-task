@@ -33,8 +33,8 @@ self.addEventListener("push", (event) => {
     self.registration.showNotification(title, {
       body,
       tag,
-      icon: "/icons/app-192.png",
-      badge: "/icons/badge-96x96.png",
+      icon: "/icons/app-192.png?v=3",
+      badge: "/icons/badge-96x96.png?v=3",
       data: { url },
     })
   );
