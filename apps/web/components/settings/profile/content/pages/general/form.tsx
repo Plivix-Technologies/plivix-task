@@ -118,6 +118,21 @@ export const GeneralProfileSettingsForm = observer(function GeneralProfileSettin
       });
   };
 
+  // Saved by itself: a name that isn't allowed or half typed must not hold the picture back
+  const handleProfilePictureSave = async (url: string) => {
+    try {
+      await updateCurrentUser({ avatar_url: url });
+      setToast({ type: "success", title: "Success!", message: "Profile picture saved." });
+    } catch {
+      setValue("avatar_url", currentUser?.avatar_url ?? "");
+      setToast({
+        type: "error",
+        title: "Picture not saved",
+        message: "There was some error in saving your profile picture. Please try again.",
+      });
+    }
+  };
+
   const onSubmit = async (formData: TUserProfileForm) => {
     setIsLoading(true);
     const userPayload: Partial<IUser> = {
@@ -204,8 +219,8 @@ export const GeneralProfileSettingsForm = observer(function GeneralProfileSettin
             handleRemove={async () => await handleProfilePictureDelete(currentUser?.avatar_url)}
             onSuccess={(url) => {
               onChange(url);
-              handleSubmit(onSubmit)();
               setIsImageUploadModalOpen(false);
+              void handleProfilePictureSave(url);
             }}
             value={value && value.trim() !== "" ? value : null}
           />
