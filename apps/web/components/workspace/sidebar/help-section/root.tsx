@@ -7,7 +7,6 @@
 import React, { useState } from "react";
 import { observer } from "mobx-react";
 import { HelpOutline, PagesOutline } from "@makeplane/propel/icons";
-import { SOURCE_CODE_URL } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 // ui
 import { Icon } from "@makeplane/propel/components/icon";
@@ -60,7 +59,7 @@ export const HelpMenuRoot = observer(function HelpMenuRoot() {
           <MenuSeparator />
           <MenuItem label={t("keyboard_shortcuts")} onClick={() => toggleShortcutsListModal(true)} />
           <MenuItem label={t("whats_new")} onClick={() => setProductUpdatesModalOpen(true)} />
-          <MenuItem label="Source code" onClick={() => window.open(SOURCE_CODE_URL, "_blank", "noopener,noreferrer")} />
+          <MenuItem label="About" onClick={() => window.open("/about", "_blank", "noopener,noreferrer")} />
         </MenuContent>
       </Menu>
     </>

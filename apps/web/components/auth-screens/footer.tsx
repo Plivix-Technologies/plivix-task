@@ -4,12 +4,13 @@
  * See the LICENSE file for details.
  */
 
-import { LEGAL_URLS, SOURCE_CODE_URL } from "@plane/constants";
+import Link from "next/link";
+import { LEGAL_URLS } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 
 const LEGAL_LINKS = ["privacy", "terms", "cookies"] as const;
 
-/** Plane's licence (AGPL-3.0, section 13) asks us to offer the source of this changed version. */
+/** "About" leads to the licence and the source, which Plane's licence asks us to offer to everyone. */
 export function AuthFooter() {
   const { t } = useTranslation();
   return (
@@ -26,13 +27,10 @@ export function AuthFooter() {
             {t(`legal_links.${key}`)}
           </a>
         ))}
+        <Link href="/about" className="inline-flex min-h-11 items-center hover:underline md:min-h-6">
+          About
+        </Link>
       </nav>
-      <p className="text-center text-body-xs-regular text-tertiary">
-        Based on Plane, open-source software under the AGPL-3.0 licence.{" "}
-        <a href={SOURCE_CODE_URL} target="_blank" rel="noopener noreferrer" className="text-secondary underline">
-          Source code
-        </a>
-      </p>
     </div>
   );
 }

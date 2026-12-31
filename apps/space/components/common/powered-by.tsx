@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { SOURCE_CODE_URL } from "@plane/constants";
+import { WEB_BASE_URL } from "@plane/constants";
 // assets
 import { PlaneLockup } from "@plane/blocks/icons";
 
@@ -20,13 +20,13 @@ export function PoweredBy(props: TPoweredBy) {
 
   return (
     <a
-      href={SOURCE_CODE_URL}
+      href={`${WEB_BASE_URL}/about`}
       className="fixed right-5 bottom-2.5 !z-[999999] flex items-center gap-1 rounded-sm border border-subtle bg-layer-3 px-2 py-1 shadow-raised-100"
       target="_blank"
       rel="noreferrer noopener"
     >
       <PlaneLockup height={14} />
-      <span className="text-caption-sm-regular">· Source code</span>
+      <span className="text-caption-sm-regular">· About</span>
     </a>
   );
 }
