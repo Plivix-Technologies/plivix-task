@@ -75,8 +75,9 @@ jobs:
         run: |
           file=deployments/dokploy/docker-compose.yml
           sed -i -E "s#image: makeplane/plane-([a-z]+):.*#image: $IMAGE:\1-$GITHUB_SHA#" "$file"
-          sed -i "s#RELEASE: none#RELEASE: $GITHUB_SHA#" "$file"
-          grep -q "RELEASE: $GITHUB_SHA" "$file"
+          routes=$(sed -n '/^configs:/,$p' "$file" | sha256sum | cut -c1-12)
+          sed -i "s#ROUTES: none#ROUTES: $routes#" "$file"
+          grep -q "ROUTES: $routes" "$file"
           test "$(grep -c "image: $IMAGE:" "$file")" = 6
           cp "$file" "$RUNNER_TEMP/docker-compose.yml"
           git config user.name "github-actions[bot]"
