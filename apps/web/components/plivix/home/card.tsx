@@ -38,7 +38,7 @@ export function HomeRow({ icon, name, detail, onClick, children }: RowProps) {
     <button
       type="button"
       onClick={onClick}
-      className="flex h-9 w-full items-center gap-2 rounded-md px-2 text-left text-body-xs-regular text-primary outline-none hover:bg-layer-transparent-hover focus-visible:ring-2 focus-visible:ring-accent-strong"
+      className="flex h-9 w-full items-center gap-2 rounded-md px-2 text-left text-body-xs-regular text-primary outline-none hover:bg-layer-transparent-hover focus-visible:ring-2 focus-visible:ring-accent-strong max-md:h-12"
     >
       <span className="grid size-5 shrink-0 place-items-center">{icon}</span>
       <span className="min-w-0 shrink truncate">{name}</span>

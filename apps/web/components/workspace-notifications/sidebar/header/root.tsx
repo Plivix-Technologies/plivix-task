@@ -18,6 +18,7 @@ import { cn } from "@plane/utils";
 import { AnimatedBell, AnimatedIcon, AnimatedRefresh } from "@plivix/icons/animated";
 import { showFailure } from "@/components/plivix/form-dialog";
 import { PushSettingsDialog } from "@/components/plivix/push-settings";
+import { RefreshButton } from "@/components/plivix/live/refresh-button";
 import { useIsPhone } from "@/components/plivix/use-is-phone";
 // hooks
 import { useWorkspaceNotifications } from "@/hooks/store/notifications";
@@ -98,18 +99,20 @@ export const NotificationSidebarHeader = observer(function NotificationSidebarHe
           }}
         />
 
-        {/* refetch current notifications */}
-        <IconButton
-          size="sm"
-          variant="ghost"
-          icon={<Icon icon={<AnimatedIcon icon={AnimatedRefresh} size={16} />} />}
-          loading={loader === ENotificationLoader.MUTATION_LOADER}
-          aria-label={t("notification.options.refresh")}
-          showTooltip={!isMobile}
-          onClick={() => {
-            void refreshNotifications();
-          }}
-        />
+        {/* refetch current notifications: the installed app has a button for the whole page */}
+        <span className="plivix-only-browser">
+          <IconButton
+            size="sm"
+            variant="ghost"
+            icon={<Icon icon={<AnimatedIcon icon={AnimatedRefresh} size={16} />} />}
+            loading={loader === ENotificationLoader.MUTATION_LOADER}
+            aria-label={t("notification.options.refresh")}
+            showTooltip={!isMobile}
+            onClick={() => {
+              void refreshNotifications();
+            }}
+          />
+        </span>
         <IconButton
           size="sm"
           variant="ghost"
@@ -121,6 +124,7 @@ export const NotificationSidebarHeader = observer(function NotificationSidebarHe
         {isInInbox && hasItems && (
           <Button variant="secondary" size="sm" stretch="auto" label="Clear all" onClick={() => void clear()} />
         )}
+        {isPhone && <RefreshButton />}
         <PushSettingsDialog isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
       </div>
     </div>

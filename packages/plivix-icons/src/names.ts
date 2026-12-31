@@ -161,7 +161,7 @@ export const HUGEICONS: Readonly<Record<string, string>> = {
   ProjectsOutline: "Briefcase01Icon",
   QuoteOutline: "QuoteDownIcon",
   ReactionOutline: "SmileIcon",
-  RefreshOutline: "RefreshIcon",
+  RefreshOutline: "Refresh01Icon",
   RelatesToOutline: "Link04Icon",
   RelationsOutline: "WorkflowCircle03Icon",
   RemoveOutline: "Remove01Icon",

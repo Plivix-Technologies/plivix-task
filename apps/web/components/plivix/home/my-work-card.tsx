@@ -14,6 +14,7 @@ import { useProjectState } from "@/hooks/store/use-project-state";
 import { HomeCard, HomeCardEmpty, HomeRow } from "./card";
 
 type Props = {
+  title?: string;
   tasks: TIssue[] | undefined;
   isDone: (task: TIssue) => boolean;
   openTask: (projectId: string | null, issueId: string) => void;
@@ -45,7 +46,13 @@ export const TaskRow = observer(function TaskRow({ task, openTask }: { task: TIs
 });
 
 /** The person's tasks by when they are due. */
-export const MyWorkCard = observer(function MyWorkCard({ tasks, isDone, openTask, className }: Props) {
+export const MyWorkCard = observer(function MyWorkCard({
+  title = "My Work",
+  tasks,
+  isDone,
+  openTask,
+  className,
+}: Props) {
   const [tab, setTab] = useState<(typeof TABS)[number]>("To do");
   const [closed, setClosed] = useState<string[]>([]);
 
@@ -66,7 +73,7 @@ export const MyWorkCard = observer(function MyWorkCard({ tasks, isDone, openTask
 
   return (
     <HomeCard
-      title="My Work"
+      title={title}
       className={className}
       actions={
         <div className="flex gap-1" role="group" aria-label="My Work">
@@ -77,7 +84,7 @@ export const MyWorkCard = observer(function MyWorkCard({ tasks, isDone, openTask
               aria-pressed={tab === name}
               onClick={() => setTab(name)}
               className={cn(
-                "rounded-md px-2 py-1 text-caption-md-medium text-tertiary hover:bg-layer-transparent-hover",
+                "rounded-md px-2 py-1 text-caption-md-medium text-tertiary hover:bg-layer-transparent-hover max-md:px-3 max-md:py-2",
                 tab === name && "bg-accent-subtle text-accent-primary"
               )}
             >
@@ -91,18 +98,18 @@ export const MyWorkCard = observer(function MyWorkCard({ tasks, isDone, openTask
       {tab === "Done" && done.slice(0, 50).map((task) => <TaskRow key={task.id} task={task} openTask={openTask} />)}
       {tasks &&
         tab === "To do" &&
-        groups.map(({ title, items }) => {
-          const isOpen = !closed.includes(title);
+        groups.map(({ title: group, items }) => {
+          const isOpen = !closed.includes(group);
           return (
-            <div key={title}>
+            <div key={group}>
               <button
                 type="button"
                 aria-expanded={isOpen}
-                onClick={() => setClosed(isOpen ? [...closed, title] : closed.filter((name) => name !== title))}
-                className="flex h-8 w-full items-center gap-1.5 rounded-md px-2 text-caption-md-semibold text-secondary hover:bg-layer-transparent-hover"
+                onClick={() => setClosed(isOpen ? [...closed, group] : closed.filter((name) => name !== group))}
+                className="flex h-8 w-full items-center gap-1.5 rounded-md px-2 text-caption-md-semibold text-secondary hover:bg-layer-transparent-hover max-md:h-10"
               >
                 <ChevronRightOutline className={cn("size-3.5 transition-transform", isOpen && "rotate-90")} />
-                {title}
+                {group}
                 <span className="font-normal text-tertiary">{items.length}</span>
               </button>
               {isOpen && items.map((task) => <TaskRow key={task.id} task={task} openTask={openTask} />)}

@@ -19,6 +19,7 @@ import { Tooltip } from "@makeplane/propel/components/tooltip";
 import { IconButton } from "@makeplane/propel/elements/icon-button";
 import { AnimatedBell, AnimatedIcon } from "@plivix/icons/animated";
 import { useChatCount } from "@/components/plivix/chat/use-chat";
+import { RefreshButton } from "@/components/plivix/live/refresh-button";
 import { useAppBadge } from "@/components/plivix/use-app-badge";
 import useSWR from "swr";
 import { useWorkspaceNotifications } from "@/hooks/store/notifications";
@@ -70,6 +71,7 @@ export const TopNavigationRoot = observer(function TopNavigationRoot() {
       </div>
       {/* Additional Actions */}
       <div className="desktop-header-actions flex shrink-0 items-center justify-end gap-1 md:flex-1">
+        <RefreshButton />
         <Tooltip label={t("sidebar.inbox")} side="bottom">
           <IconButton
             variant="ghost"
