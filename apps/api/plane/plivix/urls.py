@@ -27,6 +27,7 @@ from .office import (
     RequestEndpoint,
     RoomEndpoint,
 )
+from .org_chart import OrgChartEndpoint, OrgPersonEndpoint
 from .task_views import (
     AutomationEndpoint,
     ChecklistEndpoint,
@@ -74,6 +75,17 @@ urlpatterns = [
         "workspaces/<str:slug>/teams/<uuid:pk>/",
         TeamEndpoint.as_view(http_method_names=["patch", "delete"]),
         name="plivix-team",
+    ),
+    path("workspaces/<str:slug>/org-chart/", OrgChartEndpoint.as_view(), name="plivix-org-chart"),
+    path(
+        "workspaces/<str:slug>/org-chart/people/",
+        OrgPersonEndpoint.as_view(http_method_names=["post"]),
+        name="plivix-org-people",
+    ),
+    path(
+        "workspaces/<str:slug>/org-chart/people/<uuid:pk>/",
+        OrgPersonEndpoint.as_view(http_method_names=["patch", "delete"]),
+        name="plivix-org-person",
     ),
     path(f"{PROJECT}/extras/", SpaceExtrasEndpoint.as_view(), name="plivix-space-extras"),
     path(f"{PROJECT}/fields/", FieldEndpoint.as_view(http_method_names=["post"]), name="plivix-fields"),
