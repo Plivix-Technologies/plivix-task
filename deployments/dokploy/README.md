@@ -56,6 +56,8 @@ What Plivix added sits in its own files, so a newer Plane touches as little of i
 - Reports, tab "Dashboard": `components/plivix/reports`. It counts the tasks that the person can open.
 - Plivix Monitor: `monitor.py` (sign-in with the account here, and who may see whose time), `monitor_account.py` (its account
   in `/api/v1`: reads every space of one workspace, and changes only the links of tasks), `components/plivix/time`. See below.
+  `monitor_notice.py` delivers what the Monitor asks of people, such as to start their timer: to their devices, and as a
+  card in the open app for two hours (`live/monitor-notice.tsx`).
 - Time: opens Plivix Monitor. Its address, `VITE_TIME_TRACKING_URL`, is set in `plivix-release.yml` and goes into the build.
 - Notifications on phones: `web_push.py`. Its key comes from `SECRET_KEY`: with a new `SECRET_KEY`, people turn
   notifications on again.

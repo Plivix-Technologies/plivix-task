@@ -2,16 +2,17 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { useContext, useEffect, useRef } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { observer } from "mobx-react";
 import { useParams, usePathname } from "next/navigation";
 import { useSWRConfig } from "swr";
 import { useUser } from "@/hooks/store/user";
 import { StoreContext } from "@/lib/store-context";
 import { plivixService } from "@/services/plivix.service";
-import type { TLive } from "@/services/plivix.service";
+import type { TLive, TNotice } from "@/services/plivix.service";
 import { watchWrites } from "@/services/writes";
 import { ChatNews } from "./chat-news";
+import { MonitorNotice } from "./monitor-notice";
 import { useKeepPush } from "../push";
 import { isInstalledApp, watchPull } from "./refresh";
 import { isTyping, refreshPage, setPageLoader } from "./refresh-page";
@@ -59,6 +60,7 @@ const useLive = (workspaceSlug: string) => {
   // Not `useIssues` and the like: what is open matters when a job runs, not when this was drawn
   const { issue: tasks, workspaceNotification: inbox } = useContext(StoreContext);
   const showNews = useNews(workspaceSlug);
+  const [notice, setNotice] = useState<TNotice | null>(null);
 
   /** The task in the window, or the one that has the page for itself */
   const openTask = () => {
@@ -169,6 +171,8 @@ const useLive = (workspaceSlug: string) => {
         if (isUntouched()) inbox.setUnread(now.unread, now.unread_mentions);
         if (before) for (const [name, job] of latest.current.jobsFor(before, now)) waiting.set(name, job);
         latest.current.showNews(now.newest);
+        // The same one again must not draw the page again
+        setNotice((shown) => (shown?.id === now.notice?.id ? shown : (now.notice ?? null)));
         before = now;
         // SWR gives up on what it asks for again and again after a few failures, such as while a new version starts
         if (wasDown) void mutate((key) => typeof key === "string" && /^PLIVIX_(CHANNELS|THREADS|OFFICE)_/.test(key));
@@ -202,13 +206,20 @@ const useLive = (workspaceSlug: string) => {
       window.removeEventListener("online", lookNow);
     };
   }, [workspaceSlug, mutate, inbox]);
+
+  return notice;
 };
 
 export const LiveHost = observer(function LiveHost() {
   const { workspaceSlug } = useParams();
   const slug = workspaceSlug?.toString() ?? "";
   const { data: me } = useUser();
-  useLive(slug);
+  const notice = useLive(slug);
   useKeepPush(me?.id);
-  return <ChatNews workspaceSlug={slug} />;
+  return (
+    <>
+      <ChatNews workspaceSlug={slug} />
+      {notice && <MonitorNotice key={notice.id} notice={notice} />}
+    </>
+  );
 });
