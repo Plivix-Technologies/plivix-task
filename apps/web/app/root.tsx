@@ -58,7 +58,7 @@ export const links: LinksFunction = () => [
   { rel: "icon", type: "image/png", sizes: "16x16", href: favicon16 },
   { rel: "shortcut icon", href: faviconIco },
   { rel: "apple-touch-icon", sizes: "180x180", href: icon180 },
-  { rel: "manifest", href: "/manifest.json?v=2" },
+  { rel: "manifest", href: "/manifest.json?v=3" },
   // iPhones show these while the installed app starts: the still logo, before the moving one takes over
   ...IPHONE_SCREENS.map(([width, height, ratio]) => ({
     rel: "apple-touch-startup-image",
