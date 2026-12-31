@@ -1,0 +1,214 @@
+<!doctype html>
+<!-- The page behind the QR code: people install the Android app from here. version.json and the APK come from
+     apps/android/release.sh. The QR code always leads to this page, so it never has to change. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#2c2163" />
+    <meta name="description" content="Install Plivix Tasks on an Android phone." />
+    <title>Get the Plivix Tasks app</title>
+    <link rel="icon" href="/icons/app-192.png?v=3" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        padding: calc(env(safe-area-inset-top) + 32px) 24px calc(env(safe-area-inset-bottom) + 40px);
+        background: #2c2163;
+        color: #fff;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+      }
+      .strip {
+        position: fixed;
+        inset: 0 0 auto;
+        height: calc(env(safe-area-inset-top) + 12px);
+        background: #2c2163;
+      }
+      main {
+        max-width: 400px;
+        margin: 0 auto;
+      }
+      h1 {
+        margin: 32px 0 8px;
+        font-size: 28px;
+        line-height: 1.2;
+      }
+      h2 {
+        margin: 32px 0 8px;
+        font-size: 18px;
+      }
+      p {
+        margin: 0;
+        color: #d3cbff;
+      }
+      ol {
+        margin: 0;
+        padding-left: 22px;
+        color: #d3cbff;
+      }
+      li {
+        margin-top: 8px;
+      }
+      strong {
+        color: #fff;
+      }
+      a {
+        color: #d3cbff;
+      }
+      .button {
+        display: block;
+        margin: 24px 0 8px;
+        padding: 14px 24px;
+        border-radius: 10px;
+        background: #d3cbff;
+        color: #2c2163;
+        font-weight: 600;
+        text-align: center;
+        text-decoration: none;
+      }
+      :focus-visible {
+        outline: 3px solid #fff;
+        outline-offset: 3px;
+      }
+      .small {
+        font-size: 14px;
+      }
+      .qr {
+        width: 232px;
+        margin: 24px 0 12px;
+        padding: 20px;
+        border-radius: 16px;
+        background: #fff;
+      }
+      .qr svg {
+        display: block;
+        width: 100%;
+      }
+      .open {
+        display: inline-block;
+        margin-top: 32px;
+      }
+      /* The script picks the part for this device. Without it, the page shows the one for Android. */
+      [data-for]:not([data-for~="android"]),
+      .computer [data-for],
+      .apple [data-for] {
+        display: none;
+      }
+      .computer [data-for~="computer"],
+      .apple [data-for~="apple"] {
+        display: block;
+      }
+      .computer li[data-for~="computer"] {
+        display: list-item;
+      }
+      @media (min-width: 900px) {
+        .computer main {
+          display: grid;
+          grid-template-columns: 232px 400px;
+          column-gap: 64px;
+          max-width: 696px;
+          padding-top: 8vh;
+        }
+        .computer .qr {
+          margin-top: 32px;
+        }
+        .computer .logo {
+          grid-column: 1 / -1;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="strip" aria-hidden="true"></div>
+    <main>
+      <div class="logo">
+        <svg height="36" viewBox="0 0 2160 439" fill="#fff" role="img" aria-label="Plivix Tasks">
+          <path
+            d="M83.2 0 231.6 85.6V191.5L83.2 107.4ZM0 97.8Q3 98 129 174.7V438.7L0 362.4ZM231.6 191.5V323.4L144.3 273.2V232.8Z"
+          />
+          <path
+            d="M271.4 115.5H339V398H271.4ZM380.9 128.7a34.6 32.5 0 1 0 69.2 0a34.6 32.5 0 1 0-69.2 0ZM381.9 186H449.2V398H381.9ZM475.4 186H546.6L585.6 332H587.8L626.8 186H697.6L625 398H547.4ZM722.8 128.7a34.6 32.5 0 1 0 69.2 0a34.6 32.5 0 1 0-69.2 0ZM723.8 186H791V398H723.8ZM822.8 186H891L926.3 255.8 962.4 186H1030.2L971.2 292.2 1032 398H965.2L926.5 328 888.6 398H820L881.2 292.4Z"
+          />
+          <path
+            transform="translate(-375 2) scale(9.9)"
+            d="M160.19 40V15.58H151.25V11.71H173.38V15.58H164.42V40ZM182.74 40.26Q181.29 40.26 179.95 39.87Q178.62 39.49 177.56 38.7Q176.51 37.92 175.9 36.74Q175.28 35.55 175.28 33.98Q175.28 32.06 176.01 30.79Q176.74 29.53 177.99 28.82Q179.23 28.12 180.86 27.83Q182.49 27.54 184.25 27.54H189.4Q189.4 25.94 188.93 24.77Q188.46 23.59 187.43 22.93Q186.4 22.26 184.74 22.26Q183.7 22.26 182.81 22.5Q181.91 22.73 181.28 23.21Q180.66 23.7 180.38 24.5H176.06Q176.34 22.95 177.18 21.85Q178.02 20.75 179.24 20.04Q180.46 19.34 181.9 18.99Q183.34 18.65 184.8 18.65Q189.38 18.65 191.39 21.31Q193.4 23.97 193.4 28.62V40H189.82L189.66 37.3Q188.75 38.58 187.5 39.22Q186.25 39.86 185 40.06Q183.74 40.26 182.74 40.26ZM183.38 36.78Q185.18 36.78 186.53 36.15Q187.89 35.52 188.65 34.34Q189.42 33.17 189.42 31.54V30.68H185.65Q184.5 30.68 183.38 30.73Q182.27 30.78 181.37 31.05Q180.47 31.31 179.94 31.92Q179.4 32.53 179.4 33.65Q179.4 34.72 179.96 35.4Q180.51 36.09 181.43 36.43Q182.35 36.78 183.38 36.78ZM205.83 40.26Q204.37 40.26 202.88 39.96Q201.39 39.66 200.11 38.95Q198.82 38.24 197.96 37.02Q197.1 35.8 196.84 33.98H201.02Q201.38 34.95 202.18 35.56Q202.98 36.17 204.02 36.44Q205.06 36.7 206.03 36.7Q206.64 36.7 207.39 36.62Q208.14 36.54 208.82 36.27Q209.5 35.99 209.92 35.46Q210.35 34.94 210.35 34.02Q210.35 33.26 209.98 32.8Q209.6 32.33 208.94 32.03Q208.27 31.73 207.34 31.56Q205.54 31.18 203.49 30.79Q201.44 30.4 199.9 29.45Q199.33 29.08 198.88 28.61Q198.42 28.14 198.12 27.56Q197.81 26.98 197.64 26.29Q197.47 25.6 197.47 24.78Q197.47 23.17 198.13 22Q198.79 20.84 199.95 20.1Q201.1 19.35 202.59 19Q204.07 18.64 205.72 18.64Q207.83 18.64 209.55 19.31Q211.26 19.98 212.39 21.31Q213.51 22.64 213.74 24.64H209.84Q209.6 23.57 208.47 22.9Q207.34 22.22 205.6 22.22Q205.01 22.22 204.3 22.32Q203.59 22.42 202.96 22.68Q202.34 22.94 201.92 23.45Q201.51 23.95 201.51 24.77Q201.51 25.5 201.9 26.02Q202.29 26.54 203.02 26.87Q203.74 27.19 204.7 27.42Q206.09 27.7 207.67 27.99Q209.25 28.28 210.26 28.58Q211.54 28.95 212.49 29.64Q213.43 30.34 213.94 31.37Q214.45 32.4 214.45 33.87Q214.45 35.78 213.69 37.02Q212.93 38.26 211.66 38.96Q210.39 39.66 208.86 39.96Q207.34 40.26 205.83 40.26ZM217.96 40V11.71H222.1V27.67H225.46L231.4 18.92H236.06L229.12 28.96L236.64 40H231.81L225.81 31.3H222.1V40ZM246.75 40.26Q245.29 40.26 243.8 39.96Q242.31 39.66 241.03 38.95Q239.74 38.24 238.88 37.02Q238.02 35.8 237.76 33.98H241.94Q242.3 34.95 243.1 35.56Q243.9 36.17 244.94 36.44Q245.98 36.7 246.95 36.7Q247.56 36.7 248.31 36.62Q249.06 36.54 249.74 36.27Q250.42 35.99 250.84 35.46Q251.27 34.94 251.27 34.02Q251.27 33.26 250.9 32.8Q250.52 32.33 249.86 32.03Q249.19 31.73 248.26 31.56Q246.46 31.18 244.41 30.79Q242.36 30.4 240.82 29.45Q240.25 29.08 239.8 28.61Q239.34 28.14 239.04 27.56Q238.73 26.98 238.56 26.29Q238.39 25.6 238.39 24.78Q238.39 23.17 239.05 22Q239.71 20.84 240.87 20.1Q242.02 19.35 243.51 19Q244.99 18.64 246.64 18.64Q248.75 18.64 250.47 19.31Q252.18 19.98 253.31 21.31Q254.43 22.64 254.66 24.64H250.76Q250.52 23.57 249.39 22.9Q248.26 22.22 246.52 22.22Q245.93 22.22 245.22 22.32Q244.51 22.42 243.88 22.68Q243.26 22.94 242.84 23.45Q242.43 23.95 242.43 24.77Q242.43 25.5 242.82 26.02Q243.21 26.54 243.94 26.87Q244.66 27.19 245.62 27.42Q247.01 27.7 248.59 27.99Q250.17 28.28 251.18 28.58Q252.46 28.95 253.41 29.64Q254.35 30.34 254.86 31.37Q255.37 32.4 255.37 33.87Q255.37 35.78 254.61 37.02Q253.85 38.26 252.58 38.96Q251.31 39.66 249.78 39.96Q248.26 40.26 246.75 40.26Z"
+          />
+        </svg>
+      </div>
+      <div data-for="computer">
+        <div class="qr">
+          <svg
+            role="img"
+            aria-label="QR code that opens this page"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 29 29"
+          >
+            <path
+              stroke="#2c2163"
+              d="M0 0.5h7m2 0h3m1 0h2m2 0h1m4 0h7m-29 1h1m5 0h1m1 0h2m5 0h6m1 0h1m5 0h1m-29 1h1m1 0h3m1 0h1m3 0h2m2 0h3m2 0h1m2 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m1 0h1m2 0h1m1 0h1m2 0h2m4 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m1 0h5m1 0h6m2 0h1m1 0h3m1 0h1m-29 1h1m5 0h1m4 0h1m2 0h2m1 0h2m1 0h1m1 0h1m5 0h1m-29 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-21 1h9m1 0h3m-20 1h1m1 0h4m1 0h2m1 0h3m2 0h7m1 0h2m1 0h1m-28 1h1m1 0h2m1 0h1m2 0h1m2 0h2m1 0h6m3 0h2m2 0h1m-28 1h3m3 0h2m2 0h3m1 0h2m2 0h1m2 0h2m1 0h3m-25 1h1m6 0h2m6 0h1m6 0h2m2 0h1m-29 1h2m1 0h1m2 0h1m1 0h1m3 0h2m1 0h2m1 0h5m4 0h1m-28 1h1m2 0h2m6 0h3m1 0h4m3 0h1m1 0h1m1 0h1m1 0h1m-29 1h1m4 0h2m2 0h1m1 0h1m1 0h2m1 0h2m1 0h1m1 0h3m1 0h1m2 0h1m-29 1h1m7 0h2m2 0h1m3 0h1m4 0h1m2 0h3m-25 1h2m1 0h2m1 0h2m1 0h1m3 0h4m1 0h1m2 0h1m1 0h1m-26 1h1m1 0h2m1 0h1m2 0h2m2 0h3m1 0h1m1 0h3m3 0h1m1 0h1m-27 1h3m1 0h5m1 0h4m1 0h1m3 0h1m3 0h4m1 0h1m-29 1h2m1 0h1m1 0h1m1 0h1m1 0h2m7 0h1m2 0h7m-28 1h5m1 0h1m1 0h1m1 0h1m3 0h4m2 0h7m-19 1h1m2 0h3m1 0h1m3 0h2m3 0h4m-28 1h7m4 0h2m2 0h1m1 0h4m1 0h1m1 0h1m1 0h1m-27 1h1m5 0h1m1 0h2m3 0h2m2 0h4m3 0h2m1 0h2m-29 1h1m1 0h3m1 0h1m1 0h2m1 0h1m4 0h9m2 0h1m-28 1h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h2m2 0h1m1 0h1m4 0h1m3 0h1m-28 1h1m1 0h3m1 0h1m2 0h1m2 0h1m1 0h1m1 0h1m1 0h1m1 0h2m1 0h6m-29 1h1m5 0h1m1 0h1m3 0h2m1 0h1m2 0h1m5 0h3m1 0h1m-29 1h7m3 0h2m1 0h1m6 0h2m1 0h3"
+            />
+          </svg>
+        </div>
+      </div>
+      <div>
+        <h1>Get the app</h1>
+        <p data-for="computer">Point the camera of your Android phone at the code, and open the link that appears.</p>
+        <p data-for="android">Your tasks, chats and notifications in an app on your Android phone.</p>
+        <p data-for="apple">On an iPhone or iPad, you add the app from Safari.</p>
+
+        <div data-for="android">
+          <a class="button" id="download" href="/app/plivix-tasks.apk" download="Plivix-Tasks.apk"
+            >Install on this phone</a
+          >
+          <p class="small" id="version"></p>
+        </div>
+
+        <div data-for="android computer">
+          <h2>Then, on the phone</h2>
+          <ol>
+            <li data-for="computer">Tap <strong>Install on this phone</strong>.</li>
+            <li>When the download is done, tap <strong>Open</strong>.</li>
+            <li>
+              Android asks once if your browser may install apps. Tap <strong>Settings</strong>, turn on
+              <strong>Allow from this source</strong>, and go back.
+            </li>
+            <li>Tap <strong>Install</strong>. If you have the app already, tap <strong>Update</strong>.</li>
+          </ol>
+          <h2>Updates</h2>
+          <p>When there is a new version, the app tells you and you update it inside the app.</p>
+        </div>
+
+        <div data-for="apple">
+          <ol>
+            <li>Open <a href="/">task.plivix.tech</a> in Safari.</li>
+            <li>Tap <strong>Share</strong>, the square with an arrow.</li>
+            <li>Tap <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</li>
+          </ol>
+        </div>
+
+        <a class="open" href="/">Open Plivix Tasks</a>
+      </div>
+    </main>
+    <script>
+      const agent = navigator.userAgent;
+      const isApple =
+        /iPhone|iPad|iPod/.test(agent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      if (!/Android/.test(agent)) document.documentElement.classList.add(isApple ? "apple" : "computer");
+
+      fetch("version.json", { cache: "no-store" })
+        .then((response) => response.json())
+        .then(({ versionCode, versionName, size }) => {
+          // The number keeps a browser from giving an older file that it has kept
+          document.getElementById("download").href = `/app/plivix-tasks.apk?v=${versionCode}`;
+          document.getElementById("version").textContent =
+            `Version ${versionName}, ${(size / 1024 / 1024).toFixed(1)} MB. For Android 6 and newer.`;
+        })
+        .catch(() => {});
+    </script>
+  </body>
+</html>

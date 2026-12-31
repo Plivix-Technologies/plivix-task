@@ -21,6 +21,7 @@ import { setToast } from "@plane/blocks/toast";
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import { useUser, useUserPermissions } from "@/hooks/store/user";
+import { androidAppVersion } from "../app-update/android-app";
 import { PushSwitch } from "../push-switch";
 import { useRailItems } from "../rail-items";
 import { BottomSheet } from "./bottom-sheet";
@@ -133,6 +134,9 @@ export const MoreSheet = observer(function MoreSheet({ isOpen, onClose }: { isOp
             />
           )}
           <Row label="Settings" icon={<SettingsOutline className="size-5" />} href={`${base}/settings`} />
+          {/Android/.test(navigator.userAgent) && !androidAppVersion() && (
+            <Row label="Get the Android app" icon={<DownloadOutline className="size-5" />} href="/app/" isExternal />
+          )}
           <Row label="About" icon={<InfoOutline className="size-5" />} href="/about" />
         </Group>
         <Group>

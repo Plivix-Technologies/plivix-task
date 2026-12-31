@@ -11,11 +11,13 @@ import { startTransition, StrictMode } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { HydratedRouter } from "react-router/dom";
 
+import { rememberAndroidApp } from "@/components/plivix/app-update/android-app";
 import { setupInstalledApp } from "@/components/plivix/phone/install-app";
 import polyfills from "@/lib/polyfills";
 import { isStaleAssetErrorMessage, recoverFromStaleAsset } from "@/lib/stale-asset-error";
 
 void polyfills;
+rememberAndroidApp();
 setupInstalledApp();
 
 // Production-only: in dev these errors come from the dev server itself (restarts,

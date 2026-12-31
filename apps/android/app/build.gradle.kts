@@ -3,6 +3,8 @@ plugins {
 }
 
 val host = providers.gradleProperty("host").getOrElse("task.plivix.tech")
+// Where the web app is. Only a test names another one, such as http://10.0.2.2:8000.
+val site = providers.gradleProperty("site").getOrElse("https://$host")
 val keystore = System.getenv("ANDROID_KEYSTORE_FILE")
 
 android {
@@ -13,10 +15,12 @@ android {
     applicationId = "tech.plivix.tasks"
     minSdk = 23
     targetSdk = 36
-    versionCode = 2
-    versionName = "1.1"
+    versionCode = providers.gradleProperty("versionCode").getOrElse("3").toInt()
+    versionName = "1.2"
     manifestPlaceholders["host"] = host
-    resValue("string", "launch_url", "https://$host/")
+    manifestPlaceholders["cleartext"] = site.startsWith("http:")
+    resValue("string", "launch_url", "$site/")
+    resValue("string", "update_url", "$site/app/")
     resValue(
       "string",
       "asset_statements",
