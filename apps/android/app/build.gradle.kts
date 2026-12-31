@@ -13,8 +13,8 @@ android {
     applicationId = "tech.plivix.tasks"
     minSdk = 23
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+    versionCode = 2
+    versionName = "1.1"
     manifestPlaceholders["host"] = host
     resValue("string", "launch_url", "https://$host/")
     resValue(
