@@ -235,6 +235,13 @@
     }
   }
 
+  /* Pages without the top bar, such as signing in: their logo starts below the strip */
+  @media (max-width: 767px) {
+    .plivix-below-strip {
+      padding-top: calc(env(safe-area-inset-top) + 32px) !important;
+    }
+  }
+
   .plivix-phone-frame {
     padding-top: calc(env(safe-area-inset-top) + 8px);
   }
