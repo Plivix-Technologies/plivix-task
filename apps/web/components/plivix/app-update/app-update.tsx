@@ -4,7 +4,6 @@
 
 import { useState } from "react";
 import useSWR from "swr";
-import { AnchorButton } from "@makeplane/propel/components/anchor-button";
 import { Button } from "@makeplane/propel/components/button";
 import useLocalStorage from "@/hooks/use-local-storage";
 import { androidAppVersion, updateLink } from "./android-app";
@@ -33,13 +32,18 @@ export function AppUpdate() {
       className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+68px)] z-50 mx-auto max-w-md rounded-xl border border-subtle bg-surface-1 p-4 shadow-raised-200 md:bottom-4"
     >
       <h2 className="text-body-sm-semibold text-primary">There is a new version of the app</h2>
-      <p className="mt-1 text-body-xs-regular text-secondary">
-        Version {newest.versionName} is ready. It takes less than a minute.
-      </p>
+      <p className="mt-1 text-body-xs-regular text-secondary">Version {newest.versionName} is ready.</p>
       <div className="mt-3 flex justify-end gap-2">
         <Button size="md" variant="ghost" stretch="auto" label="Later" onClick={() => setLater(Date.now())} />
         {/* Chrome only opens the app's own screen after a tap on a link */}
-        <AnchorButton size="md" variant="primary" label="Update" href={updateLink(version)} />
+        <Button
+          size="md"
+          variant="primary"
+          stretch="auto"
+          label="Update"
+          nativeButton={false}
+          render={<a href={updateLink(version)}>Update</a>}
+        />
       </div>
     </section>
   );
