@@ -7,21 +7,24 @@ import { observer } from "mobx-react";
 import { useParams, usePathname } from "next/navigation";
 import { useSWRConfig } from "swr";
 import { useUser } from "@/hooks/store/user";
+import { useAppRouter } from "@/hooks/use-app-router";
 import { StoreContext } from "@/lib/store-context";
 import { plivixService } from "@/services/plivix.service";
 import type { TLive, TNotice } from "@/services/plivix.service";
 import { watchWrites } from "@/services/writes";
 import { ChatNews } from "./chat-news";
 import { MonitorNotice } from "./monitor-notice";
-import { useKeepPush } from "../push";
+import { useKeepPush, usePush } from "../push";
 import { isInstalledApp, watchPull } from "./refresh";
 import { isTyping, refreshPage, setPageLoader } from "./refresh-page";
-import { useNews } from "./use-news";
+import { canTell, showMessage, tellOutside, useNews } from "./use-news";
 import { allKeys, changedSpaces, keysToLoad, listOn } from "./what-to-load";
 
 const LOOK_EVERY = 4_000;
 /** Nobody sees the page, but the count on its icon still has to be right */
 const LOOK_EVERY_HIDDEN = 30_000;
+/** On a device that the server can't send notifications to, the app itself has to notice in time */
+const LOOK_EVERY_TELLING = 5_000;
 
 /** On a phone each page has its own top bar, and a page that is kept behind it has one too */
 const bottomOfTopBar = () =>
@@ -60,6 +63,9 @@ const useLive = (workspaceSlug: string) => {
   // Not `useIssues` and the like: what is open matters when a job runs, not when this was drawn
   const { issue: tasks, workspaceNotification: inbox } = useContext(StoreContext);
   const showNews = useNews(workspaceSlug);
+  const router = useAppRouter();
+  const { state: pushState } = usePush();
+  const isTelling = pushState !== undefined && pushState !== "on";
   const [notice, setNotice] = useState<TNotice | null>(null);
 
   /** The task in the window, or the one that has the page for itself */
@@ -117,6 +123,19 @@ const useLive = (workspaceSlug: string) => {
     return jobs;
   };
 
+  /** What the server sends to other devices, on one that it can't reach */
+  const tellNews = async (before: TLive, now: TLive) => {
+    if (!isTelling || !canTell()) return;
+    const { reaction, notice: asked } = now;
+    const isInChat = !document.hidden && !!reaction && window.location.pathname === reaction.url.split("?")[0];
+    if (reaction && reaction.id > (before.reaction?.id ?? 0) && !isInChat)
+      showMessage({ ...reaction, id: reaction.tag, onOpen: () => router.push(reaction.url) });
+    if (!document.hidden) return;
+    // In a page that someone looks at, this one is a card
+    if (asked && asked.id !== before.notice?.id) await tellOutside(asked);
+    if (before.chat !== now.chat) await mutate(`PLIVIX_CHANNELS_${workspaceSlug}`);
+  };
+
   /** The person asked for it, so everything is loaded again, also what no change was seen in */
   const loadPage = async () => {
     const now = await plivixService.live(workspaceSlug);
@@ -135,10 +154,10 @@ const useLive = (workspaceSlug: string) => {
 
   // The loop below starts once and always uses what the last render knows
   const pathnameNow = useRef(pathname);
-  const latest = useRef({ jobsFor, showNews, loadPage });
+  const latest = useRef({ jobsFor, showNews, loadPage, tellNews, isTelling });
   useEffect(() => {
     pathnameNow.current = pathname;
-    latest.current = { jobsFor, showNews, loadPage };
+    latest.current = { jobsFor, showNews, loadPage, tellNews, isTelling };
   });
 
   useEffect(() => watchDragging(), []);
@@ -170,7 +189,8 @@ const useLive = (workspaceSlug: string) => {
         if (isOver) return;
         if (isUntouched()) inbox.setUnread(now.unread, now.unread_mentions);
         if (before) for (const [name, job] of latest.current.jobsFor(before, now)) waiting.set(name, job);
-        latest.current.showNews(now.newest);
+        void latest.current.showNews(now.newest);
+        if (before) latest.current.tellNews(before, now).catch(() => {});
         // The same one again must not draw the page again
         setNotice((shown) => (shown?.id === now.notice?.id ? shown : (now.notice ?? null)));
         before = now;
@@ -190,7 +210,9 @@ const useLive = (workspaceSlug: string) => {
           })
         );
       isLooking = false;
-      if (!isOver) timer = setTimeout(() => void look(), document.hidden ? LOOK_EVERY_HIDDEN : LOOK_EVERY);
+      if (isOver) return;
+      const hiddenPause = latest.current.isTelling && canTell() ? LOOK_EVERY_TELLING : LOOK_EVERY_HIDDEN;
+      timer = setTimeout(() => void look(), document.hidden ? hiddenPause : LOOK_EVERY);
     };
 
     const lookNow = () => void (document.hidden || look());

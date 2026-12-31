@@ -7,7 +7,7 @@ import { Switch } from "@makeplane/propel/components/switch";
 import { setToast } from "@plane/blocks/toast";
 import type { TPushState } from "./push";
 import { isInstalledApp } from "./live/refresh";
-import { usePush } from "./push";
+import { pushFailure, usePush } from "./push";
 
 const HINTS: Record<TPushState, string> = {
   on: "They show up here, even when the app is closed.",
@@ -28,7 +28,7 @@ export function PushSwitch({ className }: { className?: string }) {
     try {
       await setIsOn(isOn);
     } catch {
-      setToast({ type: "error", title: "Notifications are still off", message: "Please try again in a moment." });
+      setToast(pushFailure());
     } finally {
       setIsBusy(false);
     }

@@ -33,6 +33,7 @@ from plane.db.models import (
     WorkspaceMember,
 )
 
+from .chat_push import reaction_for
 from .models import (
     Automation,
     ChannelMember,
@@ -197,6 +198,7 @@ class LiveEndpoint(BaseAPIView):
                 "newest": inbox["newest"],
                 "chat": chat_mark(slug, request.user),
                 "notice": notice_of(request.user),
+                "reaction": reaction_for(request.user),
             }
         )
 

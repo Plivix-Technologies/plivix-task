@@ -3,14 +3,16 @@
 """Contract tests for chat, which Plivix adds to Plane."""
 
 import json
+from importlib import import_module
 from unittest.mock import patch
 
 import pytest
+from django.apps import apps
 
 from plane.db.models import Workspace, WorkspaceMember
 from plane.plivix.chat import PAGE_SIZE
-from plane.plivix.chat_push import preview, push_message, remove_unsent_files
-from plane.plivix.models import Channel, Message, MessageFile, PushDevice, PushPreference
+from plane.plivix.chat_push import preview, push_message, push_reaction, remove_unsent_files
+from plane.plivix.models import Channel, ChatStart, Message, MessageFile, PushDevice, PushPreference
 from plane.tests.contract.app.test_plivix_app import _user
 
 
@@ -76,15 +78,44 @@ class TestChannels:
         ali.row(None)  # Opened the chat before this channel was there
         channel = sara.make("#Web  Design")
         assert sara.row(channel)["name"] == "web-design"
+        sara.say(channel)
+        row = ali.row(channel)
+        assert row["is_member"] is True and row["unread"] == 1
+        assert ali.delete(f"channels/{channel}/members/").status_code == 204
         assert ali.row(channel)["is_member"] is False
         assert ali.post(f"channels/{channel}/members/").data["is_member"] is True
         assert guest.row(channel) is None
         assert guest.post(f"channels/{channel}/members/").status_code == 404
         assert guest.post("channels/", {"name": "x"}).status_code == 403
 
-    def test_a_new_person_finds_what_was_said_before(self, sara, ali, guest):
+    def test_a_private_channel_that_opens_gets_everyone(self, sara, ali, guest):
+        channel = sara.make("secret", is_private=True)
+        assert ali.row(channel) is None
+        assert sara.patch(f"channels/{channel}/", {"is_private": False}).status_code == 200
+        assert ali.row(channel)["is_member"] is True and guest.row(channel) is None
+        # An edit does not bring back who left
+        ali.delete(f"channels/{channel}/members/")
+        assert sara.patch(f"channels/{channel}/", {"topic": "News", "is_private": False}).status_code == 200
+        assert ali.row(channel)["is_member"] is False
+
+    def test_the_migration_adds_who_was_left_out(self, sara, ali, guest):
+        channel, secret = sara.make("guide"), sara.make("secret", is_private=True)
+        sara.say(channel)
+        Channel.objects.get(pk=channel).members.exclude(user=sara.user).delete()
+        ali.row(None)
+        assert ChatStart.objects.filter(user=ali.user).exists()
+        Channel.objects.get(pk=channel).members.exclude(user=sara.user).delete()
+        migration = import_module("plane.plivix.migrations.0014_everyone_in_open_channels")
+        migration.add_everyone(apps, None)
+        migration.add_everyone(apps, None)
+        row = ali.row(channel)
+        assert row["is_member"] is True and row["unread"] == 1
+        assert ali.row(secret) is None and guest.row(channel) is None
+
+    def test_a_new_person_finds_what_was_said_before(self, sara, workspace, guest):
         channel, secret = sara.make("general"), sara.make("secret", is_private=True)
         sara.say(channel, "<p>Welcome</p>")
+        ali = Chat(workspace)
         row = ali.row(channel)
         assert row["is_member"] is True and row["unread"] == 0
         assert [message["html"] for message in ali.messages(channel)["messages"]] == ["<p>Welcome</p>"]
@@ -257,7 +288,8 @@ class TestPush:
         channel = sara.make("general", member_ids=[str(other.user.id), str(quiet.user.id)])
         PushPreference.objects.create(created_by=quiet.user, channels=False)
         PushPreference.objects.create(created_by=other.user, show_text=False)
-        # Ali was not in the channel yet
+        ali.delete(f"channels/{channel}/members/")
+        # A mention brings Ali back
         message = sara.say(channel, f"<p>Look {_mention(ali.user)} at <b>this</b></p>")
         push_message(message["id"])
         assert set(sent()) == {ali.user.username, other.user.username}
@@ -282,6 +314,32 @@ class TestPush:
         assert list(sent()) == [sara.user.username]
         assert sent()[sara.user.username]["body"] == "Replied: Hello"
         assert f"?thread={parent['id']}" in sent()[sara.user.username]["url"]
+
+    def test_a_reaction_tells_who_wrote_the_message(self, sara, ali, guest, sent, django_capture_on_commit_callbacks):
+        self._device(sara, ali, guest)
+        channel = sara.make("general", member_ids=[str(guest.user.id)])
+        message = sara.say(channel)
+
+        def react(person, emoji="128077"):
+            now = patch("plane.plivix.chat.push_reaction.delay", side_effect=push_reaction)
+            with now, django_capture_on_commit_callbacks(execute=True):
+                person.post(f"channels/{channel}/messages/{message['id']}/reactions/", {"emoji": emoji})
+
+        react(sara)
+        assert sent() == {}
+        react(ali)
+        assert list(sent()) == [sara.user.username]
+        notification = sent()[sara.user.username]
+        assert notification["title"] == f"{ali.user.display_name} in #general"
+        assert notification["body"] == "Reacted 👍 to “Hello”"
+        with patch("plane.plivix.push.send", return_value=True) as again:
+            # Taken away, given again
+            react(ali)
+            react(ali)
+            assert not again.called
+            sara.patch(f"channels/{channel}/members/", {"is_muted": True})
+            react(ali, "128079")
+            assert not again.called
 
     def test_the_text_of_a_notification(self, sara):
         channel = Channel.objects.get(pk=sara.make("general"))
@@ -344,6 +402,7 @@ class TestFinds:
         channel = sara.make("general")
         message = sara.say(channel)
         url = f"channels/{channel}/messages/{message['id']}/"
+        ali.delete(f"channels/{channel}/members/")
         assert ali.post(f"{url}pin/").status_code == 403
         assert sara.post(f"{url}pin/").data["pinned_by"] == sara.user.id
         assert len(sara.messages(channel, "?pinned=1")["messages"]) == 1

@@ -6,17 +6,22 @@ from datetime import timedelta
 
 from bs4 import BeautifulSoup
 from celery import shared_task
+from django.core.cache import cache
 from django.utils import timezone
 from rest_framework import serializers
 
 from plane.db.models import User, WorkspaceMember
 from plane.settings.storage import S3Storage
 
-from .models import Message, MessageFile
+from .models import Message, MessageFile, MessageReaction
 from .push import Kind, push, who_wants
 
 KEPT_UNSENT = timedelta(days=1)
 MAX_PREVIEW = 180
+# Someone who takes a reaction away and gives it again is not news again
+SAME_REACTION = 10 * 60
+# The open app looks every few seconds, so it has seen a reaction long before this
+REACTION_SHOWN_FOR = 10 * 60
 
 
 def people_in(workspace, ids):
@@ -102,6 +107,54 @@ def push_message(message_id):
 
     push(for_them, Kind.CHAT, make)
     push(others, Kind.CHANNELS, make)
+
+
+def _shown(emoji):
+    """The app keeps an emoji as its numbers, such as 128077."""
+    try:
+        return "".join(chr(int(part)) for part in emoji.split("-"))
+    except (ValueError, OverflowError):
+        return "👍"
+
+
+def _reaction_key(user_id):
+    return f"plivix-reaction:{user_id}"
+
+
+def reaction_for(user):
+    """The last reaction to a message of this person, for an open app on a device that gets no notifications."""
+    return cache.get(_reaction_key(user.id))
+
+
+@shared_task
+def push_reaction(reaction_id):
+    """Tells the author of a message that someone reacted to it."""
+    reaction = (
+        MessageReaction.objects.filter(pk=reaction_id, message__is_deleted=False)
+        .select_related("message__channel__workspace", "user")
+        .first()
+    )
+    if reaction is None or reaction.message.created_by_id in (None, reaction.user_id):
+        return
+    message = reaction.message
+    channel = message.channel
+    author_id = message.created_by_id
+    is_member = channel.members.filter(user_id=author_id, is_muted=False, user__is_active=True).exists()
+    if not is_member or not who_wants(people_in(channel.workspace, [author_id]), Kind.CHAT):
+        return
+    if not cache.add(f"plivix-reacted:{message.id}:{reaction.user_id}:{reaction.emoji}", 1, SAME_REACTION):
+        return
+    name = reaction.user.display_name
+    thread = f"?thread={message.parent_id}" if message.parent_id else ""
+    may_show = who_wants([author_id], "show_text")
+    news = {
+        "title": name if channel.direct_key else f"{name} in #{channel.name}",
+        "body": f"Reacted {_shown(reaction.emoji)} to " + (f"“{preview(message)}”" if may_show else "your message"),
+        "url": f"/{channel.workspace.slug}/chat/{channel.id}/{thread}",
+        "tag": f"reaction-{message.id}",
+    }
+    cache.set(_reaction_key(author_id), {"id": reaction.id, **news}, REACTION_SHOWN_FOR)
+    push([author_id], Kind.CHAT, lambda person: news)
 
 
 @shared_task

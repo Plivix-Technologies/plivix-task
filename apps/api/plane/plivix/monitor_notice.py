@@ -60,7 +60,8 @@ class NotifyEndpoint(MonitorView):
         message = {"title": data["title"], "body": data["body"], "url": data["url"]}
         for user_id in user_ids:
             cache.set(_key(user_id), {"id": uuid4().hex, **message}, SHOWN_FOR)
-        reached = push_now(user_ids, {**message, "tag": "monitor"})
+        # With a tag of its own, a reminder that is sent again alerts again, also where the same tag stays silent
+        reached = push_now(user_ids, {**message, "tag": f"monitor-{uuid4().hex}"})
         return Response({"results": {str(id): {"app": True, "devices": reached.get(id, 0)} for id in user_ids}})
 
 

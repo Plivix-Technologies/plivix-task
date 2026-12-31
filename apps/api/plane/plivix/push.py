@@ -45,45 +45,53 @@ def _count(user_id, kind):
         return 1
 
 
+def _send_all(parcels):
+    """Sends each device its message, and gives back who took one, once for each device. All at the same time: one that
+    answers slowly must not keep the others waiting."""
+
+    def try_one(parcel):
+        device, data = parcel
+        try:
+            return send(device.endpoint, device.p256dh, device.auth, data)
+        except Exception as e:
+            # One phone that can't be reached must not stop the others
+            log_exception(e)
+            return None
+
+    if not parcels:
+        return Counter()
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        answers = list(pool.map(try_one, parcels))
+    results = [(device, ok) for (device, _), ok in zip(parcels, answers)]
+    PushDevice.objects.filter(pk__in=[device.pk for device, ok in results if ok is False]).delete()
+    return Counter(device.created_by_id for device, ok in results if ok)
+
+
 def push(user_ids, kind, make):
     """`make` gets the person and returns title, body, url and tag. A phone shows it while it is locked, so what
     someone wrote is only in it for people who have `show_text` on."""
     messages = {}
+    parcels = []
     devices = PushDevice.objects.filter(created_by_id__in=who_wants(user_ids, kind), created_by__is_active=True)
     for device in devices.select_related("created_by"):
         person = device.created_by
-        try:
-            if person.id not in messages:
-                message = make(person)
-                if kind in MANY_NAMES and (count := _count(person.id, kind)) > MANY:
-                    message = {
-                        "title": "Plivix Tasks",
-                        "body": f"{count} {MANY_NAMES[kind]}",
-                        "url": f"/{message['url'].split('/')[1]}/notifications/",
-                        "tag": f"many-{kind.value}",
-                    }
-                messages[person.id] = json.dumps(message).encode()
-            if not send(device.endpoint, device.p256dh, device.auth, messages[person.id]):
-                device.delete()
-        except Exception as e:
-            # One phone that can't be reached must not stop the others
-            log_exception(e)
+        if person.id not in messages:
+            message = make(person)
+            if kind in MANY_NAMES and (count := _count(person.id, kind)) > MANY:
+                message = {
+                    "title": "Plivix Tasks",
+                    "body": f"{count} {MANY_NAMES[kind]}",
+                    "url": f"/{message['url'].split('/')[1]}/notifications/",
+                    "tag": f"many-{kind.value}",
+                }
+            messages[person.id] = json.dumps(message).encode()
+        parcels.append((device, messages[person.id]))
+    _send_all(parcels)
 
 
 def push_now(user_ids, message):
     """Sends one message to every device of these people, and gives back how many took it for each person. It asks no
-    switch: it is for what a person has to know. All at the same time, because the one who asks waits for the answer."""
+    switch: it is for what a person has to know."""
     data = json.dumps(message).encode()
-    devices = list(PushDevice.objects.filter(created_by_id__in=user_ids, created_by__is_active=True))
-
-    def try_one(device):
-        try:
-            return send(device.endpoint, device.p256dh, device.auth, data)
-        except Exception as e:
-            log_exception(e)
-            return None
-
-    with ThreadPoolExecutor(max_workers=16) as pool:
-        answers = list(pool.map(try_one, devices))
-    PushDevice.objects.filter(pk__in=[device.pk for device, ok in zip(devices, answers) if ok is False]).delete()
-    return Counter(device.created_by_id for device, ok in zip(devices, answers) if ok)
+    devices = PushDevice.objects.filter(created_by_id__in=user_ids, created_by__is_active=True)
+    return _send_all([(device, data) for device in devices])

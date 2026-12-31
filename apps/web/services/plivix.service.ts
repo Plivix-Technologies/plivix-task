@@ -43,6 +43,8 @@ export type TLive = Record<"people" | "docs" | "goals" | "whiteboards" | "inbox"
   newest: string | null;
   /** What Plivix Monitor asks of the person, until they close it */
   notice: TNotice | null;
+  /** The last reaction to a message of the person, for a few minutes */
+  reaction: (Omit<TNotice, "id"> & { id: number; tag: string }) | null;
 };
 
 export type TNotice = { id: string; title: string; body: string; url: string };

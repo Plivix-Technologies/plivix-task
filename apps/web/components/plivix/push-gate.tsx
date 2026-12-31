@@ -9,7 +9,7 @@ import { AnimatedBell, AnimatedIcon } from "@plivix/icons/animated";
 import useLocalStorage from "@/hooks/use-local-storage";
 import { isInstalledApp } from "./live/refresh";
 import { isAppleTouch } from "./phone/install-app";
-import { isPushAllowed, usePush } from "./push";
+import { BRAVE_HELP, isBrave, isPushAllowed, usePush } from "./push";
 
 /** Some browsers put their question away in a corner, and then never answer */
 const PATIENCE_MS = 10_000;
@@ -78,7 +78,9 @@ export function PushGate({ children }: { children: ReactNode }) {
         <p className="text-body-sm-regular text-secondary">{text}</p>
         {isStuck && (
           <p role="alert" className="text-body-xs-regular text-secondary">
-            That did not work. Check your connection and try again, or go on and turn them on later.
+            {isBrave()
+              ? BRAVE_HELP
+              : "That did not work. Check your connection and try again, or go on and turn them on later."}
           </p>
         )}
         <div className="mt-3 flex w-full flex-col gap-2">

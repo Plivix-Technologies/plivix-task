@@ -51,7 +51,7 @@ export const ChatDialog = observer(function ChatDialog({ workspaceSlug, dialog, 
   const request = () => {
     const data = { name: name.trim(), topic: topic.trim(), is_private: isPrivate };
     if (type === "direct") return chatService.openDirect(workspaceSlug, people);
-    if (!channel) return chatService.createChannel(workspaceSlug, { ...data, member_ids: people });
+    if (!channel) return chatService.createChannel(workspaceSlug, { ...data, member_ids: isPrivate ? people : [] });
     if (type === "people") return chatService.addPeople(workspaceSlug, channel.id, people);
     return chatService.updateChannel(workspaceSlug, channel.id, data);
   };
@@ -92,14 +92,14 @@ export const ChatDialog = observer(function ChatDialog({ workspaceSlug, dialog, 
               <p className="text-caption-md-regular text-tertiary">
                 {isPrivate
                   ? "Only people who are added can see it."
-                  : "Everyone in the workspace can find and join it. Guests can't."}
+                  : "Everyone in the workspace is in it, except guests."}
               </p>
             </div>
             <Switch size="md" checked={isPrivate} onCheckedChange={setIsPrivate} aria-label="Private" />
           </div>
         </>
       )}
-      {type !== "edit" && (
+      {type !== "edit" && (type !== "channel" || isPrivate) && (
         <PeopleField
           label={type === "direct" ? "To" : "People"}
           value={people}
