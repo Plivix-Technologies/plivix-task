@@ -4,6 +4,7 @@
 
 import { useState } from "react";
 import { observer } from "mobx-react";
+import { useSearchParams } from "next/navigation";
 import { Button } from "@makeplane/propel/components/button";
 import { VideoOutline, VolumeMaxOutline } from "@makeplane/propel/icons";
 import { useAppRouter } from "@/hooks/use-app-router";
@@ -30,6 +31,7 @@ type Props = {
 /** The bar at the bottom of the floor: what the chosen room is, and the way in. Knocks and messages come up at the right. */
 export const FloorDock = observer(function FloorDock({ workspaceSlug, room, onChoose, onEdit, onDelete }: Props) {
   const router = useAppRouter();
+  const isFloorAsked = useSearchParams().has("floor");
   const data = useOffice(workspaceSlug);
   const { office, me, enter, roomName, canManage } = data;
   const stateOf = useRoomState(data);
@@ -38,7 +40,7 @@ export const FloorDock = observer(function FloorDock({ workspaceSlug, room, onCh
   const shown = room ?? mine;
   if (!shown) return null;
 
-  const { isOwnerAtDesk, isMine, isShut, isKnocking, mustKnock, visitors, status } = stateOf(shown);
+  const { isHere, isOwnerAtDesk, isMine, isShut, isKnocking, mustKnock, visitors, status } = stateOf(shown);
   const online = office?.people.length ?? 0;
   const inside = [...(shown.owner_id ? [shown.owner_id] : []), ...visitors];
   const RoomIcon = shown.kind === "meeting" ? VideoOutline : VolumeMaxOutline;
@@ -115,9 +117,13 @@ export const FloorDock = observer(function FloorDock({ workspaceSlug, room, onCh
             variant="primary"
             size="md"
             stretch="auto"
-            label={isKnocking ? "Knocking…" : mustKnock ? "Knock" : "Go in"}
+            label={isHere ? "Open" : isKnocking ? "Knocking…" : mustKnock ? "Knock" : "Go in"}
             disabled={isBusy || isKnocking}
-            onClick={() => run(() => enter(shown))}
+            onClick={() =>
+              run(async () => {
+                if ((await enter(shown)) && isFloorAsked) router.push(`/${workspaceSlug}/office/`);
+              })
+            }
           />
         )}
       </section>

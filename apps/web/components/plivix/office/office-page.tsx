@@ -4,12 +4,14 @@
 
 import { useState } from "react";
 import { observer } from "mobx-react";
+import { Button } from "@makeplane/propel/components/button";
 import { Icon } from "@makeplane/propel/components/icon";
 import { IconButton } from "@makeplane/propel/components/icon-button";
 import { BuildingOutline, BulletedListOutline } from "@makeplane/propel/icons";
 import { useLocalStorage } from "@plane/hooks";
 import { Loader } from "@plane/blocks/skeleton";
 import { cn } from "@plane/utils";
+import { useAppRouter } from "@/hooks/use-app-router";
 import { SectionPage } from "../section-page";
 import { useCall } from "./call";
 import { CallView } from "./call-view";
@@ -17,17 +19,41 @@ import { Floor } from "./floor";
 import { AddButton } from "../phone/add-button";
 import { OfficeTabs } from "./office-tabs";
 import { RoomDialog } from "./room-dialog";
+import { floorUrl, useIsRoomShown } from "./use-is-room-shown";
 import { useOffice } from "./use-office";
 
 export const OfficePage = observer(function OfficePage({ workspaceSlug }: { workspaceSlug: string }) {
   const { office, error, refresh } = useOffice(workspaceSlug);
   const { call: current } = useCall();
+  const router = useAppRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [canDraw, setCanDraw] = useState(true);
   const { storedValue: view, setValue: setView } = useLocalStorage<"floor" | "list">("plivix_office_view", "floor");
   const inCall = current?.workspaceSlug === workspaceSlug ? current : undefined;
-  // Next to a call there is only space for the list
-  const is3D = canDraw && view !== "list" && !inCall;
+  const isRoomShown = useIsRoomShown(workspaceSlug);
+  const is3D = canDraw && view !== "list";
+
+  if (inCall && isRoomShown)
+    return (
+      <SectionPage
+        icon={<BuildingOutline className="size-4 text-tertiary" />}
+        title="Office"
+        actions={
+          <Button
+            variant="secondary"
+            size="md"
+            stretch="auto"
+            icon={<Icon icon={BuildingOutline} />}
+            label="See all rooms"
+            onClick={() => router.push(floorUrl(workspaceSlug))}
+          />
+        }
+      >
+        <div className="h-full bg-surface-1">
+          <CallView current={inCall} />
+        </div>
+      </SectionPage>
+    );
 
   return (
     <SectionPage
@@ -35,7 +61,7 @@ export const OfficePage = observer(function OfficePage({ workspaceSlug }: { work
       title="Office"
       actions={
         <>
-          {canDraw && !inCall && (
+          {canDraw && (
             <IconButton
               variant="ghost"
               size="md"
@@ -56,38 +82,23 @@ export const OfficePage = observer(function OfficePage({ workspaceSlug }: { work
         onClose={() => setIsOpen(false)}
         onSaved={() => void refresh()}
       />
-      <div
-        className={cn("bg-layer-1", is3D ? "h-full" : "min-h-full", inCall && "flex flex-col lg:h-full lg:flex-row")}
-      >
-        {inCall && (
-          <div className="h-[75dvh] shrink-0 border-b border-subtle bg-surface-1 lg:h-full lg:min-w-0 lg:flex-1 lg:border-r lg:border-b-0">
-            <CallView current={inCall} />
-          </div>
+      <div className={cn("bg-layer-1", is3D ? "h-full" : "min-h-full")}>
+        {!!error && !office && (
+          <p role="alert" className="p-4 text-body-xs-regular text-secondary">
+            The office could not be loaded.{" "}
+            <button type="button" className="text-accent-primary underline" onClick={() => void refresh()}>
+              Try again
+            </button>
+          </p>
         )}
-        <div
-          className={cn(
-            "vertical-scrollbar scrollbar-sm",
-            inCall && "lg:w-80 lg:shrink-0 lg:overflow-y-auto",
-            is3D && "h-full"
-          )}
-        >
-          {!!error && !office && (
-            <p role="alert" className="p-4 text-body-xs-regular text-secondary">
-              The office could not be loaded.{" "}
-              <button type="button" className="text-accent-primary underline" onClick={() => void refresh()}>
-                Try again
-              </button>
-            </p>
-          )}
-          {!office && !error && (
-            <Loader className="grid gap-3 p-4 sm:grid-cols-2 md:p-6 lg:grid-cols-3">
-              <Loader.Item height="128px" />
-              <Loader.Item height="128px" />
-              <Loader.Item height="128px" />
-            </Loader>
-          )}
-          <Floor workspaceSlug={workspaceSlug} isNarrow={!!inCall} is3D={is3D} onNo3D={() => setCanDraw(false)} />
-        </div>
+        {!office && !error && (
+          <Loader className="grid gap-3 p-4 sm:grid-cols-2 md:p-6 lg:grid-cols-3">
+            <Loader.Item height="128px" />
+            <Loader.Item height="128px" />
+            <Loader.Item height="128px" />
+          </Loader>
+        )}
+        <Floor workspaceSlug={workspaceSlug} is3D={is3D} onNo3D={() => setCanDraw(false)} />
       </div>
     </SectionPage>
   );

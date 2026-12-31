@@ -6,10 +6,12 @@
 
 import { useState } from "react";
 import { observer } from "mobx-react";
+import { useParams } from "next/navigation";
 // plane imports
 import { SIDEBAR_WIDTH } from "@plane/constants";
 import { useLocalStorage } from "@plane/hooks";
 // components
+import { useIsRoomShown } from "@/components/plivix/office/use-is-room-shown";
 import { useIsPhone } from "@/components/plivix/use-is-phone";
 import { ResizableSidebar } from "@/components/sidebar/resizable-sidebar";
 // hooks
@@ -32,6 +34,7 @@ export const ProjectAppSidebar = observer(function ProjectAppSidebar() {
   // states
   const [sidebarWidth, setSidebarWidth] = useState<number>(storedValue ?? SIDEBAR_WIDTH);
   const isPhone = useIsPhone();
+  const isRoomShown = useIsRoomShown(useParams().workspaceSlug?.toString() ?? "");
   // derived values
   const isAnyExtendedSidebarOpen = isExtendedSidebarOpened;
 
@@ -39,7 +42,8 @@ export const ProjectAppSidebar = observer(function ProjectAppSidebar() {
   const handleWidthChange = (width: number) => setValue(width);
 
   // On a phone the Home tab shows what the sidebar holds
-  if (isPhone) return null;
+  // In a call, only the room is on the page
+  if (isPhone || isRoomShown) return null;
 
   return (
     <>

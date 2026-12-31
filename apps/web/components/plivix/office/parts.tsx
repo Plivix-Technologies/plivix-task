@@ -79,25 +79,3 @@ export function Sound({ track }: { track: Track }) {
   // oxlint-disable-next-line jsx-a11y/media-has-caption -- people who talk have no captions
   return <audio ref={ref} autoPlay />;
 }
-
-/** Two soft tones, for a knock and a call */
-export const ring = () => {
-  try {
-    const context = new AudioContext();
-    [0, 0.18].forEach((delay, index) => {
-      const tone = context.createOscillator();
-      const volume = context.createGain();
-      const start = context.currentTime + delay;
-      tone.frequency.value = index ? 880 : 660;
-      volume.gain.setValueAtTime(0.0001, start);
-      volume.gain.exponentialRampToValueAtTime(0.12, start + 0.02);
-      volume.gain.exponentialRampToValueAtTime(0.0001, start + 0.3);
-      tone.connect(volume).connect(context.destination);
-      tone.start(start);
-      tone.stop(start + 0.32);
-    });
-    setTimeout(() => void context.close(), 1_000);
-  } catch {
-    // A browser may refuse sound before the first click. The card is there all the same.
-  }
-};

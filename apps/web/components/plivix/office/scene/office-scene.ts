@@ -25,11 +25,18 @@ import type { BufferGeometry, IUniform, Material } from "three";
 import type { TRoomAccess, TRoomKind } from "@/services/office.service";
 import { furnish, furnishLounge, lookOf } from "./furniture";
 import type { TSeat, TWalls } from "./furniture";
-import { planFloor, ROOM_DEPTH } from "./layout";
+import { planFloor } from "./layout";
 import type { TFloorPlan, TPlace } from "./layout";
 import { Shapes } from "./shapes";
 
-export type TSceneRoom = { id: string; owner_id: string | null; kind: TRoomKind; access: TRoomAccess; isOn: boolean };
+export type TSceneRoom = {
+  id: string;
+  owner_id: string | null;
+  kind: TRoomKind;
+  access: TRoomAccess;
+  isOn: boolean;
+  isHall: boolean;
+};
 /** Someone in a room, or in front of its door */
 export type TScenePerson = { id: string; roomId: string; isAtDoor?: boolean; isOwner?: boolean };
 /** Where something of the page belongs on the floor, in pixels from the top left. `scale` is 1 at a normal size. */
@@ -64,7 +71,7 @@ const LOOKS: Record<"light" | "dark", TLook> = {
     floor: "#dcd6f0",
     edge: "#b9aee0",
     walls: { wall: "#f7f4fb", cap: "#3f3384", frame: "#5b4fa6" },
-    unlit: 0.8,
+    unlit: 0.88,
     lamp: "#ffdba6",
     lampPower: 0.22,
     glass: 0.3,
@@ -89,7 +96,6 @@ const LOOKS: Record<"light" | "dark", TLook> = {
 };
 
 const SHIRTS = ["#6d5fd3", "#c8694f", "#3f8f86", "#c79a3c", "#4f7fc4", "#a8568c", "#5f9152", "#7a6a5c"];
-const SEATS_SHOWN = 8;
 const TILT = { least: 0.62, most: 1.25, start: 0.93 };
 const TURN = { least: -0.1, most: 0.95 };
 const FIELD_OF_VIEW = 24;
@@ -107,11 +113,12 @@ type TPersonMesh = { mesh: Mesh; from: Vector3; to: Vector3; since: number };
 const ease = (share: number) => 1 - (1 - share) ** 3;
 
 /** A material whose colors also get the light of one lamp, which costs less than a real light for each room */
-const litBy = (at: Vector3, look: TLook, lamp: IUniform<number>) => {
+const litBy = (at: Vector3, reach: number, look: TLook, lamp: IUniform<number>) => {
   const material = new MeshLambertMaterial({ vertexColors: true });
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
       lampAt: { value: at },
+      reach: { value: reach },
       lampColor: { value: new Color(look.lamp).multiplyScalar(look.lampPower) },
       unlit: { value: look.unlit },
       lamp,
@@ -121,10 +128,10 @@ const litBy = (at: Vector3, look: TLook, lamp: IUniform<number>) => {
       "#include <project_vertex>\nvPlace = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvFacing = normalize(mat3(modelMatrix) * normal);"
     );
     shader.fragmentShader =
-      `uniform vec3 lampAt;\nuniform vec3 lampColor;\nuniform float unlit;\nuniform float lamp;\nvarying vec3 vPlace;\nvarying vec3 vFacing;\n${shader.fragmentShader}`.replace(
+      `uniform vec3 lampAt;\nuniform float reach;\nuniform vec3 lampColor;\nuniform float unlit;\nuniform float lamp;\nvarying vec3 vPlace;\nvarying vec3 vFacing;\n${shader.fragmentShader}`.replace(
         "#include <opaque_fragment>",
         `vec3 toLamp = lampAt - vPlace;
-        float near = 1.0 - smoothstep(0.4, 4.2, length(toLamp));
+        float near = 1.0 - smoothstep(0.4, reach, length(toLamp));
         float facing = 0.35 + 0.65 * max(dot(normalize(vFacing), normalize(toLamp)), 0.0);
         outgoingLight = outgoingLight * mix(unlit, 1.0, lamp) + diffuseColor.rgb * lampColor * near * facing * lamp;
         #include <opaque_fragment>`
@@ -241,14 +248,14 @@ export class OfficeScene {
       const room = this.rooms.get(person.roomId);
       if (!room) return;
       const to = new Vector3();
-      if (person.isAtDoor) to.set(room.place.x + room.place.width - 0.8, 0.06, room.place.z + ROOM_DEPTH + 0.55);
+      if (person.isAtDoor) to.set(room.place.x + room.place.width - 0.8, 0.06, room.place.z + room.place.depth + 0.55);
       else {
         // The first chair of an office is for its owner
         const isOffice = this.seen.some(({ id, owner_id }) => id === person.roomId && owner_id);
         const index = person.isOwner ? 0 : (taken.get(person.roomId) ?? (isOffice ? 1 : 0));
         if (!person.isOwner) taken.set(person.roomId, index + 1);
         const seat = room.seats[index];
-        if (!seat || index >= SEATS_SHOWN) return;
+        if (!seat) return;
         to.set(room.place.x + seat.x, seat.y, room.place.z + seat.z);
       }
       here.add(person.id);
@@ -301,12 +308,11 @@ export class OfficeScene {
     if (place) {
       const shapes = new Shapes();
       const color = this.look.highlight;
-      const [width, thick] = [place.width, 0.09];
-      for (const z of [-0.1, ROOM_DEPTH + 0.1])
-        shapes.box(color, [width + 0.2 + thick, 0.05, thick], [width / 2, 0.02, z]);
-      for (const x of [-0.1, width + 0.1])
-        shapes.box(color, [thick, 0.05, ROOM_DEPTH + 0.2], [x, 0.02, ROOM_DEPTH / 2]);
-      for (const x of [0, width]) shapes.box(color, [0.16, 0.055, ROOM_DEPTH + 0.16], [x, 1.36, ROOM_DEPTH / 2]);
+      const { width, depth } = place;
+      const thick = 0.09;
+      for (const z of [-0.1, depth + 0.1]) shapes.box(color, [width + 0.2 + thick, 0.05, thick], [width / 2, 0.02, z]);
+      for (const x of [-0.1, width + 0.1]) shapes.box(color, [thick, 0.05, depth + 0.2], [x, 0.02, depth / 2]);
+      for (const x of [0, width]) shapes.box(color, [0.16, 0.055, depth + 0.16], [x, 1.36, depth / 2]);
       shapes.box(color, [width + 0.16, 0.055, 0.16], [width / 2, 1.36, 0]);
       this.frame = new Group();
       this.frame.add(new Mesh(shapes.build(), new MeshBasicMaterial({ vertexColors: true })));
@@ -328,7 +334,7 @@ export class OfficeScene {
         hit.x >= place.x &&
         hit.x <= place.x + place.width &&
         hit.z >= place.z - 0.2 &&
-        hit.z <= place.z + ROOM_DEPTH + 0.3
+        hit.z <= place.z + place.depth + 0.3
     )?.id;
   }
 
@@ -343,7 +349,7 @@ export class OfficeScene {
   /** Where the name of a room goes: on the floor in front of it */
   signSpot(id: string): TSpot | undefined {
     const place = this.rooms.get(id)?.place;
-    return place && this.spot(new Vector3(place.x + place.width / 2, 0, place.z + ROOM_DEPTH + 0.72));
+    return place && this.spot(new Vector3(place.x + place.width / 2, 0, place.z + place.depth + 0.72));
   }
 
   /** Where the face of a person goes */
@@ -356,7 +362,7 @@ export class OfficeScene {
   widthOf(id: string): number {
     const place = this.rooms.get(id)?.place;
     if (!place) return 0;
-    const z = place.z + ROOM_DEPTH;
+    const z = place.z + place.depth;
     const [left, right] = [place.x, place.x + place.width].map((x) => this.spot(new Vector3(x, 0, z)));
     return Math.hypot(right!.x - left!.x, right!.y - left!.y);
   }
@@ -421,7 +427,7 @@ export class OfficeScene {
   private build() {
     const key = JSON.stringify([
       this.plan,
-      this.seen.map(({ id, kind, access, isOn }) => [id, kind, access, isOn]),
+      this.seen.map(({ id, kind, access, isOn, isHall }) => [id, kind, access, isOn, isHall]),
       this.look.floor,
     ]);
     if (key === this.built) return;
@@ -440,13 +446,17 @@ export class OfficeScene {
     this.plan.places.forEach((place) => {
       const room = this.seen.find(({ id }) => id === place.id)!;
       const shapes = { solid: new Shapes(), screen: new Shapes(), glass: new Shapes() };
-      const seats = furnish(shapes, look.walls, { ...room, width: place.width });
+      const seats = furnish(shapes, look.walls, { ...room, width: place.width, depth: place.depth });
       const group = new Group();
       group.position.set(place.x, 0, place.z);
       const target = room.isOn ? 1 : 0;
       const lamp = { value: this.isCalm ? target : (lamps.get(place.id) ?? 0) };
-      const lampAt = new Vector3(place.x + place.width / 2, 2, place.z + ROOM_DEPTH / 2);
-      this.add(group, shapes.solid.build(), litBy(lampAt, look, lamp));
+      const lampAt = new Vector3(place.x + place.width / 2, 2, place.z + place.depth / 2);
+      this.add(
+        group,
+        shapes.solid.build(),
+        litBy(lampAt, Math.max(4.2, Math.hypot(place.width, place.depth) * 0.75), look, lamp)
+      );
       this.add(
         group,
         shapes.screen.build(),

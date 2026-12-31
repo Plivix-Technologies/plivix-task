@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import { format } from "date-fns";
 import { observer } from "mobx-react";
 import Link from "next/link";
-import { useParams, usePathname } from "next/navigation";
+import { useParams } from "next/navigation";
 import { Button } from "@makeplane/propel/components/button";
 import { setToast } from "@plane/blocks/toast";
 import { useAppRouter } from "@/hooks/use-app-router";
@@ -16,8 +16,13 @@ import type { TRoom, TRoomRequest, TSoonMeeting } from "@/services/office.servic
 import { showFailure } from "../form-dialog";
 import { call, useCall } from "./call";
 import { CallControls } from "./call-controls";
-import { PersonAvatar, ring, Sound } from "./parts";
+import { PersonAvatar, Sound } from "./parts";
+import { allowSound, playOnce, repeatSound } from "./sound";
+import { useIsRoomShown } from "./use-is-room-shown";
 import { useOffice } from "./use-office";
+
+/** How often a knock is heard while nobody answers */
+const TIMES = 6;
 
 const CARD = "pointer-events-auto w-full rounded-xl border border-subtle bg-surface-1 p-3 shadow-overlay-200";
 
@@ -43,7 +48,7 @@ function Card({ who, title, about, children }: { who?: string; title: string; ab
 export const OfficeHost = observer(function OfficeHost() {
   const { workspaceSlug: slug } = useParams();
   const workspaceSlug = slug?.toString() ?? "";
-  const isOfficePage = usePathname().replace(/\/$/, "") === `/${workspaceSlug}/office`;
+  const isRoomShown = useIsRoomShown(workspaceSlug);
   const router = useAppRouter();
   const { office, me, enter: goIn, refresh, personName, room: findRoom, placeName } = useOffice(workspaceSlug);
   const { call: current, knock } = useCall();
@@ -67,18 +72,23 @@ export const OfficeHost = observer(function OfficeHost() {
     return () => window.removeEventListener("pagehide", call.leave);
   }, []);
 
-  // A sound for each new knock, call and meeting
-  const heard = useRef(new Set<string>());
-  const news = [...requests, ...meetings].map(({ id }) => id).join(",");
-  useEffect(() => {
-    const fresh = news.split(",").filter((id) => id && !heard.current.has(id));
-    fresh.forEach((id) => heard.current.add(id));
-    if (fresh.length) ring();
-  }, [news]);
+  useEffect(allowSound, []);
+
+  // A knock and a call go on for a while, until someone answers
+  const knocking = requests.find(({ to_id }) => !to_id)?.id;
+  const calling = requests.find(({ to_id }) => to_id)?.id;
+  useEffect(() => (knocking ? repeatSound("knock", TIMES) : undefined), [knocking]);
+  useEffect(() => (calling ? repeatSound("ring", TIMES) : undefined), [calling]);
+  const soon = meetings.map(({ id }) => id).join(",");
+  useEffect(() => (soon ? repeatSound("ring", 1) : undefined), [soon]);
 
   // The answer to my own knock
   const mine = knock?.workspaceSlug === workspaceSlug ? knock.request : undefined;
   const answer = office && mine ? (office.requests.find(({ id }) => id === mine.id)?.status ?? "gone") : undefined;
+  // Who knocks hears it as well
+  useEffect(() => {
+    if (mine?.id) playOnce("knock");
+  }, [mine?.id]);
   const missed = useRef(0);
   useEffect(() => {
     if (!mine || !answer) return;
@@ -122,7 +132,7 @@ export const OfficeHost = observer(function OfficeHost() {
   };
 
   const inCall = current?.workspaceSlug === workspaceSlug ? current : undefined;
-  const isBarShown = !!inCall && !isOfficePage;
+  const isBarShown = !!inCall && !isRoomShown;
 
   return (
     <>

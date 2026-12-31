@@ -58,7 +58,8 @@ export class Shapes {
   soft(color: string, [width, height, depth]: number[], [x, y, z]: number[], radius = 0.05, turn?: TTurn) {
     const most = Math.min(width!, height!, depth!) / 2 - 0.001;
     this.add(
-      new RoundedBoxGeometry(width, height, depth, 2, Math.min(radius, most)),
+      // Only big soft things need more than one step for their edges
+      new RoundedBoxGeometry(width, height, depth, radius >= 0.08 ? 2 : 1, Math.min(radius, most)),
       color,
       x!,
       y! + height! / 2,

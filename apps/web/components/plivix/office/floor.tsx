@@ -6,9 +6,11 @@ import { lazy, Suspense, useState } from "react";
 import type { ReactNode } from "react";
 import { orderBy } from "lodash-es";
 import { observer } from "mobx-react";
+import { useSearchParams } from "next/navigation";
 import { VideoOutline, VolumeMaxOutline } from "@makeplane/propel/icons";
 import { ConfirmDialog } from "@plane/blocks/dialog";
 import { cn } from "@plane/utils";
+import { useAppRouter } from "@/hooks/use-app-router";
 import { officeService } from "@/services/office.service";
 import type { TRoom } from "@/services/office.service";
 import { showFailure } from "../form-dialog";
@@ -29,6 +31,8 @@ type RoomProps = { workspaceSlug: string; room: TRoom; onEdit: () => void; onDel
 const RoomCard = observer(function RoomCard({ workspaceSlug, room, onEdit, onDelete }: RoomProps) {
   const office = useOffice(workspaceSlug);
   const { enter, roomName, canManage } = office;
+  const router = useAppRouter();
+  const isFloorAsked = useSearchParams().has("floor");
   const [isBusy, setIsBusy] = useState(false);
   const { isHere, isOwnerAtDesk, isKnocking, mustKnock, isShut, visitors: people, status } = useRoomState(office)(room);
 
@@ -44,10 +48,10 @@ const RoomCard = observer(function RoomCard({ workspaceSlug, room, onEdit, onDel
         <h3 className="min-w-0 text-body-xs-semibold text-primary">
           <button
             type="button"
-            disabled={isShut || isHere || isBusy || isKnocking}
+            disabled={isShut || isBusy || isKnocking}
             onClick={async () => {
               setIsBusy(true);
-              await enter(room);
+              if ((await enter(room)) && isFloorAsked) router.push(`/${workspaceSlug}/office/`);
               setIsBusy(false);
             }}
             className="flex w-full items-center gap-1.5 text-left outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-accent-strong disabled:cursor-default"
@@ -55,7 +59,7 @@ const RoomCard = observer(function RoomCard({ workspaceSlug, room, onEdit, onDel
             {room.kind === "meeting" && <VideoOutline className="size-4 shrink-0 text-tertiary" />}
             {room.kind === "team" && <VolumeMaxOutline className="size-4 shrink-0 text-tertiary" />}
             <span className="truncate">{roomName(room)}</span>
-            {!isShut && !isHere && <span className="sr-only">: {mustKnock ? "knock" : "go in"}</span>}
+            {!isShut && <span className="sr-only">: {isHere ? "open" : mustKnock ? "knock" : "go in"}</span>}
           </button>
         </h3>
         <div className="relative z-1 flex items-center">
@@ -83,9 +87,9 @@ const RoomCard = observer(function RoomCard({ workspaceSlug, room, onEdit, onDel
       </div>
       <p className="flex items-center justify-between gap-2 text-caption-md-regular text-tertiary">
         <span className={cn("truncate", isHere && "text-accent-primary")}>{status}</span>
-        {!isShut && !isHere && !isKnocking && (
+        {!isShut && !isKnocking && (
           <span aria-hidden="true" className="shrink-0 text-caption-md-medium text-accent-primary">
-            {mustKnock ? "Knock" : "Go in"}
+            {isHere ? "Open" : mustKnock ? "Knock" : "Go in"}
           </span>
         )}
       </p>
@@ -93,13 +97,11 @@ const RoomCard = observer(function RoomCard({ workspaceSlug, room, onEdit, onDel
   );
 });
 
-function Rooms({ title, isNarrow, children }: { title: string; isNarrow: boolean; children: ReactNode }) {
+function Rooms({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section aria-label={title} className="flex flex-col gap-2">
       <h2 className="text-caption-md-semibold text-secondary">{title}</h2>
-      <ul className={cn("grid grid-cols-1 gap-3", !isNarrow && "sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4")}>
-        {children}
-      </ul>
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{children}</ul>
     </section>
   );
 }
@@ -107,12 +109,10 @@ function Rooms({ title, isNarrow, children }: { title: string; isNarrow: boolean
 /** All rooms of the office, and who is in them */
 export const Floor = observer(function Floor({
   workspaceSlug,
-  isNarrow,
   is3D,
   onNo3D,
 }: {
   workspaceSlug: string;
-  isNarrow: boolean;
   is3D: boolean;
   /** The browser can't draw in 3D */
   onNo3D: () => void;
@@ -156,15 +156,9 @@ export const Floor = observer(function Floor({
           <Floor3D workspaceSlug={workspaceSlug} onEdit={edit} onDelete={setDeleting} onNo3D={onNo3D} />
         </Suspense>
       ) : (
-        <div className={cn("flex flex-col gap-6 p-4", !isNarrow && "mx-auto max-w-6xl md:p-6")}>
-          {shared.length > 0 && (
-            <Rooms title="Rooms" isNarrow={isNarrow}>
-              {shared.map(card)}
-            </Rooms>
-          )}
-          <Rooms title="Offices" isNarrow={isNarrow}>
-            {offices.map(card)}
-          </Rooms>
+        <div className="mx-auto flex max-w-6xl flex-col gap-6 p-4 md:p-6">
+          {shared.length > 0 && <Rooms title="Rooms">{shared.map(card)}</Rooms>}
+          <Rooms title="Offices">{offices.map(card)}</Rooms>
         </div>
       )}
       <RoomDialog

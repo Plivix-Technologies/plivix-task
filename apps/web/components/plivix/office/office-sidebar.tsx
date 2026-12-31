@@ -19,6 +19,7 @@ import { useCall } from "./call";
 import { PersonAvatar } from "./parts";
 import { RoomDialog } from "./room-dialog";
 import { useMeetings } from "./use-meetings";
+import { floorUrl } from "./use-is-room-shown";
 import { useOffice } from "./use-office";
 
 const DAYS = 7;
@@ -92,7 +93,7 @@ export const OfficeSidebar = observer(function OfficeSidebar({ workspaceSlug }: 
       />
       <div className="flex flex-col gap-0.5">
         <SidebarRow
-          href={`${url}/`}
+          href={current ? floorUrl(workspaceSlug) : `${url}/`}
           icon={<BuildingOutline className="size-4" />}
           label="All rooms"
           isActive={!isMeetings}

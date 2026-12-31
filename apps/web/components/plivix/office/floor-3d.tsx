@@ -54,12 +54,15 @@ export const Floor3D = observer(function Floor3D({ workspaceSlug, onEdit, onDele
     ({ owner_id }) => owner_id !== me,
     ({ owner_id, name }) => (owner_id ? personName(owner_id).toLowerCase() : name.toLowerCase()),
   ]);
+  // The first room to talk is where the whole team fits, and new ones are as big as other rooms
+  const hall = office?.rooms.find(({ kind }) => kind === "team");
   const sceneRooms: TSceneRoom[] = rooms.map((room) => ({
     id: room.id,
     owner_id: room.owner_id,
     kind: room.kind,
     access: room.access,
     isOn: !stateOf(room).isEmpty,
+    isHall: room.id === hall?.id,
   }));
   const people: TScenePerson[] = rooms.flatMap((room) => {
     const { isOwnerAtDesk, visitors } = stateOf(room);
