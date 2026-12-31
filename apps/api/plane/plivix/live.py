@@ -52,6 +52,7 @@ from .models import (
     Team,
     Whiteboard,
 )
+from .monitor_notice import notice_of
 from .push import who_wants
 from .tasks import one_per_task
 
@@ -204,6 +205,7 @@ class LiveEndpoint(BaseAPIView):
                 "unread_mentions": inbox["unread_mentions"],
                 "newest": inbox["newest"],
                 "chat": chat_mark(slug, request.user),
+                "notice": notice_of(request.user),
             }
         )
 

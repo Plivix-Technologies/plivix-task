@@ -50,7 +50,11 @@ export type TLive = Record<"people" | "docs" | "goals" | "whiteboards" | "inbox"
   unread_mentions: number;
   /** When the last item came into the inbox */
   newest: string | null;
+  /** What Plivix Monitor asks of the person, until they close it */
+  notice: TNotice | null;
 };
+
+export type TNotice = { id: string; title: string; body: string; url: string };
 
 /** One line about a task that something happened to, and the items of the inbox that say so */
 export type TNews = { title: string; body: string; url: string; tag: string; ids: string[] };
@@ -256,6 +260,8 @@ class PlivixService extends APIService {
 
   news = (slug: string, since: string) =>
     this.send<TNews[]>(this.get(`/api/workspaces/${slug}/live/news/`, { params: { since } }));
+
+  closeNotice = (id: string) => this.send<void>(this.delete(`/api/users/me/monitor-notice/${id}/`));
 
   pushKey = () => this.send<{ public_key: string }>(this.get("/api/users/me/push-devices/"));
 

@@ -3,6 +3,8 @@
 """Sends a notification to the phones and browsers of people who want to hear about that kind of thing."""
 
 import json
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 
 from django.core.cache import cache
 
@@ -66,3 +68,22 @@ def push(user_ids, kind, make):
         except Exception as e:
             # One phone that can't be reached must not stop the others
             log_exception(e)
+
+
+def push_now(user_ids, message):
+    """Sends one message to every device of these people, and gives back how many took it for each person. It asks no
+    switch: it is for what a person has to know. All at the same time, because the one who asks waits for the answer."""
+    data = json.dumps(message).encode()
+    devices = list(PushDevice.objects.filter(created_by_id__in=user_ids, created_by__is_active=True))
+
+    def try_one(device):
+        try:
+            return send(device.endpoint, device.p256dh, device.auth, data)
+        except Exception as e:
+            log_exception(e)
+            return None
+
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        answers = list(pool.map(try_one, devices))
+    PushDevice.objects.filter(pk__in=[device.pk for device, ok in zip(devices, answers) if ok is False]).delete()
+    return Counter(device.created_by_id for device, ok in zip(devices, answers) if ok)

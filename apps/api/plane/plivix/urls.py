@@ -19,6 +19,7 @@ from .inbox import ClearInboxEndpoint
 from .live import LiveEndpoint, NewsEndpoint
 from .meetings import MeetingEndpoint
 from .monitor import TimeAccessEndpoint
+from .monitor_notice import MyNoticeEndpoint
 from .office import (
     InviteEndpoint,
     JoinEndpoint,
@@ -60,6 +61,7 @@ OFFICE = "workspaces/<str:slug>/office"
 urlpatterns = [
     path("users/me/push-devices/", PushDeviceEndpoint.as_view(), name="plivix-push-devices"),
     path("users/me/push-preferences/", PushPreferenceEndpoint.as_view(), name="plivix-push-preferences"),
+    path("users/me/monitor-notice/<str:notice_id>/", MyNoticeEndpoint.as_view(), name="plivix-monitor-notice"),
     path("workspaces/<str:slug>/live/", LiveEndpoint.as_view(), name="plivix-live"),
     path("workspaces/<str:slug>/live/news/", NewsEndpoint.as_view(), name="plivix-live-news"),
     path("workspaces/<str:slug>/hierarchy/", HierarchyEndpoint.as_view(), name="plivix-hierarchy"),
