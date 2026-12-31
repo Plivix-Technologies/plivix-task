@@ -10,6 +10,7 @@ RESTRICTED_WORKSPACE_SLUGS = [
     "god-mode",
     "installations",
     "invitations",
+    "about",
     "onboarding",
     "profile",
     "spaces",

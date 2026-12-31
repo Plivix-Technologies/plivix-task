@@ -5,7 +5,7 @@
  */
 
 import { observer } from "mobx-react";
-import { SOURCE_CODE_URL, WEB_BASE_URL } from "@plane/constants";
+import { WEB_BASE_URL } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 // plane internal packages
 import { Button } from "@makeplane/propel/components/button";
@@ -13,7 +13,7 @@ import { Icon } from "@makeplane/propel/components/icon";
 import { IconButton } from "@makeplane/propel/components/icon-button";
 import { Menu, MenuContent, MenuFooter, MenuLinkItem, MenuTrigger } from "@makeplane/propel/components/menu";
 import { Tooltip } from "@makeplane/propel/components/tooltip";
-import { ArrowNarrowLeftOutline, Github, HelpOutline, NewTabOutline, PagesOutline } from "@makeplane/propel/icons";
+import { ArrowNarrowLeftOutline, HelpOutline, InfoOutline, NewTabOutline, PagesOutline } from "@makeplane/propel/icons";
 import { cn, formatInstanceVersion } from "@plane/utils";
 import { ensureTrailingSlash } from "@/app/compat/next/helper";
 // hooks
@@ -27,9 +27,9 @@ const helpOptions = [
     Icon: PagesOutline,
   },
   {
-    name: "Source code",
-    href: SOURCE_CODE_URL,
-    Icon: Github,
+    name: "About",
+    href: `${WEB_BASE_URL}/about`,
+    Icon: InfoOutline,
   },
 ];
 

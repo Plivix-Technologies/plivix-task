@@ -11,14 +11,14 @@ import {
   ChevronRightOutline,
   DownloadOutline,
   DraftsOutline,
-  Github,
+  InfoOutline,
   LogOutOutline,
   SettingsOutline,
   StickyNoteOutline,
   UserPlusOutline,
 } from "@makeplane/propel/icons";
 import { setToast } from "@plane/blocks/toast";
-import { EUserPermissions, EUserPermissionsLevel, SOURCE_CODE_URL } from "@plane/constants";
+import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import { useUser, useUserPermissions } from "@/hooks/store/user";
 import { PushSwitch } from "../push-switch";
@@ -133,7 +133,7 @@ export const MoreSheet = observer(function MoreSheet({ isOpen, onClose }: { isOp
             />
           )}
           <Row label="Settings" icon={<SettingsOutline className="size-5" />} href={`${base}/settings`} />
-          <Row label="Source code" icon={<Github className="size-5" />} href={SOURCE_CODE_URL} isExternal />
+          <Row label="About" icon={<InfoOutline className="size-5" />} href="/about" />
         </Group>
         <Group>
           <button type="button" onClick={() => void handleSignOut()} className={ROW}>

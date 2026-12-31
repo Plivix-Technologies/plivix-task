@@ -17,6 +17,7 @@ export const RESTRICTED_URLS: string[] = [
   "god-mode",
   "installations",
   "invitations",
+  "about",
   "onboarding",
   "profile",
   "spaces",
