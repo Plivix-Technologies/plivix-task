@@ -201,7 +201,7 @@
       if (!/Android/.test(agent)) document.documentElement.classList.add(isApple ? "apple" : "computer");
 
       fetch("version.json", { cache: "no-store" })
-        .then((response) => response.json())
+        .then((response) => (response.ok ? response.json() : Promise.reject(response.status)))
         .then(({ versionCode, versionName, size }) => {
           // The number keeps a browser from giving an older file that it has kept
           document.getElementById("download").href = `/app/plivix-tasks.apk?v=${versionCode}`;

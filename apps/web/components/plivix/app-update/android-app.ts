@@ -39,6 +39,10 @@ export const androidAppVersion = () => {
   }
 };
 
+/** On an Android phone, outside of the Android app */
+export const canGetAndroidApp = () =>
+  typeof navigator !== "undefined" && /Android/.test(navigator.userAgent) && !androidAppVersion();
+
 /** Where a person with this version gets the new one. UpdateActivity in apps/android answers to the first. */
 export const updateLink = (version: number) =>
   version >= FIRST_WITH_UPDATES
