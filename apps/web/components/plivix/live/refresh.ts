@@ -56,8 +56,10 @@ const SIZE = 40;
 /** The finger has to move this far before it is clear where it goes */
 const SLOP = 6;
 
+/** Moving the cursor and selecting text, but only where the person is typing: a task's description fills its page */
+const TEXT = 'input, textarea, [contenteditable="true"]';
 const OWN_TOUCH =
-  'input, textarea, select, [contenteditable="true"], [role="menu"], [role="listbox"], [role="slider"], [role="separator"], nav[aria-label="Main"], header, canvas, iframe, [data-no-pull]';
+  'select, [role="menu"], [role="listbox"], [role="slider"], [role="separator"], nav[aria-label="Main"], header, canvas, iframe, [data-no-pull]';
 const WINDOW = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]';
 
 /** Nothing under the finger can scroll up any more */
@@ -135,6 +137,7 @@ export function watchPull({ refresh, className, top }: PullOptions): () => void 
       !isRefreshing() &&
       touched instanceof Element &&
       !touched.closest(OWN_TOUCH) &&
+      !touched.closest(TEXT)?.contains(document.activeElement) &&
       !document.querySelector(WINDOW) &&
       isAtTop(touched);
     start = isOurs ? { x: finger.clientX, y: finger.clientY } : null;
