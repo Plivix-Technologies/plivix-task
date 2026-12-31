@@ -16,6 +16,7 @@ from .chat_finds import FileEndpoint, SavedEndpoint, SearchEndpoint, ThreadReadE
 from .followers import FollowerEndpoint
 from .goals import GoalEndpoint, TargetEndpoint
 from .inbox import ClearInboxEndpoint
+from .live import LiveEndpoint, NewsEndpoint
 from .meetings import MeetingEndpoint
 from .monitor import TimeAccessEndpoint
 from .office import (
@@ -58,6 +59,8 @@ OFFICE = "workspaces/<str:slug>/office"
 urlpatterns = [
     path("users/me/push-devices/", PushDeviceEndpoint.as_view(), name="plivix-push-devices"),
     path("users/me/push-preferences/", PushPreferenceEndpoint.as_view(), name="plivix-push-preferences"),
+    path("workspaces/<str:slug>/live/", LiveEndpoint.as_view(), name="plivix-live"),
+    path("workspaces/<str:slug>/live/news/", NewsEndpoint.as_view(), name="plivix-live-news"),
     path("workspaces/<str:slug>/hierarchy/", HierarchyEndpoint.as_view(), name="plivix-hierarchy"),
     path(f"{PROJECT}/folders/", FolderEndpoint.as_view(http_method_names=["post"]), name="plivix-folders"),
     path(

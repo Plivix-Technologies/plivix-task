@@ -118,13 +118,15 @@ export class IssueAttachmentStore implements IIssueAttachmentStore {
 
   // actions
   addAttachments = (issueId: string, attachments: TIssueAttachment[]) => {
-    if (attachments && attachments.length > 0) {
-      const newAttachmentIds = attachments.map((attachment) => attachment.id);
-      runInAction(() => {
-        update(this.attachments, [issueId], (attachmentIds = []) => uniq(concat(attachmentIds, newAttachmentIds)));
-        attachments.forEach((attachment) => set(this.attachmentMap, attachment.id, attachment));
-      });
-    }
+    if (!attachments) return;
+    runInAction(() => {
+      attachments.forEach((attachment) => set(this.attachmentMap, attachment.id, attachment));
+      set(
+        this.attachments,
+        [issueId],
+        attachments.map(({ id }) => id)
+      );
+    });
   };
 
   fetchAttachments = async (workspaceSlug: string, projectId: string, issueId: string) => {

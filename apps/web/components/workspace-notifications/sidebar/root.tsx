@@ -12,6 +12,8 @@ import { Tab, Tabs, TabsList, TabsPanel } from "@makeplane/propel/components/tab
 import { NOTIFICATION_TABS } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import { cn, getNumberCount } from "@plane/utils";
+// components
+import { PushBanner } from "@/components/plivix/push-banner";
 // hooks
 import { useWorkspaceNotifications } from "@/hooks/store/notifications";
 import { useWorkspace } from "@/hooks/store/use-workspace";
@@ -91,6 +93,8 @@ export const NotificationsSidebarRoot = observer(function NotificationsSidebarRo
 
             <NotificationSidebarHeaderOptions />
           </div>
+
+          <PushBanner />
 
           {/* applied filters */}
           <AppliedFilters workspaceSlug={workspaceSlug.toString()} />

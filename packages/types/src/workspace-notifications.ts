@@ -37,6 +37,8 @@ export type TNotificationData = {
     verb: "created" | "updated" | "deleted";
     new_value: string | undefined;
     old_value: string | undefined;
+    /** Who or what the new value stands for, such as the person who was assigned */
+    new_identifier?: string | null;
   };
 };
 

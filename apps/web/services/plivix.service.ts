@@ -30,6 +30,20 @@ export type TPushPreferences = Record<
   boolean
 >;
 
+/** A short mark for each part of a workspace. Another mark means that something in that part changed. */
+export type TLive = Record<"people" | "docs" | "goals" | "whiteboards" | "inbox" | "chat", string> & {
+  /** By the id of the space */
+  tasks: Record<string, string>;
+  setup: Record<string, string>;
+  unread: number;
+  unread_mentions: number;
+  /** When the last item came into the inbox */
+  newest: string | null;
+};
+
+/** One line about a task that something happened to, and the items of the inbox that say so */
+export type TNews = { title: string; body: string; url: string; tag: string; ids: string[] };
+
 export type TPushDevice = { endpoint: string; p256dh: string; auth: string };
 
 export type TChecklistItem = {
@@ -212,6 +226,11 @@ class PlivixService extends APIService {
 
   deleteAutomation = (slug: string, projectId: string, id: string) =>
     this.send<void>(this.delete(`${spaceUrl(slug, projectId)}/automations/${id}/`));
+
+  live = (slug: string) => this.send<TLive>(this.get(`/api/workspaces/${slug}/live/`));
+
+  news = (slug: string, since: string) =>
+    this.send<TNews[]>(this.get(`/api/workspaces/${slug}/live/news/`, { params: { since } }));
 
   pushKey = () => this.send<{ public_key: string }>(this.get("/api/users/me/push-devices/"));
 

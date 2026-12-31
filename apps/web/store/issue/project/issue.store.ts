@@ -18,6 +18,7 @@ import type {
 // base class
 import type { IBaseIssuesStore } from "../helpers/base-issues.store";
 import { BaseIssuesStore } from "../helpers/base-issues.store";
+import type { TTaskSource } from "../helpers/base-issues.store";
 // services
 import type { IIssueRootStore } from "../root.store";
 import type { IProjectIssuesFilter } from "./filter.store";
@@ -83,7 +84,7 @@ export class ProjectIssues extends BaseIssuesStore implements IProjectIssues {
    * @param projectId
    */
   fetchParentStats = async (workspaceSlug: string, projectId?: string) => {
-    projectId && this.rootIssueStore.rootStore.projectRoot.project.fetchProjectDetails(workspaceSlug, projectId);
+    if (projectId) this.rootIssueStore.rootStore.projectRoot.project.fetchProjectDetails(workspaceSlug, projectId);
   };
 
   /** */
@@ -111,12 +112,15 @@ export class ProjectIssues extends BaseIssuesStore implements IProjectIssues {
         this.clear(!isExistingPaginationOptions); // clear while fetching from server.
       });
 
-      // get params from pagination options
-      const params = this.issueFilterStore?.getFilterParams(options, projectId, undefined, undefined, undefined);
-      // call the fetch issues API with the params
-      const response = await this.issueService.getIssues(workspaceSlug, projectId, params, {
-        signal: this.controller.signal,
-      });
+      const ask: TTaskSource["ask"] = (askedOptions, config) =>
+        this.issueService.getIssues(
+          workspaceSlug,
+          projectId,
+          this.issueFilterStore?.getFilterParams(askedOptions, projectId, undefined, undefined, undefined),
+          config
+        );
+      this.rememberSource(ask, workspaceSlug, projectId);
+      const response = await ask(options, { signal: this.controller.signal });
 
       // after fetching issues, call the base method to process the response further
       this.onfetchIssues(response, options, workspaceSlug, projectId, undefined, !isExistingPaginationOptions);

@@ -8,6 +8,7 @@
 import type { AxiosInstance, AxiosRequestConfig } from "axios";
 import { create } from "axios";
 import { normalizeAPIRequestURL } from "@plane/services";
+import { trackWrite } from "./writes";
 
 export abstract class APIService {
   protected baseURL: string;
@@ -68,19 +69,19 @@ export abstract class APIService {
   }
 
   post(url: string, data = {}, config: AxiosRequestConfig = {}) {
-    return this.axiosInstance.post(url, data, config);
+    return trackWrite(url, this.axiosInstance.post(url, data, config));
   }
 
   put(url: string, data = {}, config: AxiosRequestConfig = {}) {
-    return this.axiosInstance.put(url, data, config);
+    return trackWrite(url, this.axiosInstance.put(url, data, config));
   }
 
   patch(url: string, data = {}, config: AxiosRequestConfig = {}) {
-    return this.axiosInstance.patch(url, data, config);
+    return trackWrite(url, this.axiosInstance.patch(url, data, config));
   }
 
   delete(url: string, data?: any, config: AxiosRequestConfig = {}) {
-    return this.axiosInstance.delete(url, { data, ...config });
+    return trackWrite(url, this.axiosInstance.delete(url, { data, ...config }));
   }
 
   request(config = {}) {

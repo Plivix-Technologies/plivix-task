@@ -91,36 +91,30 @@ export const ProjectAuthWrapper = observer(function ProjectAuthWrapper(props: IP
   useSWR(
     currentUserData?.id ? PROJECT_MEMBER_PREFERENCES(projectId, currentProjectRole) : null,
     currentUserData?.id ? () => fetchProjectUserProperties(workspaceSlug, projectId) : null,
-    { revalidateIfStale: false, revalidateOnFocus: false }
+    { revalidateOnFocus: false }
   );
   // fetching project labels
   useSWR(PROJECT_LABELS(projectId, currentProjectRole), () => fetchProjectLabels(workspaceSlug, projectId), {
-    revalidateIfStale: false,
     revalidateOnFocus: false,
   });
   // fetching project members
   useSWR(PROJECT_MEMBERS(projectId, currentProjectRole), () => fetchProjectMembers(workspaceSlug, projectId), {
-    revalidateIfStale: false,
     revalidateOnFocus: false,
   });
   // fetching project states
   useSWR(PROJECT_STATES(projectId, currentProjectRole), () => fetchProjectStates(workspaceSlug, projectId), {
-    revalidateIfStale: false,
     revalidateOnFocus: false,
   });
   // fetching project intake state
   useSWR(PROJECT_INTAKE_STATE(projectId, currentProjectRole), () => fetchProjectIntakeState(workspaceSlug, projectId), {
-    revalidateIfStale: false,
     revalidateOnFocus: false,
   });
   // fetching project estimates
   useSWR(PROJECT_ESTIMATES(projectId, currentProjectRole), () => getProjectEstimates(workspaceSlug, projectId), {
-    revalidateIfStale: false,
     revalidateOnFocus: false,
   });
   // fetching project cycles
   useSWR(PROJECT_ALL_CYCLES(projectId, currentProjectRole), () => fetchAllCycles(workspaceSlug, projectId), {
-    revalidateIfStale: false,
     revalidateOnFocus: false,
   });
   // fetching project modules
@@ -129,11 +123,10 @@ export const ProjectAuthWrapper = observer(function ProjectAuthWrapper(props: IP
     async () => {
       await Promise.all([fetchModulesSlim(workspaceSlug, projectId), fetchModules(workspaceSlug, projectId)]);
     },
-    { revalidateIfStale: false, revalidateOnFocus: false }
+    { revalidateOnFocus: false }
   );
   // fetching project views
   useSWR(PROJECT_VIEWS(projectId, currentProjectRole), () => fetchViews(workspaceSlug, projectId), {
-    revalidateIfStale: false,
     revalidateOnFocus: false,
   });
 

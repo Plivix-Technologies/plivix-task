@@ -11,6 +11,7 @@ import type { TLoader, IssuePaginationOptions, TIssuesResponse, ViewFlags, TBulk
 // types
 import type { IBaseIssuesStore } from "../helpers/base-issues.store";
 import { BaseIssuesStore } from "../helpers/base-issues.store";
+import type { TTaskSource } from "../helpers/base-issues.store";
 import type { IIssueRootStore } from "../root.store";
 import type { IArchivedIssuesFilter } from "./filter.store";
 
@@ -77,7 +78,7 @@ export class ArchivedIssues extends BaseIssuesStore implements IArchivedIssues {
    * @param projectId
    */
   fetchParentStats = async (workspaceSlug: string, projectId?: string) => {
-    projectId && this.rootIssueStore.rootStore.projectRoot.project.fetchProjectDetails(workspaceSlug, projectId);
+    if (projectId) this.rootIssueStore.rootStore.projectRoot.project.fetchProjectDetails(workspaceSlug, projectId);
   };
 
   /** */
@@ -105,12 +106,15 @@ export class ArchivedIssues extends BaseIssuesStore implements IArchivedIssues {
       });
       this.clear(!isExistingPaginationOptions);
 
-      // get params from pagination options
-      const params = this.issueFilterStore?.getFilterParams(options, projectId, undefined, undefined, undefined);
-      // call the fetch issues API with the params
-      const response = await this.issueArchiveService.getArchivedIssues(workspaceSlug, projectId, params, {
-        signal: this.controller.signal,
-      });
+      const ask: TTaskSource["ask"] = (askedOptions, config) =>
+        this.issueArchiveService.getArchivedIssues(
+          workspaceSlug,
+          projectId,
+          this.issueFilterStore?.getFilterParams(askedOptions, projectId, undefined, undefined, undefined),
+          config
+        );
+      this.rememberSource(ask, workspaceSlug, projectId);
+      const response = await ask(options, { signal: this.controller.signal });
 
       // after fetching issues, call the base method to process the response further
       this.onfetchIssues(response, options, workspaceSlug, projectId, undefined, !isExistingPaginationOptions);

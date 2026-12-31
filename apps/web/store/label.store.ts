@@ -11,6 +11,7 @@ import { computedFn } from "mobx-utils";
 import type { IIssueLabel, IIssueLabelTree } from "@plane/types";
 // helpers
 import { buildTree } from "@plane/utils";
+import { forgetGone } from "./forget-gone";
 // services
 import { IssueLabelService } from "@/services/issue";
 // store
@@ -163,6 +164,7 @@ export class LabelStore implements ILabelStore {
   fetchProjectLabels = async (workspaceSlug: string, projectId: string) =>
     await this.issueLabelService.getProjectLabels(workspaceSlug, projectId).then((response) => {
       runInAction(() => {
+        forgetGone(this.labelMap, projectId, response);
         response.forEach((label) => {
           set(this.labelMap, [label.id], label);
         });
@@ -304,6 +306,7 @@ export class LabelStore implements ILabelStore {
       runInAction(() => {
         delete this.labelMap[labelId];
       });
+      return undefined;
     });
   };
 }

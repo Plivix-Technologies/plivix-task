@@ -20,6 +20,7 @@ import type {
 import type { DistributionUpdates } from "@plane/utils";
 import { orderCycles, shouldFilterCycle, getDate, updateDistribution } from "@plane/utils";
 // helpers
+import { forgetGone } from "./forget-gone";
 // services
 import { CycleService } from "@/services/cycle.service";
 import { CycleArchiveService } from "@/services/cycle_archive.service";
@@ -413,9 +414,10 @@ export class CycleStore implements ICycleStore {
    */
   fetchAllCycles = async (workspaceSlug: string, projectId: string) => {
     try {
-      this.loader = true;
+      if (!this.fetchedMap[projectId]) this.loader = true;
       await this.cycleService.getCyclesWithParams(workspaceSlug, projectId).then((response) => {
         runInAction(() => {
+          forgetGone(this.cycleMap, projectId, response);
           response.forEach((cycle) => {
             set(this.cycleMap, [cycle.id], cycle);
             if (cycle.status?.toLowerCase() === "current") {
@@ -624,6 +626,7 @@ export class CycleStore implements ICycleStore {
         delete this.activeCycleIdMap[cycleId];
         if (this.rootStore.favorite.entityMap[cycleId]) this.rootStore.favorite.removeFavoriteFromStore(cycleId);
       });
+      return undefined;
     });
 
   /**
@@ -695,6 +698,7 @@ export class CycleStore implements ICycleStore {
           set(this.cycleMap, [cycleId, "archived_at"], response.archived_at);
           if (this.rootStore.favorite.entityMap[cycleId]) this.rootStore.favorite.removeFavoriteFromStore(cycleId);
         });
+        return undefined;
       })
       .catch((error) => {
         console.error("Failed to archive cycle in cycle store", error);
@@ -717,6 +721,7 @@ export class CycleStore implements ICycleStore {
         runInAction(() => {
           set(this.cycleMap, [cycleId, "archived_at"], null);
         });
+        return undefined;
       })
       .catch((error) => {
         console.error("Failed to restore cycle in cycle store", error);

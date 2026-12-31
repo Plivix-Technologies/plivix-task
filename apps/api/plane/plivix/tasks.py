@@ -62,26 +62,32 @@ def describe(notification):
 IMPORTANCE = (Kind.MENTIONS, Kind.ASSIGNED, Kind.COMMENTS, Kind.CHANGES)
 
 
-@shared_task
-def push_notifications(notification_ids):
-    """Sends new inbox items to the phones and browsers of their receivers: one message for each person and task."""
-    notifications = Notification.objects.filter(id__in=notification_ids).select_related("workspace", "triggered_by")
+def one_per_task(notifications):
+    """The one thing that a person should hear about each task: its kind, what a message says, and the inbox item."""
     chosen = {}
-    for notification in notifications.order_by("created_at"):
+    for notification in notifications:
         kind, body = describe(notification)
         key = (notification.receiver_id, notification.entity_identifier)
         if key not in chosen or IMPORTANCE.index(kind) <= IMPORTANCE.index(chosen[key][0]):
             chosen[key] = (kind, body, notification)
 
-    for (receiver_id, task_id), (kind, body, notification) in chosen.items():
+    for kind, body, notification in chosen.values():
         issue = (notification.data or {}).get("issue", {})
         message = {
             "title": issue.get("name") or "Plivix Tasks",
             "body": body,
             "url": f"/{notification.workspace.slug}/browse/{issue.get('identifier')}-{issue.get('sequence_id')}/",
-            "tag": str(task_id),
+            "tag": str(notification.entity_identifier),
         }
-        push([receiver_id], kind, lambda person, message=message: message)
+        yield kind, message, notification
+
+
+@shared_task
+def push_notifications(notification_ids):
+    """Sends new inbox items to the phones and browsers of their receivers: one message for each person and task."""
+    notifications = Notification.objects.filter(id__in=notification_ids).select_related("workspace", "triggered_by")
+    for kind, message, notification in one_per_task(notifications.order_by("created_at")):
+        push([notification.receiver_id], kind, lambda person, message=message: message)
 
 
 @shared_task

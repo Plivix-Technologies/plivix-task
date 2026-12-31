@@ -88,10 +88,6 @@ type Props = {
    */
   setIsSubmitting: (initialValue: TNameDescriptionLoader) => void;
   /**
-   * @description SWR description, use it only if you want to sync changes in realtime(pseudo realtime)
-   */
-  swrDescription?: string | null | undefined;
-  /**
    * @description Workspace slug, this will be used to get the workspace details
    */
   workspaceSlug: string;
@@ -119,7 +115,6 @@ export const DescriptionInput = observer(function DescriptionInput(props: Props)
     placeholder,
     projectId,
     setIsSubmitting,
-    swrDescription,
     workspaceSlug,
   } = props;
   // states
@@ -128,6 +123,9 @@ export const DescriptionInput = observer(function DescriptionInput(props: Props)
     description_html: initialValue?.trim() ?? "",
     isMigrationUpdate: false,
   });
+  // what someone else wrote meanwhile
+  const [remoteDescription, setRemoteDescription] = useState<string | null>(null);
+  const shownEntityId = useRef(entityId);
   // ref to track if there are unsaved changes
   const hasUnsavedChanges = useRef(false);
   // ref to track last saved content (to skip onChange when content hasn't actually changed)
@@ -140,7 +138,7 @@ export const DescriptionInput = observer(function DescriptionInput(props: Props)
   // translation
   const { t } = useTranslation();
   // form info
-  const { handleSubmit, reset, control, setValue } = useForm<TFormData>({
+  const { handleSubmit, reset, control, setValue, getValues } = useForm<TFormData>({
     defaultValues: {
       id: entityId,
       description_html: initialValue?.trim() ?? "",
@@ -168,6 +166,12 @@ export const DescriptionInput = observer(function DescriptionInput(props: Props)
   useEffect(() => {
     if (!entityId) return;
     const normalizedValue = initialValue?.trim() === "" ? "<p></p>" : (initialValue ?? "<p></p>");
+    const isSameEntity = shownEntityId.current === entityId;
+    shownEntityId.current = entityId;
+    const isNew = normalizedValue !== getValues("description_html") && normalizedValue !== lastSavedContent.current;
+    // What is being written here is never replaced
+    if (isSameEntity && isNew && hasUnsavedChanges.current) return;
+    setRemoteDescription(isSameEntity && isNew ? normalizedValue : null);
     // Update last saved content when entity/initialValue changes
     lastSavedContent.current = normalizedValue;
     reset({
@@ -182,7 +186,7 @@ export const DescriptionInput = observer(function DescriptionInput(props: Props)
     });
     // Reset unsaved changes flag when form is reset
     hasUnsavedChanges.current = false;
-  }, [entityId, initialValue, reset]);
+  }, [entityId, initialValue, reset, getValues]);
 
   // ADDING handleDescriptionFormSubmit TO DEPENDENCY ARRAY PRODUCES ADVERSE EFFECTS
   // TODO: Verify the exhaustive-deps warning
@@ -237,7 +241,7 @@ export const DescriptionInput = observer(function DescriptionInput(props: Props)
           issueSequenceId={issueSequenceId}
           disabledExtensions={disabledExtensions}
           initialValue={localDescription.description_html ?? "<p></p>"}
-          value={swrDescription ?? null}
+          value={remoteDescription}
           workspaceSlug={workspaceSlug}
           workspaceId={workspaceDetails.id}
           projectId={projectId}
@@ -245,6 +249,7 @@ export const DescriptionInput = observer(function DescriptionInput(props: Props)
           onChange={(description_json, description_html, options) => {
             if (description_html === lastSavedContent.current) return;
             setIsSubmitting("submitting");
+            setRemoteDescription(null);
             onChange(description_html);
             setValue("isMigrationUpdate", !!options?.isMigrationUpdate);
             setValue("description_json", description_json);
