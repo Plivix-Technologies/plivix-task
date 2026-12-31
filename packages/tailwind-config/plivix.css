@@ -260,6 +260,46 @@
   }
 }
 
+/*
+ * The installed app behaves like an app: a button to refresh, no flash on a tap, the page can't be pulled off its
+ * frame, and the names on buttons are not selected by a long press.
+ */
+@layer components {
+  .plivix-only-installed {
+    display: none;
+  }
+}
+
+@media (display-mode: standalone) {
+  .plivix-only-installed {
+    display: inline-flex;
+  }
+
+  .plivix-only-browser {
+    display: none !important;
+  }
+
+  html,
+  body {
+    overscroll-behavior: none;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .plivix-chrome,
+  .phone-tab-bar,
+  nav,
+  button {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .phone-tab-bar a,
+  .plivix-chrome a {
+    -webkit-touch-callout: none;
+  }
+}
+
 /* iPhones zoom into a page when a field has text smaller than this. */
 @media (max-width: 767px) and (pointer: coarse) {
   input,

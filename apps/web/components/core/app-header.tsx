@@ -10,6 +10,7 @@ import { observer } from "mobx-react";
 import { Row } from "@plane/blocks/layout";
 // components
 import { cn } from "@plane/utils";
+import { RefreshButton } from "@/components/plivix/live/refresh-button";
 import { useIsPhone } from "@/components/plivix/use-is-phone";
 import { ExtendedAppHeader } from "@/components/common/extended-app-header";
 
@@ -37,6 +38,7 @@ export const AppHeader = observer(function AppHeader(props: AppHeaderProps) {
         )}
       >
         <ExtendedAppHeader header={header} hasBackButton={hasBackButton} />
+        {isPhone && !hasBackButton && <RefreshButton className="-mr-2" />}
       </Row>
       {/* eslint-disable-next-line oxc/const-comparisons */}
       {mobileHeader && mobileHeader}

@@ -13,7 +13,8 @@ export function PhoneBackButton() {
   const { workspaceSlug } = useParams();
   const pathname = usePathname().replace(/\/$/, "");
   const navigate = useNavigate();
-  const base = `/${workspaceSlug}`;
+  // The settings of an account belong to no workspace
+  const base = workspaceSlug ? `/${workspaceSlug}` : "";
   if ([base, `${base}/my-work`, `${base}/notifications`].includes(pathname)) return null;
 
   const goBack = () => {

@@ -60,7 +60,10 @@ export const PagesListHeaderRoot = observer(function PagesListHeaderRoot(props: 
 
   return (
     <>
-      <Header variant={EHeaderVariant.SECONDARY}>
+      <Header
+        variant={EHeaderVariant.SECONDARY}
+        className="max-md:h-auto max-md:flex-wrap max-md:justify-between max-md:py-2"
+      >
         <Header.LeftItem>
           <PageTabNavigation workspaceSlug={workspaceSlug} projectId={projectId} pageType={pageType} />
         </Header.LeftItem>
