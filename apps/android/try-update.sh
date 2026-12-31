@@ -42,7 +42,8 @@ wait_and_tap() {
 
 adb uninstall $app > /dev/null 2>&1 || true
 adb install "$old"
-adb shell pm grant $app android.permission.POST_NOTIFICATIONS
+# Android 12 and older do not know this permission
+adb shell pm grant $app android.permission.POST_NOTIFICATIONS > /dev/null 2>&1 || true
 before=$(version)
 # The name that the icon on the home screen has since version 1.1
 adb shell am start -W -n $app/com.google.androidbrowserhelper.trusted.LauncherActivity
