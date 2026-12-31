@@ -17,6 +17,7 @@ import {
 import { Button } from "@makeplane/propel/components/button";
 import { Icon } from "@makeplane/propel/components/icon";
 import { IconButton } from "@makeplane/propel/components/icon-button";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@makeplane/propel/components/menu";
 import { ConfirmDialog } from "@plane/blocks/dialog";
 import { plivixService } from "@/services/plivix.service";
 import type { TOrgPerson } from "@/services/plivix.service";
@@ -52,6 +53,7 @@ export const OrgChartPage = observer(function OrgChartPage({ workspaceSlug }: { 
   const found = words
     ? people.filter((person) => `${nameOf(person)} ${person.title}`.toLowerCase().includes(words)).map(({ id }) => id)
     : [];
+  const managers = [...new Set(people.flatMap((person) => person.manager_id ?? []))];
   const [firstFound] = found;
   // A search also finds who is in a part that is closed
   const open = new Set(found.flatMap((id) => managersOf(people, id)));
@@ -64,7 +66,7 @@ export const OrgChartPage = observer(function OrgChartPage({ workspaceSlug }: { 
     if (width) setZoom(Math.min(1, Math.max(smallest, area.current.clientWidth / width)));
     // With the person at the top in the middle
     requestAnimationFrame(() =>
-      area.current?.querySelector("[data-org-card]")?.scrollIntoView({ block: "end", inline: "center" })
+      area.current?.querySelector('[data-org-card="company"]')?.scrollIntoView({ block: "end", inline: "center" })
     );
   };
 
@@ -110,7 +112,7 @@ export const OrgChartPage = observer(function OrgChartPage({ workspaceSlug }: { 
     const { target, currentTarget } = event;
     // The menu of a card is elsewhere in the page, but its events come here too
     const isBackground =
-      target instanceof Element && currentTarget.contains(target) && !target.closest("[data-org-card]");
+      target instanceof Element && currentTarget.contains(target) && !target.closest("[data-org-card], button");
     if (event.pointerType !== "mouse" || event.button !== 0 || !isBackground) return;
     pan.current = { x: event.clientX, y: event.clientY };
     currentTarget.setPointerCapture(event.pointerId);
@@ -128,17 +130,49 @@ export const OrgChartPage = observer(function OrgChartPage({ workspaceSlug }: { 
       actions={
         <>
           {hasPeople && (
-            <label className="flex h-8 w-32 items-center gap-2 rounded-md border border-strong bg-surface-1 px-2 focus-within:border-accent-strong md:w-48">
+            <label className="flex h-8 w-32 items-center gap-2 rounded-md border border-subtle bg-surface-1 px-2 focus-within:border-accent-strong md:w-56">
               <SearchOutline className="size-4 shrink-0 text-tertiary" aria-hidden="true" />
               <input
                 type="search"
                 aria-label="Search people"
-                placeholder="Search people"
+                placeholder="Jump to person"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 className="w-full min-w-0 bg-transparent text-body-xs-regular text-primary outline-none placeholder:text-placeholder"
               />
             </label>
+          )}
+          {canEdit && chart && hasPeople && (
+            <span className="hidden md:block">
+              <Menu>
+                <MenuTrigger
+                  render={
+                    <Button
+                      variant="secondary"
+                      size="md"
+                      stretch="auto"
+                      icon={<Icon icon={chart.is_shared ? MembersOutline : LockOutline} />}
+                      label={chart.is_shared ? "All members" : "Only admins"}
+                    />
+                  }
+                />
+                <MenuContent side="bottom" align="end">
+                  {chart.is_shared ? (
+                    <MenuItem
+                      icon={<Icon icon={LockOutline} />}
+                      label="Hide from members"
+                      onClick={() => void share(false).catch(showFailure)}
+                    />
+                  ) : (
+                    <MenuItem
+                      icon={<Icon icon={MembersOutline} />}
+                      label="Share with members"
+                      onClick={() => setConfirm({ kind: "share" })}
+                    />
+                  )}
+                </MenuContent>
+              </Menu>
+            </span>
           )}
           {canEdit && (
             <Button
@@ -178,23 +212,6 @@ export const OrgChartPage = observer(function OrgChartPage({ workspaceSlug }: { 
         }
       />
       <div className="relative flex size-full flex-col">
-        {canEdit && chart && hasPeople && (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-subtle px-5 py-2 text-body-xs-regular text-secondary">
-            {chart.is_shared ? (
-              <MembersOutline className="size-4 text-tertiary" aria-hidden="true" />
-            ) : (
-              <LockOutline className="size-4 text-tertiary" aria-hidden="true" />
-            )}
-            <span>{chart.is_shared ? "All members can see this." : "Only admins can see this."}</span>
-            <Button
-              variant="secondary"
-              size="sm"
-              stretch="auto"
-              label={chart.is_shared ? "Hide from members" : "Share with members"}
-              onClick={() => (chart.is_shared ? void share(false).catch(showFailure) : setConfirm({ kind: "share" }))}
-            />
-          </div>
-        )}
         {!!error && !chart && <p className="p-5 text-body-xs-regular text-danger-primary">It could not be loaded.</p>}
         {chart && !hasPeople && (
           <div className="flex flex-1 flex-col items-center justify-center gap-1 p-5 text-center">
@@ -216,9 +233,9 @@ export const OrgChartPage = observer(function OrgChartPage({ workspaceSlug }: { 
             onPointerMove={movePan}
             onPointerUp={() => (pan.current = null)}
             onPointerCancel={() => (pan.current = null)}
-            className="vertical-scrollbar horizontal-scrollbar scrollbar-md min-h-0 flex-1 cursor-grab overflow-auto active:cursor-grabbing"
+            className="vertical-scrollbar horizontal-scrollbar scrollbar-md min-h-0 flex-1 cursor-grab overflow-auto bg-[radial-gradient(var(--border-subtle)_1px,transparent_1px)] bg-size-[20px_20px] active:cursor-grabbing"
           >
-            <div ref={drawing} className="mx-auto w-max p-8 pb-20" style={{ zoom }}>
+            <div ref={drawing} className="mx-auto w-max px-12 pt-10 pb-24" style={{ zoom }}>
               <OrgChart
                 workspaceSlug={workspaceSlug}
                 nodes={treeOf(people)}
@@ -237,7 +254,7 @@ export const OrgChartPage = observer(function OrgChartPage({ workspaceSlug }: { 
                         onMove: (id, managerId) => void move(id, managerId),
                         canMove: (id, managerId) =>
                           people.find((person) => person.id === id)?.manager_id !== managerId &&
-                          !withEveryoneBelow(people, id).includes(managerId),
+                          !(managerId && withEveryoneBelow(people, id).includes(managerId)),
                       }
                     : undefined
                 }
@@ -245,8 +262,17 @@ export const OrgChartPage = observer(function OrgChartPage({ workspaceSlug }: { 
             </div>
           </div>
         )}
+        {managers.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setClosed(closed.length ? [] : managers)}
+            className="absolute right-4 bottom-4 z-2 h-8 rounded-md border border-subtle bg-surface-1 px-3 text-body-xs-medium text-secondary hover:text-primary"
+          >
+            {closed.length ? "Expand all" : "Collapse all"}
+          </button>
+        )}
         {hasPeople && (
-          <div className="absolute bottom-4 left-4 z-2 flex items-center rounded-lg border border-subtle bg-surface-1 p-1 shadow-raised-100">
+          <div className="absolute bottom-4 left-4 z-2 flex items-center rounded-md border border-subtle bg-surface-1 p-0.5">
             <IconButton
               variant="ghost"
               size="sm"
