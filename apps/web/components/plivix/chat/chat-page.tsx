@@ -45,6 +45,7 @@ import type { TPanel } from "./channel-panel";
 import { ChatDialog } from "./chat-dialog";
 import type { TChatDialog } from "./chat-dialog";
 import { showFailure } from "../form-dialog";
+import { clearNotifications } from "../push";
 import { Composer } from "./composer";
 import { ForwardDialog } from "./forward-dialog";
 import { MessageList } from "./message-list";
@@ -106,7 +107,9 @@ const Conversation = observer(function Conversation({
   // Everything that came in while the person looks at it is read
   useEffect(() => {
     const read = () => {
-      if (document.visibilityState !== "visible" || isKeptUnread || !channel.is_member || !newest) return;
+      if (document.visibilityState !== "visible") return;
+      clearNotifications(channel.id).catch(() => {});
+      if (isKeptUnread || !channel.is_member || !newest) return;
       if (!channel.unread && !channel.unread_mentions) return;
       const last = channel.last_message_at ?? newest;
       void markRead(channel, new Date(last) > new Date(newest) ? last : newest);

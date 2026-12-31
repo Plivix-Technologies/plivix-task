@@ -2,7 +2,10 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { useContext, useEffect } from "react";
 import useSWR from "swr";
+import { getValueFromLocalStorage, setValueIntoLocalStorage } from "@/hooks/use-local-storage";
+import { StoreContext } from "@/lib/store-context";
 import { plivixService } from "@/services/plivix.service";
 
 export type TPushState =
@@ -23,15 +26,20 @@ const readState = async (): Promise<TPushState> => {
   return Notification.permission === "granted" && (await getSubscription()) ? "on" : "off";
 };
 
-const start = async () => {
-  // Safari only asks when this is the first thing after the tap
-  if ((await Notification.requestPermission()) !== "granted") return;
+/** Who turned notifications on here. It outlasts signing out, so that they are back when this person signs in again. */
+const WANTED_BY = "plivix_push_wanted_by";
+
+/** Tells the server about this browser. Also for one that it knows already: that changes nothing. */
+const register = async () => {
+  const known = await getSubscription();
   const registration = await navigator.serviceWorker.ready;
   const { public_key } = await plivixService.pushKey();
-  const subscription = await registration.pushManager.subscribe({
-    userVisibleOnly: true,
-    applicationServerKey: public_key,
-  });
+  const subscription =
+    known ??
+    (await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: public_key,
+    }));
   const { endpoint, keys } = subscription.toJSON();
   try {
     await plivixService.addPushDevice({
@@ -40,9 +48,21 @@ const start = async () => {
       auth: keys?.auth ?? "",
     });
   } catch (error) {
-    await subscription.unsubscribe();
+    if (!known) await subscription.unsubscribe();
     throw error;
   }
+};
+
+const start = async () => {
+  // Safari only asks when this is the first thing after the tap
+  if ((await Notification.requestPermission()) === "granted") await register();
+};
+
+/** Takes away the notifications about something that the person has just seen */
+export const clearNotifications = async (tag: string) => {
+  if (!("serviceWorker" in navigator)) return;
+  const shown = await (await navigator.serviceWorker.getRegistration())?.getNotifications({ tag });
+  shown?.forEach((notification) => notification.close());
 };
 
 /** Also called when a person signs out, so a shared device never shows their notifications. */
@@ -55,13 +75,34 @@ export const stopPush = async () => {
 
 /** The notifications of this one device. */
 export const usePush = () => {
+  const { user } = useContext(StoreContext);
   const { data: state, mutate } = useSWR("PLIVIX_PUSH_STATE", readState);
   const setIsOn = async (isOn: boolean) => {
     try {
       await (isOn ? start() : stopPush());
+      setValueIntoLocalStorage(WANTED_BY, isOn ? (user.data?.id ?? null) : null);
     } finally {
       await mutate();
     }
   };
   return { state, setIsOn } as const;
+};
+
+/**
+ * Once for each time that the app starts: turns notifications on again for a person who had them here. Browsers and
+ * the server forget a device now and then, and signing out ends them too.
+ */
+export const useKeepPush = (userId: string | undefined) => {
+  const { mutate } = useSWR("PLIVIX_PUSH_STATE", readState);
+  useEffect(() => {
+    if (!userId || !isSupported() || Notification.permission !== "granted") return;
+    const keep = async () => {
+      if (await getSubscription()) setValueIntoLocalStorage(WANTED_BY, userId);
+      else if (getValueFromLocalStorage(WANTED_BY, null) !== userId) return;
+      await register();
+      await mutate();
+    };
+    // The next start tries again
+    keep().catch(() => {});
+  }, [userId, mutate]);
 };
