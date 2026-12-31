@@ -12,6 +12,11 @@ to get its source, which this public repository does). Never commit a password o
 3. It then writes the new image names to the branch `deploy`. Dokploy follows that branch and
    pulls the images. Don't edit `deploy` by hand.
 
+People keep working during a release. `plane-proxy` stays up, and while a service is replaced, requests
+wait up to a minute for the new one; after that, a page says that Tasks is updating and opens again by
+itself. Only a change to the routes (`caddyfile` in the compose file) replaces `plane-proxy` too: then the
+whole site is away for a few seconds, with Traefik's bare "404 page not found". Save those for a quiet hour.
+
 To go back to an earlier version, revert the commit on `main`. A change to the database
 (a Django migration) isn't undone by that.
 
@@ -58,6 +63,8 @@ What Plivix added sits in its own files, so a newer Plane touches as little of i
   in `/api/v1`: reads every space of one workspace, and changes only the links of tasks), `components/plivix/time`. See below.
   `monitor_notice.py` delivers what the Monitor asks of people, such as to start their timer: to their devices, and as a
   card in the open app for two hours (`live/monitor-notice.tsx`).
+- Details of people: `people.py`, `components/plivix/people`. An admin edits the names, picture and job title of a
+  member. Not the email or password, and not the names of someone who is also in a workspace the admin doesn't manage.
 - Time: opens Plivix Monitor. Its address, `VITE_TIME_TRACKING_URL`, is set in `plivix-release.yml` and goes into the build.
 - Notifications on phones: `web_push.py`. Its key comes from `SECRET_KEY`: with a new `SECRET_KEY`, people turn
   notifications on again.

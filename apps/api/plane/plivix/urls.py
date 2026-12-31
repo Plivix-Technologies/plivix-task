@@ -29,6 +29,7 @@ from .office import (
     RoomEndpoint,
 )
 from .org_chart import OrgChartEndpoint, OrgPersonEndpoint
+from .people import PersonEndpoint, PersonPictureEndpoint
 from .task_views import (
     AutomationEndpoint,
     ChecklistEndpoint,
@@ -64,6 +65,12 @@ urlpatterns = [
     path("users/me/monitor-notice/<str:notice_id>/", MyNoticeEndpoint.as_view(), name="plivix-monitor-notice"),
     path("workspaces/<str:slug>/live/", LiveEndpoint.as_view(), name="plivix-live"),
     path("workspaces/<str:slug>/live/news/", NewsEndpoint.as_view(), name="plivix-live-news"),
+    path("workspaces/<str:slug>/people/<uuid:user_id>/", PersonEndpoint.as_view(), name="plivix-person"),
+    path(
+        "workspaces/<str:slug>/people/<uuid:user_id>/picture/",
+        PersonPictureEndpoint.as_view(),
+        name="plivix-person-picture",
+    ),
     path("workspaces/<str:slug>/hierarchy/", HierarchyEndpoint.as_view(), name="plivix-hierarchy"),
     path(f"{PROJECT}/folders/", FolderEndpoint.as_view(http_method_names=["post"]), name="plivix-folders"),
     path(

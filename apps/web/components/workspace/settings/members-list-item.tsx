@@ -21,6 +21,7 @@ import { useWorkspace } from "@/hooks/store/use-workspace";
 import { useUser, useUserPermissions, useUserSettings } from "@/hooks/store/user";
 import { useAppRouter } from "@/hooks/use-app-router";
 // plane web imports
+import { PersonDialog } from "@/components/plivix/people/person-dialog";
 import { useMemberColumns } from "@/components/workspace/settings/useMemberColumns";
 
 type Props = {
@@ -29,7 +30,7 @@ type Props = {
 
 export const WorkspaceMembersListItem = observer(function WorkspaceMembersListItem(props: Props) {
   const { memberDetails } = props;
-  const { columns, workspaceSlug, removeMemberModal, setRemoveMemberModal } = useMemberColumns();
+  const { columns, workspaceSlug, removeMemberModal, setRemoveMemberModal, editedId, setEditedId } = useMemberColumns();
   // router
   const router = useAppRouter();
   // store hooks
@@ -104,6 +105,9 @@ export const WorkspaceMembersListItem = observer(function WorkspaceMembersListIt
           }}
           onSubmit={() => handleRemove(removeMemberModal.member.id)}
         />
+      )}
+      {editedId && (
+        <PersonDialog workspaceSlug={workspaceSlug} userId={editedId} onClose={() => setEditedId(undefined)} />
       )}
       <DataTable<RowData>
         columns={columns ?? []}
