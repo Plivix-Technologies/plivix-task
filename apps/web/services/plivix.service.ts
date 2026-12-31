@@ -26,7 +26,7 @@ export type TTeam = { id: string; name: string; color: string; member_ids: strin
 /** What a browser gives us to reach it when it is closed */
 /** What the devices of a person tell them about */
 export type TPushPreferences = Record<
-  "assigned" | "mentions" | "comments" | "due_today" | "chat" | "calls" | "changes",
+  "assigned" | "mentions" | "comments" | "due_today" | "chat" | "channels" | "calls" | "changes" | "show_text",
   boolean
 >;
 

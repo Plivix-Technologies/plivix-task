@@ -27,15 +27,32 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(fetch(event.request).catch(() => caches.match(OFFLINE_PAGE)));
 });
 
+/** Safari stops the notifications of an app that keeps one back */
+const MUST_SHOW = /AppleWebKit/.test(self.navigator.userAgent) && !/Chrome|Android/.test(self.navigator.userAgent);
+
+const pageOf = (url) => new URL(url, self.location.origin).pathname.replace(/\/$/, "");
+
+/** Whether the person is looking at this very page now, such as the chat that a message came into */
+const isOnScreen = async (url) => {
+  const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  return windows.some((client) => client.focused && pageOf(client.url) === pageOf(url));
+};
+
 self.addEventListener("push", (event) => {
   const { title = "Plivix Tasks", body = "", url = "/", tag } = event.data ? event.data.json() : {};
   event.waitUntil(
-    self.registration.showNotification(title, {
-      body,
-      tag,
-      icon: "/icons/app-192.png?v=3",
-      badge: "/icons/badge-96x96.png?v=3",
-      data: { url },
+    isOnScreen(url).then((isSeen) => {
+      if (isSeen && !MUST_SHOW) return undefined;
+      return self.registration.showNotification(title, {
+        body,
+        tag,
+        // Without this, the second message of the same chat or task takes the place of the first without a sound
+        renotify: !!tag,
+        timestamp: Date.now(),
+        icon: "/icons/app-192.png?v=3",
+        badge: "/icons/badge-96x96.png?v=3",
+        data: { url },
+      });
     })
   );
 });

@@ -10,6 +10,7 @@ import { observer } from "mobx-react";
 import { cn } from "@plane/utils";
 import { AppRailRoot } from "@/components/navigation";
 import { useAppRailVisibility } from "@/lib/app-rail";
+import { PushBanner } from "@/components/plivix/push-banner";
 import { PhoneTabBar } from "@/components/plivix/phone/tab-bar";
 import { useScreenFade } from "@/components/plivix/motion/use-screen-fade";
 import { useIsPhone } from "@/components/plivix/use-is-phone";
@@ -30,6 +31,7 @@ export const WorkspaceContentWrapper = observer(function WorkspaceContentWrapper
   if (isPhone)
     return (
       <div className="plivix-frame plivix-phone-frame relative flex size-full flex-col overflow-hidden">
+        <PushBanner />
         <div ref={pageRef} className="relative min-h-0 w-full flex-1 overflow-hidden">
           {children}
         </div>
@@ -40,6 +42,7 @@ export const WorkspaceContentWrapper = observer(function WorkspaceContentWrapper
   return (
     <div className="plivix-frame relative flex size-full flex-col overflow-hidden transition-all duration-300 ease-in-out">
       <TopNavigationRoot />
+      <PushBanner />
       <div className="relative flex size-full overflow-hidden">
         {/* Conditionally render AppRailRoot based on context */}
         {shouldRenderAppRail && <AppRailRoot />}

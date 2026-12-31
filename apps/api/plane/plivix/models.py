@@ -77,6 +77,8 @@ class PushPreference(PlivixModel):
         COMMENTS = "comments"
         DUE_TODAY = "due_today"
         CHAT = "chat"
+        # What is said in a channel to nobody in particular
+        CHANNELS = "channels"
         CALLS = "calls"
         # A new status, date and so on
         CHANGES = "changes"
@@ -86,8 +88,11 @@ class PushPreference(PlivixModel):
     comments = models.BooleanField(default=True)
     due_today = models.BooleanField(default=True)
     chat = models.BooleanField(default=True)
+    channels = models.BooleanField(default=True)
     calls = models.BooleanField(default=True)
     changes = models.BooleanField(default=False)
+    # Whether a notification of the chat says what was written, also on a locked phone
+    show_text = models.BooleanField(default=True)
 
     class Meta:
         db_table = "plivix_push_preferences"
@@ -232,6 +237,17 @@ class ChannelMember(models.Model):
     class Meta:
         db_table = "plivix_channel_members"
         constraints = [models.UniqueConstraint(fields=["channel", "user"], name="plivix_channel_member_unique")]
+
+
+class ChatStart(models.Model):
+    """Someone who opened the chat of a workspace before, and was put in its open channels then."""
+
+    workspace = models.ForeignKey("db.Workspace", on_delete=models.CASCADE, related_name="+")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+
+    class Meta:
+        db_table = "plivix_chat_starts"
+        constraints = [models.UniqueConstraint(fields=["workspace", "user"], name="plivix_chat_start_unique")]
 
 
 class Message(PlivixModel):

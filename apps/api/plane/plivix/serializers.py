@@ -65,7 +65,7 @@ class TeamSerializer(serializers.ModelSerializer):
 class PushPreferenceSerializer(serializers.ModelSerializer):
     class Meta:
         model = PushPreference
-        fields = PushPreference.Kind.values
+        fields = [*PushPreference.Kind.values, "show_text"]
 
 
 class PushDeviceSerializer(serializers.ModelSerializer):

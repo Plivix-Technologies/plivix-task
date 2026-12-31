@@ -22,7 +22,7 @@ from plane.settings.storage import S3Storage
 from plane.utils.content_validator import validate_html_content
 
 from .chat_push import mentions_in, people_in, push_message
-from .models import Channel, ChannelMember, Message, MessageFile, MessageReaction, SavedMessage, ThreadRead
+from .models import Channel, ChannelMember, ChatStart, Message, MessageFile, MessageReaction, SavedMessage, ThreadRead
 
 EVERYONE = [ROLE.ADMIN, ROLE.MEMBER, ROLE.GUEST]
 PAGE_SIZE = 40
@@ -71,6 +71,20 @@ def add_people(channel, ids):
     ChannelMember.objects.bulk_create(
         [ChannelMember(channel=channel, user_id=user_id) for user_id in ids], ignore_conflicts=True
     )
+
+
+def start_chat(user, slug):
+    """The first time, a person joins every open channel, so that they find what the team said before they came. It is
+    not unread for them. A channel that they leave later stays left. Guests only get the channels they are added to."""
+    if ChatStart.objects.filter(workspace__slug=slug, user=user).exists() or role_of(user, slug) == ROLE.GUEST.value:
+        return
+    workspace = Workspace.objects.get(slug=slug)
+    channels = Channel.objects.filter(workspace=workspace, is_private=False, direct_key=None)
+    with transaction.atomic():
+        ChannelMember.objects.bulk_create(
+            [ChannelMember(channel=channel, user=user) for channel in channels], ignore_conflicts=True
+        )
+        ChatStart.objects.get_or_create(workspace=workspace, user=user)
 
 
 def channel_rows(channels, user):
@@ -217,6 +231,7 @@ class ChatView(BaseAPIView):
 class ChannelEndpoint(ChatView):
     @allow_permission(EVERYONE, level="WORKSPACE")
     def get(self, request, slug):
+        start_chat(request.user, slug)
         return Response(channel_rows(visible_channels(request.user, slug), request.user))
 
     @allow_permission([ROLE.ADMIN, ROLE.MEMBER], level="WORKSPACE")
