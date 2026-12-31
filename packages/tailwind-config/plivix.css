@@ -200,7 +200,7 @@
     background-color: #1c1736;
   }
 
-  @media (max-width: 767px), (display-mode: standalone) {
+  @media (max-width: 767px) {
     .plivix-top-strip {
       display: block;
     }
@@ -212,6 +212,22 @@
 
   .plivix-animated-icon svg {
     stroke-width: 1.5;
+  }
+}
+
+/*
+ * A wide installed app needs the strip on an iPad only, and there the page starts below it. On a computer it would
+ * cover the top bar. Only Safari on iPhones and iPads knows -webkit-touch-callout.
+ */
+@supports (-webkit-touch-callout: none) {
+  @media (min-width: 768px) and (display-mode: standalone) {
+    .plivix-top-strip {
+      display: block;
+    }
+
+    .plivix-frame {
+      padding-top: calc(env(safe-area-inset-top) + 12px);
+    }
   }
 }
 
