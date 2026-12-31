@@ -28,15 +28,9 @@ export const OnlineDot = () => (
   />
 );
 
-/** The picture of the other person in a conversation, with a green dot while they are here. Else a sign. */
-export const ChannelPicture = observer(function ChannelPicture(props: { channel: TChannel; onlineIds: string[] }) {
-  const { channel, onlineIds } = props;
-  const { getUserDetails } = useMember();
-  const { data: me } = useUser();
-  const others = channel.member_ids.filter((id) => id !== me?.id);
-  if (!channel.is_direct || others.length > 1) return <ChannelIcon channel={channel} className="size-4" />;
-  const id = others[0] ?? me?.id ?? "";
-  const person = getUserDetails(id);
+/** The picture of a person, with a green dot while they are here */
+export const PersonPicture = observer(function PersonPicture({ id, isOnline }: { id: string; isOnline: boolean }) {
+  const person = useMember().getUserDetails(id);
   return (
     <span className="relative flex">
       <Avatar
@@ -45,7 +39,17 @@ export const ChannelPicture = observer(function ChannelPicture(props: { channel:
         fallback={person?.display_name[0]?.toUpperCase()}
         src={getFileURL(person?.avatar_url ?? "")}
       />
-      {onlineIds.includes(id) && <OnlineDot />}
+      {isOnline && <OnlineDot />}
     </span>
   );
+});
+
+/** The picture of the other person in a conversation, with a green dot while they are here. Else a sign. */
+export const ChannelPicture = observer(function ChannelPicture(props: { channel: TChannel; onlineIds: string[] }) {
+  const { channel, onlineIds } = props;
+  const { data: me } = useUser();
+  const others = channel.member_ids.filter((id) => id !== me?.id);
+  if (!channel.is_direct || others.length > 1) return <ChannelIcon channel={channel} className="size-4" />;
+  const id = others[0] ?? me?.id ?? "";
+  return <PersonPicture id={id} isOnline={onlineIds.includes(id)} />;
 });

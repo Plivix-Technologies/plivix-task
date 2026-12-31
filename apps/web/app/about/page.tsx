@@ -23,7 +23,7 @@ function AboutPage() {
   const versionLabel = useInstanceVersionLabel();
 
   return (
-    <div className="plivix-auth relative z-10 flex h-dvh w-screen flex-col overflow-y-auto px-5 pt-6 pb-8 sm:px-8">
+    <div className="plivix-auth plivix-below-strip relative z-10 flex h-dvh w-screen flex-col overflow-y-auto px-5 pt-6 pb-8 sm:px-8">
       <PageHead title={`About - ${BRAND_NAME}`} />
       <Link href="/" aria-label={BRAND_NAME} className="w-fit">
         <PlaneLockup height={36} />

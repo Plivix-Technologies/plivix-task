@@ -47,6 +47,7 @@ import { CycleQuickActions } from "@/components/cycles/quick-actions";
 import { DisplayFiltersSelection, FiltersDropdown } from "@/components/issues/issue-layouts/filters";
 import { ModuleQuickActions } from "@/components/modules";
 import { AutomationsDialog } from "../automations/automations-dialog";
+import { RefreshButton } from "../live/refresh-button";
 import { PhoneBackButton } from "../phone/back-button";
 import { SpaceAvatar } from "@/components/plivix/space-avatar";
 import { useHierarchy } from "@/components/plivix/use-hierarchy";
@@ -337,6 +338,7 @@ export const TasksHeader = observer(function TasksHeader({ storeType }: { storeT
               workspaceSlug={workspaceSlug}
             />
           )}
+          {isPhone && <RefreshButton />}
         </div>
       </div>
       {/* Views */}

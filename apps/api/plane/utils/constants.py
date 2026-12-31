@@ -6,6 +6,7 @@ RESTRICTED_WORKSPACE_SLUGS = [
     "404",
     "accounts",
     "api",
+    "app",
     "create-workspace",
     "god-mode",
     "installations",

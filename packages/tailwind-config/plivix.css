@@ -235,6 +235,13 @@
     }
   }
 
+  /* Pages without the top bar, such as signing in: their logo starts below the strip */
+  @media (max-width: 767px) {
+    .plivix-below-strip {
+      padding-top: calc(env(safe-area-inset-top) + 32px) !important;
+    }
+  }
+
   .plivix-phone-frame {
     padding-top: calc(env(safe-area-inset-top) + 8px);
   }
@@ -257,6 +264,46 @@
     .plivix-frame {
       padding-top: calc(env(safe-area-inset-top) + 12px);
     }
+  }
+}
+
+/*
+ * The installed app behaves like an app: a button to refresh, no flash on a tap, the page can't be pulled off its
+ * frame, and the names on buttons are not selected by a long press.
+ */
+@layer components {
+  .plivix-only-installed {
+    display: none;
+  }
+}
+
+@media (display-mode: standalone) {
+  .plivix-only-installed {
+    display: inline-flex;
+  }
+
+  .plivix-only-browser {
+    display: none !important;
+  }
+
+  html,
+  body {
+    overscroll-behavior: none;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .plivix-chrome,
+  .phone-tab-bar,
+  nav,
+  button {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .phone-tab-bar a,
+  .plivix-chrome a {
+    -webkit-touch-callout: none;
   }
 }
 
