@@ -19,19 +19,19 @@
 
 /**
  * Person Name Pattern (for first_name, last_name)
- * Allows: Unicode letters (\p{L}), spaces, hyphens, apostrophes
+ * Allows: Unicode letters (\p{L}) and their marks (\p{M}), spaces, periods, hyphens, apostrophes
  * Use case: Accommodates international names like "José", "李明", "محمد", "Müller"
  * Blocks: Injection-risk characters and special symbols
  */
-export const PERSON_NAME_REGEX = /^[\p{L}\s'-]+$/u;
+export const PERSON_NAME_REGEX = /^[\p{L}\p{M}\s.'-]+$/u;
 
 /**
  * Display Name Pattern (for display_name, usernames)
- * Allows: Unicode letters (\p{L}), numbers (\p{N}), underscore, period, hyphen
- * Use case: International usernames like "josé_123", "李明.dev", "müller-2024"
- * Blocks: Spaces and injection-risk characters
+ * Allows: Unicode letters (\p{L}) and their marks (\p{M}), numbers (\p{N}), space, underscore, period, hyphen
+ * Use case: Names like "Sara Khan", "josé_123", "李明.dev", "müller-2024"
+ * Blocks: Injection-risk characters
  */
-export const DISPLAY_NAME_REGEX = /^[\p{L}\p{N}_.-]+$/u;
+export const DISPLAY_NAME_REGEX = /^[\p{L}\p{M}\p{N} _.-]+$/u;
 
 /**
  * Company/Organization Name Pattern (for company_name, workspace names)
@@ -83,7 +83,7 @@ export const validatePersonName = (name: string): boolean | string => {
   }
 
   if (!PERSON_NAME_REGEX.test(name)) {
-    return "Names can only contain letters, spaces, hyphens, and apostrophes";
+    return "Names can only contain letters, spaces, periods, hyphens, and apostrophes";
   }
 
   return true;
@@ -114,7 +114,7 @@ export const validateOptionalPersonName = (name?: string): boolean | string => {
  * @example
  * validateDisplayName("john_doe") // returns true
  * validateDisplayName("john.doe-123") // returns true
- * validateDisplayName("john doe") // returns error message (spaces not allowed)
+ * validateDisplayName("John Doe") // returns true
  * validateDisplayName("john<>doe") // returns error message
  */
 export const validateDisplayName = (displayName: string): boolean | string => {
@@ -131,7 +131,7 @@ export const validateDisplayName = (displayName: string): boolean | string => {
   }
 
   if (!DISPLAY_NAME_REGEX.test(displayName)) {
-    return "Display name can only contain letters, numbers, periods, hyphens, and underscores";
+    return "Display name can only contain letters, numbers, spaces, periods, hyphens, and underscores";
   }
 
   return true;

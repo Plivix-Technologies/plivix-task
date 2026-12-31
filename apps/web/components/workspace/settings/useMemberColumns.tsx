@@ -9,6 +9,7 @@ import { useParams } from "next/navigation";
 import { EUserPermissions, EUserPermissionsLevel, LOGIN_MEDIUM_LABELS } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import { renderFormattedDate } from "@plane/utils";
+import { useCanEditPerson } from "@/components/plivix/people/use-can-edit-person";
 import { MemberHeaderColumn } from "@/components/project/member-header-column";
 import type { RowData } from "@/components/workspace/settings/member-columns";
 import { AccountTypeColumn, NameColumn } from "@/components/workspace/settings/member-columns";
@@ -20,6 +21,8 @@ export const useMemberColumns = () => {
   // states
   const [removeMemberModal, setRemoveMemberModal] = useState<RowData | null>(null);
 
+  const [editedId, setEditedId] = useState<string | undefined>();
+
   const { workspaceSlug } = useParams();
 
   const { data: currentUser } = useUser();
@@ -30,6 +33,8 @@ export const useMemberColumns = () => {
     },
   } = useMember();
   const { t } = useTranslation();
+
+  const canEditPerson = useCanEditPerson();
 
   // derived values
   const isAdmin = allowPermissions([EUserPermissions.ADMIN], EUserPermissionsLevel.WORKSPACE);
@@ -61,6 +66,7 @@ export const useMemberColumns = () => {
           isAdmin={isAdmin}
           currentUser={currentUser}
           setRemoveMemberModal={setRemoveMemberModal}
+          onEdit={canEditPerson(rowData.member.id) ? () => setEditedId(rowData.member.id) : undefined}
         />
       ),
     },
@@ -129,5 +135,5 @@ export const useMemberColumns = () => {
       ),
     },
   ];
-  return { columns, workspaceSlug, removeMemberModal, setRemoveMemberModal };
+  return { columns, workspaceSlug, removeMemberModal, setRemoveMemberModal, editedId, setEditedId };
 };

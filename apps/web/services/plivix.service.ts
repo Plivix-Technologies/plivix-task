@@ -3,8 +3,10 @@
  */
 
 import { API_BASE_URL } from "@plane/constants";
-import type { TLogoProps } from "@plane/types";
+import { generateFileUploadPayload, getFileMetaDataForUpload } from "@plane/services";
+import type { TFileSignedURLResponse, TLogoProps } from "@plane/types";
 import { APIService } from "@/services/api.service";
+import { FileUploadService } from "@/services/file-upload.service";
 
 /** A folder groups lists (Plane's modules) inside a space (Plane's project). */
 export type TFolder = { id: string; name: string; sort_order: number; project_id: string };
@@ -47,6 +49,11 @@ export type TNotice = { id: string; title: string; body: string; url: string };
 
 /** One line about a task that something happened to, and the items of the inbox that say so */
 export type TNews = { title: string; body: string; url: string; tag: string; ids: string[] };
+
+/** What an admin can change about a person. Only the job title belongs to this workspace alone. */
+export type TPersonData = Partial<
+  Record<"first_name" | "last_name" | "display_name" | "job_title", string> & { avatar_asset: string | null }
+>;
 
 export type TPushDevice = { endpoint: string; p256dh: string; auth: string };
 
@@ -235,6 +242,18 @@ class PlivixService extends APIService {
 
   news = (slug: string, since: string) =>
     this.send<TNews[]>(this.get(`/api/workspaces/${slug}/live/news/`, { params: { since } }));
+
+  savePerson = (slug: string, userId: string, data: TPersonData) =>
+    this.send<void>(this.patch(`/api/workspaces/${slug}/people/${userId}/`, data));
+
+  /** Uploads a picture for a person. It shows once the person is saved with the id this gives. */
+  uploadPersonPicture = async (slug: string, userId: string, file: File) => {
+    const target = await this.send<TFileSignedURLResponse>(
+      this.post(`/api/workspaces/${slug}/people/${userId}/picture/`, await getFileMetaDataForUpload(file))
+    );
+    await new FileUploadService().uploadFile(target.upload_data.url, generateFileUploadPayload(target, file));
+    return target.asset_id;
+  };
 
   closeNotice = (id: string) => this.send<void>(this.delete(`/api/users/me/monitor-notice/${id}/`));
 

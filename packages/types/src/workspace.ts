@@ -92,6 +92,8 @@ export interface IWorkspaceMember {
   display_name?: string;
   last_login_medium?: TLoginMediums;
   is_active?: boolean;
+  /** Job title */
+  company_role?: string | null;
 }
 
 export interface IWorkspaceMemberMe {
