@@ -9,8 +9,8 @@ import pytest
 
 from plane.db.models import Workspace, WorkspaceMember
 from plane.plivix.chat import PAGE_SIZE
-from plane.plivix.chat_push import push_message, remove_unsent_files
-from plane.plivix.models import Channel, Message, MessageFile, PushDevice
+from plane.plivix.chat_push import preview, push_message, remove_unsent_files
+from plane.plivix.models import Channel, Message, MessageFile, PushDevice, PushPreference
 from plane.tests.contract.app.test_plivix_app import _user
 
 
@@ -73,6 +73,7 @@ def guest(workspace):
 @pytest.mark.django_db
 class TestChannels:
     def test_an_open_channel_is_for_everyone_but_guests(self, sara, ali, guest):
+        ali.row(None)  # Opened the chat before this channel was there
         channel = sara.make("#Web  Design")
         assert sara.row(channel)["name"] == "web-design"
         assert ali.row(channel)["is_member"] is False
@@ -80,6 +81,18 @@ class TestChannels:
         assert guest.row(channel) is None
         assert guest.post(f"channels/{channel}/members/").status_code == 404
         assert guest.post("channels/", {"name": "x"}).status_code == 403
+
+    def test_a_new_person_finds_what_was_said_before(self, sara, ali, guest):
+        channel, secret = sara.make("general"), sara.make("secret", is_private=True)
+        sara.say(channel, "<p>Welcome</p>")
+        row = ali.row(channel)
+        assert row["is_member"] is True and row["unread"] == 0
+        assert [message["html"] for message in ali.messages(channel)["messages"]] == ["<p>Welcome</p>"]
+        assert ali.row(secret) is None and guest.row(channel) is None
+        sara.say(channel)
+        assert ali.row(channel)["unread"] == 1
+        ali.delete(f"channels/{channel}/members/")
+        assert ali.row(channel)["is_member"] is False
 
     def test_a_private_channel_is_only_for_its_people(self, sara, ali, guest, workspace):
         channel = sara.make("secret", is_private=True, member_ids=[str(guest.user.id)])
@@ -123,6 +136,7 @@ class TestChannels:
         assert sara.post("channels/", {"name": " # "}).status_code == 400
 
     def test_leave_and_mute(self, sara, ali):
+        ali.row(None)
         channel = sara.make("general", member_ids=[str(ali.user.id)])
         assert ali.patch(f"channels/{channel}/members/", {"is_muted": True}).data["is_muted"] is True
         assert sara.row(channel)["is_muted"] is False
@@ -237,17 +251,20 @@ class TestPush:
         for person in people:
             PushDevice.objects.create(endpoint=person.user.username, p256dh="x", auth="x", created_by=person.user)
 
-    def test_a_channel_only_tells_who_is_mentioned(self, sara, ali, guest, workspace, sent):
-        other = Chat(workspace)
-        self._device(sara, ali, other)
-        channel = sara.make("general", member_ids=[str(other.user.id)])
+    def test_a_channel_tells_everyone_in_it_who_wants_that(self, sara, ali, guest, workspace, sent):
+        other, quiet = Chat(workspace), Chat(workspace)
+        self._device(sara, ali, other, quiet)
+        channel = sara.make("general", member_ids=[str(other.user.id), str(quiet.user.id)])
+        PushPreference.objects.create(created_by=quiet.user, channels=False)
+        PushPreference.objects.create(created_by=other.user, show_text=False)
         # Ali was not in the channel yet
         message = sara.say(channel, f"<p>Look {_mention(ali.user)} at <b>this</b></p>")
         push_message(message["id"])
-        assert list(sent()) == [ali.user.username]
+        assert set(sent()) == {ali.user.username, other.user.username}
+        assert sent()[other.user.username]["body"] == "Sent a message"
         notification = sent()[ali.user.username]
         assert notification["title"] == f"{sara.user.display_name} in #general"
-        assert notification["body"] == "Sent a message"
+        assert notification["body"] == f"Look @{ali.user.display_name} at this"
         assert ali.row(channel)["is_member"] is True
 
     def test_a_conversation_tells_everyone_who_did_not_mute_it(self, sara, ali, guest, sent):
@@ -263,7 +280,26 @@ class TestPush:
         parent = sara.say(channel)
         push_message(ali.say(channel, parent_id=str(parent["id"]))["id"])
         assert list(sent()) == [sara.user.username]
+        assert sent()[sara.user.username]["body"] == "Replied: Hello"
         assert f"?thread={parent['id']}" in sent()[sara.user.username]["url"]
+
+    def test_the_text_of_a_notification(self, sara):
+        channel = Channel.objects.get(pk=sara.make("general"))
+
+        def text(html, *types):
+            message = Message.objects.create(channel=channel, html=html)
+            for number, kind in enumerate(types):
+                MessageFile.objects.create(
+                    channel=channel, message=message, name="x", type=kind, size=1, key=f"{message.id}-{number}"
+                )
+            return preview(message)
+
+        assert text("<p>Un<b>believ</b>able</p><ul><li><p>one</p></li><li><p>two</p></li></ul>") == (
+            "Unbelievable one two"
+        )
+        assert len(text(f"<p>{'word ' * 100}</p>")) == 180
+        assert text("", "image/png", "image/png") == "Sent 2 photos"
+        assert text("", "application/pdf") == "Sent a file"
 
     def test_deleting_a_channel_takes_its_messages(self, sara):
         channel = sara.make("general")

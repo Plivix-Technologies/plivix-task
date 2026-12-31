@@ -6,11 +6,13 @@ import { useContext, useEffect, useRef } from "react";
 import { observer } from "mobx-react";
 import { useParams, usePathname } from "next/navigation";
 import { useSWRConfig } from "swr";
+import { useUser } from "@/hooks/store/user";
 import { StoreContext } from "@/lib/store-context";
 import { plivixService } from "@/services/plivix.service";
 import type { TLive } from "@/services/plivix.service";
 import { watchWrites } from "@/services/writes";
 import { ChatNews } from "./chat-news";
+import { useKeepPush } from "../push";
 import { useNews } from "./use-news";
 import { changedSpaces, keysToLoad, listOn } from "./what-to-load";
 
@@ -173,6 +175,8 @@ const useLive = (workspaceSlug: string) => {
 export const LiveHost = observer(function LiveHost() {
   const { workspaceSlug } = useParams();
   const slug = workspaceSlug?.toString() ?? "";
+  const { data: me } = useUser();
   useLive(slug);
+  useKeepPush(me?.id);
   return <ChatNews workspaceSlug={slug} />;
 });

@@ -23,9 +23,11 @@ const KINDS: { key: keyof TPushPreferences; label: string; about: string }[] = [
   { key: "mentions", label: "Mentions", about: "Someone writes @ and your name" },
   { key: "comments", label: "Comments", about: "On tasks that you made, have or follow" },
   { key: "due_today", label: "Due today", about: "Once, at 9 in the morning" },
-  { key: "chat", label: "Chat", about: "Messages to you" },
+  { key: "chat", label: "Messages to me", about: "Direct messages, mentions and replies in the chat" },
+  { key: "channels", label: "Channels", about: "Every message in your channels. You can also mute a single channel." },
   { key: "calls", label: "Calls and meetings", about: "Someone calls you, knocks or invites you" },
   { key: "changes", label: "Other changes", about: "A new status, date or priority" },
+  { key: "show_text", label: "Show what was written", about: "Chat messages show their text, also on a locked screen" },
 ];
 
 /** Whether this device shows notifications, and what about. The kinds count for all devices of the person. */

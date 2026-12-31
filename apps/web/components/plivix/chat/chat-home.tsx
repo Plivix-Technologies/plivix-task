@@ -25,7 +25,8 @@ export const ChatHome = observer(function ChatHome({ workspaceSlug }: { workspac
   const { allowPermissions } = useUserPermissions();
   const isMember = allowPermissions([EUserPermissions.ADMIN, EUserPermissions.MEMBER], EUserPermissionsLevel.WORKSPACE);
   const last = lastChannel(workspaceSlug);
-  const channel = channels?.find(({ id }) => id === last) ?? channels?.find(({ is_member }) => is_member);
+  const channel =
+    channels?.find(({ id }) => id === last) ?? channels?.find(({ is_member }) => is_member) ?? channels?.[0];
 
   useEffect(() => {
     if (!isPhone && channel) router.replace(chatUrl(workspaceSlug, channel.id));

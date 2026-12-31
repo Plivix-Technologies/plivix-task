@@ -24,12 +24,13 @@ MANY_NAMES = {
 }
 
 
-def who_wants(user_ids, kind):
-    """Someone who never opened the settings has no row, and gets every kind that is on by default."""
+def who_wants(user_ids, choice):
+    """The people who have this switch on: a kind, or `show_text`. Someone who never opened the settings has no row, and
+    gets what is on by default."""
     user_ids = set(user_ids) - {None}
     preferences = PushPreference.objects.filter(created_by_id__in=user_ids)
-    choices = dict(preferences.values_list("created_by_id", kind.value))
-    default = PushPreference._meta.get_field(kind.value).default
+    choices = dict(preferences.values_list("created_by_id", str(choice)))
+    default = PushPreference._meta.get_field(str(choice)).default
     return {user_id for user_id in user_ids if choices.get(user_id, default)}
 
 
@@ -43,8 +44,8 @@ def _count(user_id, kind):
 
 
 def push(user_ids, kind, make):
-    """`make` gets the person and returns title, body, url and tag. A phone shows it while it is locked, so it never
-    holds what someone wrote."""
+    """`make` gets the person and returns title, body, url and tag. A phone shows it while it is locked, so what
+    someone wrote is only in it for people who have `show_text` on."""
     messages = {}
     devices = PushDevice.objects.filter(created_by_id__in=who_wants(user_ids, kind), created_by__is_active=True)
     for device in devices.select_related("created_by"):
