@@ -25,6 +25,17 @@ export type THierarchy = { folders: TFolder[]; lists: THierarchyList[] };
 
 export type TTeam = { id: string; name: string; color: string; member_ids: string[] };
 
+/** A card in the org chart. Who has no account yet has a name instead of a `user_id`. */
+export type TOrgPerson = {
+  id: string;
+  user_id: string | null;
+  name: string;
+  title: string;
+  manager_id: string | null;
+};
+/** Without `is_shared` only admins get the people */
+export type TOrgChart = { is_shared: boolean; people: TOrgPerson[] };
+
 /** What a browser gives us to reach it when it is closed */
 /** What the devices of a person tell them about */
 export type TPushPreferences = Record<
@@ -183,6 +194,20 @@ class PlivixService extends APIService {
     this.send<TTeam>(this.patch(`/api/workspaces/${slug}/teams/${id}/`, data));
 
   deleteTeam = (slug: string, id: string) => this.send<void>(this.delete(`/api/workspaces/${slug}/teams/${id}/`));
+
+  orgChart = (slug: string) => this.send<TOrgChart>(this.get(`/api/workspaces/${slug}/org-chart/`));
+
+  shareOrgChart = (slug: string, isShared: boolean) =>
+    this.send<Pick<TOrgChart, "is_shared">>(this.patch(`/api/workspaces/${slug}/org-chart/`, { is_shared: isShared }));
+
+  createOrgPerson = (slug: string, data: Omit<TOrgPerson, "id">) =>
+    this.send<TOrgPerson>(this.post(`/api/workspaces/${slug}/org-chart/people/`, data));
+
+  updateOrgPerson = (slug: string, id: string, data: Partial<TOrgPerson>) =>
+    this.send<TOrgPerson>(this.patch(`/api/workspaces/${slug}/org-chart/people/${id}/`, data));
+
+  deleteOrgPerson = (slug: string, id: string) =>
+    this.send<void>(this.delete(`/api/workspaces/${slug}/org-chart/people/${id}/`));
 
   spaceExtras = (slug: string, projectId: string) =>
     this.send<TSpaceExtras>(this.get(`${spaceUrl(slug, projectId)}/extras/`));

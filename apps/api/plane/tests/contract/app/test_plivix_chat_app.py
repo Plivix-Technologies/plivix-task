@@ -105,7 +105,7 @@ class TestChannels:
         ali.row(None)
         assert ChatStart.objects.filter(user=ali.user).exists()
         Channel.objects.get(pk=channel).members.exclude(user=sara.user).delete()
-        migration = import_module("plane.plivix.migrations.0014_everyone_in_open_channels")
+        migration = import_module("plane.plivix.migrations.0015_everyone_in_open_channels")
         migration.add_everyone(apps, None)
         migration.add_everyone(apps, None)
         row = ali.row(channel)

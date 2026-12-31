@@ -31,7 +31,7 @@ def add_everyone(apps, schema_editor):
 class Migration(migrations.Migration):
     dependencies = [
         ("db", "0125_reset_project_deploy_board_identity"),
-        ("plivix", "0013_chat_start_and_push_choices"),
+        ("plivix", "0014_org_chart"),
     ]
 
     operations = [migrations.RunPython(add_everyone, migrations.RunPython.noop)]

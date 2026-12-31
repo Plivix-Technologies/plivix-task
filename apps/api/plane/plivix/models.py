@@ -57,6 +57,35 @@ class Team(PlivixModel):
         constraints = [models.UniqueConstraint(fields=["workspace", "name"], name="plivix_team_unique_name")]
 
 
+class OrgChart(models.Model):
+    """Who sees the org chart of a workspace. Without a row only admins do, so that they can prepare it."""
+
+    workspace = models.OneToOneField(
+        "db.Workspace", on_delete=models.CASCADE, primary_key=True, related_name="plivix_org_chart"
+    )
+    is_shared = models.BooleanField(default=False)
+
+    class Meta:
+        db_table = "plivix_org_charts"
+
+
+class OrgPerson(PlivixModel):
+    """A card in the org chart, below the card of the manager."""
+
+    workspace = models.ForeignKey("db.Workspace", on_delete=models.CASCADE, related_name="plivix_org_people")
+    # Empty for someone who has no account in the workspace yet
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, related_name="+")
+    # Only for someone without an account, the others have the name of their profile
+    name = models.CharField(max_length=255, blank=True)
+    title = models.CharField(max_length=255, blank=True)
+    manager = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, related_name="reports")
+
+    class Meta:
+        db_table = "plivix_org_people"
+        ordering = ("created_at", "id")
+        constraints = [models.UniqueConstraint(fields=["workspace", "user"], name="plivix_org_person_unique_user")]
+
+
 class PushDevice(PlivixModel):
     """A phone or browser that shows the notifications of the person who made it (`created_by`)."""
 

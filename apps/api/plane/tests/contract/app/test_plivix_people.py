@@ -6,6 +6,7 @@ from unittest.mock import patch
 from uuid import uuid4
 
 import pytest
+from django.core.cache import cache
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -47,6 +48,8 @@ class TestPeople:
         _, client = admin
         live = f"/api/workspaces/{workspace.slug}/live/"
         members = f"/api/workspaces/{workspace.slug}/members/"
+        # The test before this one may have left its look at a workspace of the same name
+        cache.delete(f"plivix-live:{workspace.slug}")
         with patch("plane.plivix.live.SHARED_FOR", 0):
             before = client.get(live).data["people"]
             details = {
