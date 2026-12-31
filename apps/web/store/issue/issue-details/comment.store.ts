@@ -9,6 +9,7 @@ import { action, makeObservable, observable, runInAction } from "mobx";
 // Plane Imports
 import type { TIssueComment, TIssueCommentMap, TIssueCommentIdMap, TIssueServiceType } from "@plane/types";
 // services
+import { watchWrites } from "@/services/writes";
 import { IssueCommentService } from "@/services/issue";
 // types
 import type { IIssueDetail } from "./root.store";
@@ -97,19 +98,14 @@ export class IssueCommentStore implements IIssueCommentStore {
   ) => {
     this.loader = loaderType;
 
-    let props = {};
-    const _commentIds = this.getCommentsByIssueId(issueId);
-    if (_commentIds && _commentIds.length > 0) {
-      const _comment = this.getCommentById(_commentIds[_commentIds.length - 1]);
-      if (_comment) props = { created_at__gt: _comment.created_at };
-    }
-
-    const comments = await this.issueCommentService.getIssueComments(workspaceSlug, projectId, issueId, props);
+    const isUntouched = watchWrites();
+    const comments = await this.issueCommentService.getIssueComments(workspaceSlug, projectId, issueId, {});
 
     const commentIds = comments.map((comment) => comment.id);
     runInAction(() => {
       update(this.comments, issueId, (_commentIds) => {
-        if (!_commentIds) return commentIds;
+        // Without the ones that were deleted, but never without one that was just written here
+        if (!_commentIds || isUntouched()) return commentIds;
         return uniq(concat(_commentIds, commentIds));
       });
       comments.forEach((comment) => {

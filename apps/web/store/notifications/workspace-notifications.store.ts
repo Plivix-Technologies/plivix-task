@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { orderBy, isEmpty, update, set } from "lodash-es";
+import { orderBy, isEmpty, isEqual, update, set } from "lodash-es";
 import { action, computed, makeObservable, observable, runInAction } from "mobx";
 import { computedFn } from "mobx-utils";
 // plane imports
@@ -21,6 +21,7 @@ import type {
 // helpers
 import { convertToEpoch } from "@plane/utils";
 // services
+import { watchWrites } from "@/services/writes";
 import workspaceNotificationService from "@/services/workspace-notification.service";
 // store
 import type { INotification } from "@/store/notifications/notification";
@@ -58,6 +59,8 @@ export interface IWorkspaceNotificationStore {
   setCurrentSelectedNotificationId: (notificationId: string | undefined) => void;
   setUnreadNotificationsCount: (type: "increment" | "decrement", newCount?: number) => void;
   getUnreadNotificationsCount: (workspaceSlug: string) => Promise<TUnreadNotificationsCount | undefined>;
+  setUnread: (total: number, mentions: number) => void;
+  refreshInbox: (workspaceSlug: string) => Promise<boolean>;
   getNotifications: (
     workspaceSlug: string,
     loader?: TNotificationLoader,
@@ -110,6 +113,7 @@ export class WorkspaceNotificationStore implements IWorkspaceNotificationStore {
       setCurrentNotificationTab: action,
       setCurrentSelectedNotificationId: action,
       setUnreadNotificationsCount: action,
+      setUnread: action,
       mutateNotifications: action,
       updateFilters: action,
       updateBulkFilters: action,
@@ -277,6 +281,34 @@ export class WorkspaceNotificationStore implements IWorkspaceNotificationStore {
     if (folder === ENotificationTab.ALL || folder === ENotificationTab.MENTIONS)
       set(this, "currentNotificationTab", folder);
     this.updateBulkFilters({ archived: folder === "cleared", snoozed: folder === "later" });
+  };
+
+  /** The counts that the server just gave */
+  setUnread = (total: number, mentions: number) => {
+    this.unreadNotificationsCount = {
+      total_unread_notifications_count: total,
+      mention_unread_notifications_count: mentions,
+    };
+  };
+
+  /** Shows what came in, was read or was cleared elsewhere, without a sign of loading */
+  refreshInbox = async (workspaceSlug: string): Promise<boolean> => {
+    const isUntouched = watchWrites();
+    if (this.loader || !isUntouched()) return false;
+    const params = this.generateNotificationQueryParams(ENotificationQueryParamType.CURRENT);
+    const response = await workspaceNotificationService.fetchNotifications(workspaceSlug, params);
+    const asked = this.generateNotificationQueryParams(ENotificationQueryParamType.CURRENT);
+    if (this.loader || !isUntouched() || !isEqual(params, asked)) return false;
+    if (!response?.results) return true;
+    const { results, ...paginationInfo } = response;
+    const found = new Set(results.map(({ id }) => id));
+    runInAction(() => {
+      for (const id of Object.keys(this.notifications))
+        if (!found.has(id) && id !== this.currentSelectedNotificationId) delete this.notifications[id];
+      this.mutateNotifications(results);
+      this.paginationInfo = paginationInfo;
+    });
+    return true;
   };
 
   // actions

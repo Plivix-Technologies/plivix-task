@@ -40,6 +40,17 @@ self.addEventListener("push", (event) => {
   );
 });
 
+/** The open app goes to the page by itself, which is faster than starting again and keeps a call going */
+const showInApp = (client, url) =>
+  new Promise((resolve) => {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = () => resolve(true);
+    // A page outside of a workspace, such as the sign-in, does not answer
+    setTimeout(() => resolve(false), 1000);
+    const { pathname, search } = new URL(url);
+    client.postMessage({ open: pathname + search }, [port2]);
+  });
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const target = new URL(event.notification.data?.url ?? "/", self.location.origin);
@@ -50,7 +61,7 @@ self.addEventListener("notificationclick", (event) => {
       const open = windows.find((client) => new URL(client.url).origin === self.location.origin);
       if (!open) return self.clients.openWindow(url);
       await open.focus();
-      return open.navigate(url);
+      return (await showInApp(open, url)) || open.navigate(url);
     })
   );
 });

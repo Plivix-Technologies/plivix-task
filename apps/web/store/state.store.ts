@@ -12,6 +12,7 @@ import { STATE_GROUPS } from "@plane/constants";
 import type { IIntakeState, IState } from "@plane/types";
 // helpers
 import { sortStates } from "@plane/utils";
+import { forgetGone } from "./forget-gone";
 // plane web
 import { ProjectStateService } from "@/services/project/project-state.service";
 import type { RootStore } from "@/store/root.store";
@@ -219,6 +220,7 @@ export class StateStore implements IStateStore {
   fetchProjectStates = async (workspaceSlug: string, projectId: string) => {
     const statesResponse = await this.stateService.getStates(workspaceSlug, projectId);
     runInAction(() => {
+      forgetGone(this.stateMap, projectId, statesResponse);
       statesResponse.forEach((state) => {
         set(this.stateMap, [state.id], state);
       });

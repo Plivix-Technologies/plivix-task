@@ -12,6 +12,7 @@ import type { IModule, ILinkDetails, TModulePlotType } from "@plane/types";
 import type { DistributionUpdates } from "@plane/utils";
 import { updateDistribution, orderModules, shouldFilterModule } from "@plane/utils";
 // helpers
+import { forgetGone } from "./forget-gone";
 // services
 import { ModuleService } from "@/services/module.service";
 import { ModuleArchiveService } from "@/services/module_archive.service";
@@ -291,9 +292,10 @@ export class ModulesStore implements IModuleStore {
    */
   fetchModules = async (workspaceSlug: string, projectId: string) => {
     try {
-      this.loader = true;
+      if (!this.fetchedMap[projectId]) this.loader = true;
       await this.moduleService.getModules(workspaceSlug, projectId).then((response) => {
         runInAction(() => {
+          forgetGone(this.moduleMap, projectId, response);
           response.forEach((module) => {
             set(this.moduleMap, [module.id], { ...this.moduleMap[module.id], ...module });
           });
@@ -316,7 +318,7 @@ export class ModulesStore implements IModuleStore {
    */
   fetchModulesSlim = async (workspaceSlug: string, projectId: string) => {
     try {
-      this.loader = true;
+      if (!this.fetchedMap[projectId]) this.loader = true;
       await this.moduleService.getWorkspaceModules(workspaceSlug).then((response) => {
         const projectModules = response.filter((module) => module.project_id === projectId);
         runInAction(() => {
@@ -459,6 +461,7 @@ export class ModulesStore implements IModuleStore {
         delete this.moduleMap[moduleId];
         if (this.rootStore.favorite.entityMap[moduleId]) this.rootStore.favorite.removeFavoriteFromStore(moduleId);
       });
+      return undefined;
     });
   };
 
@@ -476,15 +479,11 @@ export class ModulesStore implements IModuleStore {
     moduleId: string,
     data: Partial<ILinkDetails>
   ) => {
-    try {
-      const moduleLink = await this.moduleService.createModuleLink(workspaceSlug, projectId, moduleId, data);
-      runInAction(() => {
-        update(this.moduleMap, [moduleId, "link_module"], (moduleLinks = []) => concat(moduleLinks, moduleLink));
-      });
-      return moduleLink;
-    } catch (error) {
-      throw error;
-    }
+    const moduleLink = await this.moduleService.createModuleLink(workspaceSlug, projectId, moduleId, data);
+    runInAction(() => {
+      update(this.moduleMap, [moduleId, "link_module"], (moduleLinks = []) => concat(moduleLinks, moduleLink));
+    });
+    return moduleLink;
   };
 
   /**
@@ -530,17 +529,13 @@ export class ModulesStore implements IModuleStore {
    * @param linkId
    */
   deleteModuleLink = async (workspaceSlug: string, projectId: string, moduleId: string, linkId: string) => {
-    try {
-      const moduleLink = await this.moduleService.deleteModuleLink(workspaceSlug, projectId, moduleId, linkId);
-      runInAction(() => {
-        update(this.moduleMap, [moduleId, "link_module"], (moduleLinks = []) =>
-          moduleLinks.filter((link: ILinkDetails) => link.id !== linkId)
-        );
-      });
-      return moduleLink;
-    } catch (error) {
-      throw error;
-    }
+    const moduleLink = await this.moduleService.deleteModuleLink(workspaceSlug, projectId, moduleId, linkId);
+    runInAction(() => {
+      update(this.moduleMap, [moduleId, "link_module"], (moduleLinks = []) =>
+        moduleLinks.filter((link: ILinkDetails) => link.id !== linkId)
+      );
+    });
+    return moduleLink;
   };
 
   /**
@@ -611,6 +606,7 @@ export class ModulesStore implements IModuleStore {
           set(this.moduleMap, [moduleId, "archived_at"], response.archived_at);
           if (this.rootStore.favorite.entityMap[moduleId]) this.rootStore.favorite.removeFavoriteFromStore(moduleId);
         });
+        return undefined;
       })
       .catch((error) => {
         console.error("Failed to archive module in module store", error);
@@ -633,6 +629,7 @@ export class ModulesStore implements IModuleStore {
         runInAction(() => {
           set(this.moduleMap, [moduleId, "archived_at"], null);
         });
+        return undefined;
       })
       .catch((error) => {
         console.error("Failed to restore module in module store", error);

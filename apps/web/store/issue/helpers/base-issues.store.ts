@@ -32,6 +32,7 @@ import { afterAutomations, AUTOMATED_PROPERTIES } from "./automated-changes";
 import { convertToISODateString } from "@plane/utils";
 // plane web imports
 // services
+import { watchWrites } from "@/services/writes";
 import { CycleService } from "@/services/cycle.service";
 import { IssueArchiveService, IssueService } from "@/services/issue";
 import { ModuleService } from "@/services/module.service";
@@ -70,6 +71,7 @@ export interface IBaseIssuesStore {
   issuesSortWithOrderBy(issueIds: string[], key: Partial<TIssueOrderByOptions>): string[];
   getPaginationData(groupId: string | undefined, subGroupId: string | undefined): TPaginationData | undefined;
   getIssueLoader(groupId?: string, subGroupId?: string): TLoader;
+  refreshIssues: () => Promise<boolean>;
   getGroupIssueCount: (
     groupId: string | undefined,
     subGroupId: string | undefined,
@@ -174,6 +176,15 @@ const ISSUE_ORDERBY_KEY: Record<TIssueOrderByOptions, keyof TIssue> = {
   "-sub_issues_count": "sub_issues_count",
 };
 
+/** Asks the server for the tasks of a list, and where they belong */
+export type TTaskSource = {
+  ask: (options: IssuePaginationOptions, config: { signal: AbortSignal }) => Promise<TIssuesResponse>;
+  place: [workspaceSlug: string, projectId?: string, id?: string];
+};
+
+/** The most tasks that the server gives at once */
+const MOST_AT_ONCE = 1000;
+
 export abstract class BaseIssuesStore implements IBaseIssuesStore {
   loader: Record<string, TLoader> = {};
   groupedIssueIds: TIssues | undefined = undefined;
@@ -195,6 +206,8 @@ export abstract class BaseIssuesStore implements IBaseIssuesStore {
   issueFilterStore;
   // API Abort controller
   controller: AbortController;
+  /** How this store last got its tasks, to get them again without a sign of it on the screen */
+  private source: TTaskSource | undefined;
 
   constructor(
     _rootStore: IIssueRootStore,
@@ -487,6 +500,37 @@ export abstract class BaseIssuesStore implements IBaseIssuesStore {
     // store Pagination options for next subsequent calls and data like next cursor etc
     this.storePreviousPaginationValues(issuesResponse, options);
   }
+
+  protected rememberSource(ask: TTaskSource["ask"], ...place: TTaskSource["place"]) {
+    this.source = { ask, place };
+  }
+
+  /**
+   * Shows what others changed: gets all tasks that are on the screen again, and only then puts them in place of the old
+   * ones. Gives false when this is not a good moment, so that the caller tries again.
+   */
+  refreshIssues = async (): Promise<boolean> => {
+    const { source, paginationOptions, groupedIssueIds, controller } = this;
+    // Nothing is shown yet, and what is shown next is new anyway
+    if (!source || !paginationOptions || !groupedIssueIds) return true;
+    if (Object.values(this.loader).some(Boolean)) return false;
+
+    const lengths = Object.values(groupedIssueIds as TGroupedIssues | TSubGroupedIssues).flatMap((group) =>
+      Array.isArray(group) ? group.length : Object.values(group as TGroupedIssues).map((ids) => ids.length)
+    );
+    const { perPageCount } = paginationOptions;
+    const shown = Math.max(1, Math.ceil(Math.max(0, ...lengths) / perPageCount)) * perPageCount;
+    // Fewer than what is there would take tasks away under someone who scrolled that far
+    if (shown > MOST_AT_ONCE) return true;
+
+    const isUntouched = watchWrites();
+    if (!isUntouched()) return false;
+    const response = await source.ask({ ...paginationOptions, perPageCount: shown }, { signal: controller.signal });
+    if (!response || controller !== this.controller) return true;
+    if (!isUntouched() || Object.values(this.loader).some(Boolean)) return false;
+    this.onfetchIssues(response, paginationOptions, ...source.place, false);
+    return true;
+  };
 
   /**
    * This Method is called on the subsequent pagination calls after the first initial call

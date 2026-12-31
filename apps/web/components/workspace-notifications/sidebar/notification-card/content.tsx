@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 // plane imports
 import type { TNotification } from "@plane/types";
 import {
+  capitalizeFirstLetter,
   cn,
   convertMinutesToHoursMinutesString,
   renderFormattedDate,
@@ -29,6 +30,8 @@ export type TNotificationFieldData = {
   newValue: string | undefined;
   oldValue: string | undefined;
   verb: string | undefined;
+  /** The assignee that was added is the person who reads this */
+  isForMe?: boolean;
 };
 
 export type TNotificationContentDetails = {
@@ -53,9 +56,20 @@ export const BASE_NOTIFICATION_CONTENT_MAP: TNotificationContentMap = {
     value: null,
     showConnector: false,
   }),
-  assignees: ({ newValue, oldValue }) => ({
-    action: newValue !== "" ? "added assignee" : "removed assignee",
-    value: newValue !== "" ? newValue : oldValue,
+  assignees: ({ newValue, oldValue, isForMe }) => ({
+    action: isForMe ? "assigned this" : newValue !== "" ? "added assignee" : "removed assignee",
+    value: isForMe ? "to you" : newValue !== "" ? newValue : oldValue,
+    showConnector: false,
+  }),
+  state: ({ newValue }) => ({ action: "changed the status to", value: newValue, showConnector: false }),
+  priority: ({ newValue }) =>
+    !newValue || newValue === "none"
+      ? { action: "removed", value: "the priority", showConnector: false }
+      : { action: "changed the priority to", value: capitalizeFirstLetter(newValue), showConnector: false },
+  name: ({ newValue }) => ({ action: "renamed this to", value: newValue, showConnector: false }),
+  link: ({ newValue, verb }) => ({
+    action: verb === "created" ? "added the link" : "changed the link",
+    value: newValue,
     showConnector: false,
   }),
   start_date: ({ newValue }) => ({
@@ -83,8 +97,8 @@ export const BASE_NOTIFICATION_CONTENT_MAP: TNotificationContentMap = {
     value: null,
     showConnector: true,
   }),
-  comment: ({ newValue }, renderCommentBox?: boolean) => ({
-    action: "commented",
+  comment: ({ newValue, verb }, renderCommentBox?: boolean) => ({
+    action: verb === "deleted" ? "deleted a comment." : verb === "updated" ? "edited a comment:" : "commented:",
     value: renderCommentBox ? null : sanitizeCommentForNotification(newValue),
     showConnector: false,
   }),
@@ -105,8 +119,9 @@ export const BASE_NOTIFICATION_CONTENT_MAP: TNotificationContentMap = {
     showConnector: true,
   }),
   description: ({ newValue }) => ({
+    action: "changed the description to",
     value: stripAndTruncateHTML(newValue || "", 55),
-    showConnector: true,
+    showConnector: false,
   }),
   estimate_time: ({ newValue, oldValue }) => ({
     value:
@@ -174,6 +189,7 @@ export function NotificationContent({
     newValue,
     oldValue,
     verb,
+    isForMe: !!notification.receiver && data?.issue_activity.new_identifier === notification.receiver,
   };
 
   const renderTriggerName = () => (
@@ -183,7 +199,9 @@ export function NotificationContent({
   );
 
   // Get content details from map
-  const contentDetails = getNotificationContentDetails(fieldData, renderCommentBox);
+  const contentDetails = notification.is_mentioned_notification
+    ? { action: "mentioned you:", value: sanitizeCommentForNotification(newValue), showConnector: false }
+    : getNotificationContentDetails(fieldData, renderCommentBox);
 
   // Render action - use map value if defined, otherwise fall through to default handler
   // Note: undefined = fall through to default, null = explicitly no action text

@@ -15,6 +15,7 @@ import { orderProjects, shouldFilterProject } from "@plane/utils";
 import type { TProject, TPartialProject } from "@plane/types";
 import { IssueLabelService, IssueService } from "@/services/issue";
 import { ProjectService, ProjectStateService, ProjectArchiveService } from "@/services/project";
+import { watchWrites } from "@/services/writes";
 // store
 import type { CoreRootStore } from "../root.store";
 
@@ -309,9 +310,17 @@ export class ProjectStore implements IProjectStore {
    */
   fetchPartialProjects = async (workspaceSlug: string) => {
     try {
-      this.loader = "init-loader";
+      // A look at what changed must not make the page empty
+      if (!this.fetchStatus) this.loader = "init-loader";
+      const isUntouched = watchWrites();
       const projectsResponse = await this.projectService.getProjectsLite(workspaceSlug);
+      const found = new Set(projectsResponse.map(({ id }) => id));
+      const workspaceId = projectsResponse[0]?.workspace;
       runInAction(() => {
+        // A space that was deleted, or that the person was taken out of
+        if (isUntouched())
+          for (const { id, workspace, archived_at } of Object.values(this.projectMap))
+            if (workspace === workspaceId && !archived_at && !found.has(id)) delete this.projectMap[id];
         projectsResponse.forEach((project) => {
           update(this.projectMap, [project.id], (p) => ({ ...p, ...project }));
         });
@@ -607,6 +616,7 @@ export class ProjectStore implements IProjectStore {
           set(this.projectMap, [projectId, "archived_at"], response.archived_at);
           this.rootStore.favorite.removeFavoriteFromStore(projectId);
         });
+        return undefined;
       })
       .catch((error) => {
         console.log("Failed to archive project from project store");
@@ -627,6 +637,7 @@ export class ProjectStore implements IProjectStore {
         runInAction(() => {
           set(this.projectMap, [projectId, "archived_at"], null);
         });
+        return undefined;
       })
       .catch((error) => {
         console.log("Failed to restore project from project store");

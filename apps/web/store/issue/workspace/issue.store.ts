@@ -19,6 +19,7 @@ import { WorkspaceService } from "@/services/workspace.service";
 // types
 import type { IBaseIssuesStore } from "../helpers/base-issues.store";
 import { BaseIssuesStore } from "../helpers/base-issues.store";
+import type { TTaskSource } from "../helpers/base-issues.store";
 import type { IIssueRootStore } from "../root.store";
 import type { IWorkspaceIssuesFilter } from "./filter.store";
 
@@ -108,12 +109,14 @@ export class WorkspaceIssues extends BaseIssuesStore implements IWorkspaceIssues
       });
       this.clear(!isExistingPaginationOptions);
 
-      // get params from pagination options
-      const params = this.issueFilterStore?.getFilterParams(options, viewId, undefined, undefined, undefined);
-      // call the fetch issues API with the params
-      const response = await this.workspaceService.getViewIssues(workspaceSlug, params, {
-        signal: this.controller.signal,
-      });
+      const ask: TTaskSource["ask"] = (askedOptions, config) =>
+        this.workspaceService.getViewIssues(
+          workspaceSlug,
+          this.issueFilterStore?.getFilterParams(askedOptions, viewId, undefined, undefined, undefined),
+          config
+        );
+      this.rememberSource(ask, workspaceSlug);
+      const response = await ask(options, { signal: this.controller.signal });
 
       // after fetching issues, call the base method to process the response further
       this.onfetchIssues(response, options, workspaceSlug, undefined, undefined, !isExistingPaginationOptions);

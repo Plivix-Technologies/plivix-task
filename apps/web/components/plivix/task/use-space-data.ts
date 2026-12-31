@@ -17,7 +17,7 @@ import { useMember } from "@/hooks/store/use-member";
 import { useModule } from "@/hooks/store/use-module";
 import { useUserPermissions } from "@/hooks/store/user";
 
-const ONCE = { revalidateIfStale: false, revalidateOnFocus: false };
+const WHEN_OPENED = { revalidateOnFocus: false };
 
 /**
  * Loads the tags, lists, sprints, estimates and people of a space for a task that is opened outside of it, such as
@@ -34,13 +34,13 @@ export const useSpaceData = (workspaceSlug: string, projectId: string) => {
   } = useMember();
   const role = getProjectRoleByWorkspaceSlugAndProjectId(workspaceSlug, projectId);
 
-  useSWR(PROJECT_LABELS(projectId, role), () => fetchProjectLabels(workspaceSlug, projectId), ONCE);
-  useSWR(PROJECT_MEMBERS(projectId, role), () => fetchProjectMembers(workspaceSlug, projectId), ONCE);
-  useSWR(PROJECT_ESTIMATES(projectId, role), () => getProjectEstimates(workspaceSlug, projectId), ONCE);
-  useSWR(PROJECT_ALL_CYCLES(projectId, role), () => fetchAllCycles(workspaceSlug, projectId), ONCE);
+  useSWR(PROJECT_LABELS(projectId, role), () => fetchProjectLabels(workspaceSlug, projectId), WHEN_OPENED);
+  useSWR(PROJECT_MEMBERS(projectId, role), () => fetchProjectMembers(workspaceSlug, projectId), WHEN_OPENED);
+  useSWR(PROJECT_ESTIMATES(projectId, role), () => getProjectEstimates(workspaceSlug, projectId), WHEN_OPENED);
+  useSWR(PROJECT_ALL_CYCLES(projectId, role), () => fetchAllCycles(workspaceSlug, projectId), WHEN_OPENED);
   useSWR(
     PROJECT_MODULES(projectId, role),
     () => Promise.all([fetchModulesSlim(workspaceSlug, projectId), fetchModules(workspaceSlug, projectId)]),
-    ONCE
+    WHEN_OPENED
   );
 };

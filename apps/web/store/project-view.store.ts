@@ -12,6 +12,7 @@ import type { IProjectView, TViewFilters } from "@plane/types";
 // constants
 // helpers
 import { getValidatedViewFilters, getViewName, orderViews, shouldFilterView } from "@plane/utils";
+import { forgetGone } from "./forget-gone";
 // services
 import { ViewService } from "@/services/view.service";
 // store
@@ -164,9 +165,10 @@ export class ProjectViewStore implements IProjectViewStore {
    */
   fetchViews = async (workspaceSlug: string, projectId: string) => {
     try {
-      this.loader = true;
+      if (!this.fetchedMap[projectId]) this.loader = true;
       await this.viewService.getViews(workspaceSlug, projectId).then((response) => {
         runInAction(() => {
+          forgetGone(this.viewMap, projectId, response);
           response.forEach((view) => {
             set(this.viewMap, [view.id], view);
           });
@@ -251,6 +253,7 @@ export class ProjectViewStore implements IProjectViewStore {
         delete this.viewMap[viewId];
         if (this.rootStore.favorite.entityMap[viewId]) this.rootStore.favorite.removeFavoriteFromStore(viewId);
       });
+      return undefined;
     });
   };
 

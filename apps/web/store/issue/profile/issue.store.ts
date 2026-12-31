@@ -21,6 +21,7 @@ import { UserService } from "@/services/user.service";
 // types
 import type { IBaseIssuesStore } from "../helpers/base-issues.store";
 import { BaseIssuesStore } from "../helpers/base-issues.store";
+import type { TTaskSource } from "../helpers/base-issues.store";
 import type { IIssueRootStore } from "../root.store";
 import type { IProfileIssuesFilter } from "./filter.store";
 
@@ -137,23 +138,22 @@ export class ProfileIssues extends BaseIssuesStore implements IProfileIssues {
       // set ViewId
       this.setViewId(view);
 
-      // get params from pagination options
-      let params = this.issueFilterStore?.getFilterParams(options, userId, undefined, undefined, undefined);
-      params = {
-        ...params,
-        assignees: undefined,
-        created_by: undefined,
-        subscriber: undefined,
+      const ask: TTaskSource["ask"] = (askedOptions, config) => {
+        let params = this.issueFilterStore?.getFilterParams(askedOptions, userId, undefined, undefined, undefined);
+        params = {
+          ...params,
+          assignees: undefined,
+          created_by: undefined,
+          subscriber: undefined,
+        };
+        // modify params based on view
+        if (this.currentView === "assigned") params = { ...params, assignees: userId };
+        else if (this.currentView === "created") params = { ...params, created_by: userId };
+        else if (this.currentView === "subscribed") params = { ...params, subscriber: userId };
+        return this.userService.getUserProfileIssues(workspaceSlug, userId, params, config);
       };
-      // modify params based on view
-      if (this.currentView === "assigned") params = { ...params, assignees: userId };
-      else if (this.currentView === "created") params = { ...params, created_by: userId };
-      else if (this.currentView === "subscribed") params = { ...params, subscriber: userId };
-
-      // call the fetch issues API with the params
-      const response = await this.userService.getUserProfileIssues(workspaceSlug, userId, params, {
-        signal: this.controller.signal,
-      });
+      this.rememberSource(ask, workspaceSlug);
+      const response = await ask(options, { signal: this.controller.signal });
 
       // after fetching issues, call the base method to process the response further
       this.onfetchIssues(response, options, workspaceSlug, undefined, undefined, !isExistingPaginationOptions);

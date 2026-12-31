@@ -18,6 +18,7 @@ import type {
 // types
 import type { IBaseIssuesStore } from "../helpers/base-issues.store";
 import { BaseIssuesStore } from "../helpers/base-issues.store";
+import type { TTaskSource } from "../helpers/base-issues.store";
 import type { IIssueRootStore } from "../root.store";
 import type { IProjectViewIssuesFilter } from "./filter.store";
 
@@ -103,12 +104,15 @@ export class ProjectViewIssues extends BaseIssuesStore implements IProjectViewIs
         this.clear(!isExistingPaginationOptions); // clear while fetching from server.
       });
 
-      // get params from pagination options
-      const params = this.issueFilterStore?.getFilterParams(options, viewId, undefined, undefined, undefined);
-      // call the fetch issues API with the params
-      const response = await this.issueService.getIssues(workspaceSlug, projectId, params, {
-        signal: this.controller.signal,
-      });
+      const ask: TTaskSource["ask"] = (askedOptions, config) =>
+        this.issueService.getIssues(
+          workspaceSlug,
+          projectId,
+          this.issueFilterStore?.getFilterParams(askedOptions, viewId, undefined, undefined, undefined),
+          config
+        );
+      this.rememberSource(ask, workspaceSlug, projectId, viewId);
+      const response = await ask(options, { signal: this.controller.signal });
 
       // after fetching issues, call the base method to process the response further
       this.onfetchIssues(response, options, workspaceSlug, projectId, viewId, !isExistingPaginationOptions);

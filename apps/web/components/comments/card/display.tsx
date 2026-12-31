@@ -98,6 +98,11 @@ export const CommentCardDisplay = observer(function CommentCardDisplay(props: TC
     return () => clearTimeout(timeout);
   }, [isHashMatch]);
 
+  // The editor keeps the text that it started with, also when the comment is edited elsewhere
+  useEffect(() => {
+    readOnlyEditorRef.current?.setEditorValue(comment.comment_html ?? "<p></p>");
+  }, [comment.comment_html, readOnlyEditorRef]);
+
   const handleEmojiSelect = useCallback(
     (emoji: string) => {
       if (!userReactions) return;
