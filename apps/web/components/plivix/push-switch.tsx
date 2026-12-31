@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Switch } from "@makeplane/propel/components/switch";
 import { setToast } from "@plane/blocks/toast";
 import type { TPushState } from "./push";
+import { isInstalledApp } from "./live/refresh";
 import { usePush } from "./push";
 
 const HINTS: Record<TPushState, string> = {
@@ -20,6 +21,7 @@ export function PushSwitch({ className }: { className?: string }) {
   const { state, setIsOn } = usePush();
   const [isBusy, setIsBusy] = useState(false);
   if (!state) return null;
+  const isAlwaysOn = state === "on" && isInstalledApp();
 
   const change = async (isOn: boolean) => {
     setIsBusy(true);
@@ -36,12 +38,14 @@ export function PushSwitch({ className }: { className?: string }) {
     <div className={className}>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="text-body-sm-medium text-primary">Notifications on this device</span>
-        <span className="text-caption-md-regular text-tertiary">{HINTS[state]}</span>
+        <span className="text-caption-md-regular text-tertiary">
+          {isAlwaysOn ? "They are always on in the installed app." : HINTS[state]}
+        </span>
       </div>
       <Switch
         size="sm"
         checked={state === "on"}
-        disabled={isBusy || state === "blocked" || state === "unsupported"}
+        disabled={isBusy || isAlwaysOn || state === "blocked" || state === "unsupported"}
         onCheckedChange={(isOn) => void change(isOn)}
         aria-label="Notifications on this device"
       />

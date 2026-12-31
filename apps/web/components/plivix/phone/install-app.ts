@@ -3,6 +3,7 @@
  */
 
 import { useSyncExternalStore } from "react";
+import { isInstalledApp } from "../live/refresh";
 
 /** Chrome's own event, which TypeScript does not know: it lets a page ask to install the app. */
 type InstallPromptEvent = Event & { prompt: () => Promise<{ outcome: "accepted" | "dismissed" }> };
@@ -26,11 +27,7 @@ export const setupInstalledApp = () => {
     navigator.serviceWorker.register("/sw.js").catch(() => {});
 };
 
-const isInstalled = () =>
-  window.matchMedia("(display-mode: standalone)").matches ||
-  (navigator as Navigator & { standalone?: boolean }).standalone === true;
-
-const isAppleTouch = () =>
+export const isAppleTouch = () =>
   /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
 /** How this device can install the app: by a question from the browser, by hand on an iPhone, or not (any more). */
@@ -43,7 +40,7 @@ export const useInstallApp = () => {
     () => installPrompt,
     () => null
   );
-  const way = isInstalled() ? null : prompt ? "prompt" : isAppleTouch() ? "by-hand" : null;
+  const way = isInstalledApp() ? null : prompt ? "prompt" : isAppleTouch() ? "by-hand" : null;
   const install = async () => {
     await prompt?.prompt();
     // An event can ask only once

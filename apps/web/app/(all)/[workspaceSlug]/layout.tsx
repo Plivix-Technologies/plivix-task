@@ -8,6 +8,7 @@ import { Outlet } from "react-router";
 import { AuthenticationWrapper } from "@/lib/wrappers/authentication-wrapper";
 import { AppUpdate } from "@/components/plivix/app-update/app-update";
 import { LiveHost } from "@/components/plivix/live/live-host";
+import { PushGate } from "@/components/plivix/push-gate";
 import { OfficeHost } from "@/components/plivix/office/office-host";
 import { WorkspaceContentWrapper } from "@/components/workspace/content-wrapper";
 import { AppRailVisibilityProvider } from "@/lib/app-rail";
@@ -18,10 +19,12 @@ export default function WorkspaceLayout() {
     <AuthenticationWrapper>
       <WorkspaceAuthWrapper>
         <AppRailVisibilityProvider isEnabled>
-          <WorkspaceContentWrapper>
-            <Outlet />
-          </WorkspaceContentWrapper>
-          <OfficeHost />
+          <PushGate>
+            <WorkspaceContentWrapper>
+              <Outlet />
+            </WorkspaceContentWrapper>
+            <OfficeHost />
+          </PushGate>
           <LiveHost />
           <AppUpdate />
         </AppRailVisibilityProvider>

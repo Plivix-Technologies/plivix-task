@@ -7,6 +7,7 @@ import useSWR from "swr";
 import { getValueFromLocalStorage, setValueIntoLocalStorage } from "@/hooks/use-local-storage";
 import { StoreContext } from "@/lib/store-context";
 import { plivixService } from "@/services/plivix.service";
+import { isInstalledApp } from "./live/refresh";
 
 export type TPushState =
   /** This browser can't show notifications. On an iPhone, only the installed app can. */
@@ -17,6 +18,8 @@ export type TPushState =
   | "on";
 
 const isSupported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+
+export const isPushAllowed = () => isSupported() && Notification.permission === "granted";
 
 const getSubscription = async () => (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();
 
@@ -76,7 +79,7 @@ export const stopPush = async () => {
 /** The notifications of this one device. */
 export const usePush = () => {
   const { user } = useContext(StoreContext);
-  const { data: state, mutate } = useSWR("PLIVIX_PUSH_STATE", readState);
+  const { data: state, error, mutate } = useSWR("PLIVIX_PUSH_STATE", readState);
   const setIsOn = async (isOn: boolean) => {
     try {
       await (isOn ? start() : stopPush());
@@ -85,24 +88,24 @@ export const usePush = () => {
       await mutate();
     }
   };
-  return { state, setIsOn } as const;
+  return { state, error: error as unknown, setIsOn } as const;
 };
 
 /**
  * Once for each time that the app starts: turns notifications on again for a person who had them here. Browsers and
- * the server forget a device now and then, and signing out ends them too.
+ * the server forget a device now and then, and signing out ends them too. The installed app always has them on.
  */
 export const useKeepPush = (userId: string | undefined) => {
-  const { mutate } = useSWR("PLIVIX_PUSH_STATE", readState);
+  const { data: state, mutate } = useSWR("PLIVIX_PUSH_STATE", readState);
   useEffect(() => {
-    if (!userId || !isSupported() || Notification.permission !== "granted") return;
+    if (!userId || !state || !isPushAllowed()) return;
     const keep = async () => {
       if (await getSubscription()) setValueIntoLocalStorage(WANTED_BY, userId);
-      else if (getValueFromLocalStorage(WANTED_BY, null) !== userId) return;
+      else if (!isInstalledApp() && getValueFromLocalStorage(WANTED_BY, null) !== userId) return;
       await register();
       await mutate();
     };
     // The next start tries again
     keep().catch(() => {});
-  }, [userId, mutate]);
+  }, [userId, state, mutate]);
 };
