@@ -15,7 +15,7 @@ const TASK_DATA =
 const SETUP_DATA =
   /^(PLIVIX_HIERARCHY_|WORKSPACE_(PARTIAL_PROJECTS|PROJECTS_ROLES_INFORMATION|STATES|MODULES|CYCLES|LABELS|ESTIMATES)_)/;
 const PARTS: [part: "people" | "docs" | "goals" | "whiteboards" | "chat", keys: RegExp][] = [
-  ["people", /^(WORKSPACE_MEMBERS_|PLIVIX_TEAMS_)/],
+  ["people", /^(WORKSPACE_MEMBERS_|PLIVIX_TEAMS_|PLIVIX_ORG_CHART_)/],
   ["docs", /^(PLIVIX_DOCS_|PROJECT_PAGES_)/],
   ["goals", /^PLIVIX_GOALS_/],
   ["whiteboards", /^PLIVIX_WHITEBOARDS_/],
