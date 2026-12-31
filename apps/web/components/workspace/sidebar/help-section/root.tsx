@@ -59,6 +59,7 @@ export const HelpMenuRoot = observer(function HelpMenuRoot() {
           <MenuSeparator />
           <MenuItem label={t("keyboard_shortcuts")} onClick={() => toggleShortcutsListModal(true)} />
           <MenuItem label={t("whats_new")} onClick={() => setProductUpdatesModalOpen(true)} />
+          <MenuItem label="Get the Android app" onClick={() => window.open("/app/", "_blank", "noopener,noreferrer")} />
           <MenuItem label="About" onClick={() => window.open("/about", "_blank", "noopener,noreferrer")} />
         </MenuContent>
       </Menu>

@@ -46,6 +46,12 @@
 		respond 404
 	}
 
+	# The page to install the Android app. Without the slash, the web app would take /app for a workspace.
+	redir /app /app/
+
+	# Phones only offer to install a file of this type
+	header /app/*.apk Content-Type application/vnd.android.package-archive
+
 	# SPA fallback and unhashed files (index.html, sw.js, manifests) always revalidate
 	handle {
 		header Cache-Control "no-cache"
