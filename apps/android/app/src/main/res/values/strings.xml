@@ -1,4 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="app_name">Plivix Tasks</string>
+
+  <string name="update_title">Update Plivix Tasks</string>
+  <string name="update_allow">Android asks for this once: on the next screen, turn on “Allow from this source”. Then come back here.</string>
+  <string name="update_allow_button">Open settings</string>
+  <string name="update_looking">Looking for the newest version…</string>
+  <string name="update_loading">Downloading version %1$s…</string>
+  <string name="update_installing">Installing. The app closes for a moment, then open it again.</string>
+  <string name="update_none">You already have the newest version.</string>
+  <string name="update_open">Open the app</string>
+  <string name="update_failed">The update could not be downloaded. Check your internet and try again.</string>
+  <string name="update_stopped">The update was not installed.</string>
+  <string name="update_no_space">There is not enough free space on this phone. Free some, then try again.</string>
+  <string name="update_refused">This phone did not install the update. You can install it from the website instead.</string>
+  <string name="update_website">Open the website</string>
+  <string name="update_again">Try again</string>
+  <string name="update_close">Not now</string>
+
+  <string name="updates_channel">App updates</string>
+  <string name="updated_title">Plivix Tasks is up to date</string>
+  <string name="updated_text">Tap to open the app again.</string>
 </resources>

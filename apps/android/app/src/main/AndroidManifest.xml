@@ -3,19 +3,23 @@
 
   <uses-permission android:name="android.permission.INTERNET" />
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <!-- For its own updates, see UpdateActivity -->
+  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+  <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
   <application
     android:allowBackup="false"
     android:icon="@mipmap/ic_launcher"
     android:label="@string/app_name"
-    android:theme="@style/AppTheme">
+    android:theme="@style/AppTheme"
+    android:usesCleartextTraffic="${cleartext}">
 
     <meta-data
       android:name="asset_statements"
       android:resource="@string/asset_statements" />
 
     <activity
-      android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"
+      android:name=".MainActivity"
       android:exported="true"
       android:label="@string/app_name">
       <meta-data
@@ -40,11 +44,6 @@
         android:name="android.support.customtabs.trusted.FILE_PROVIDER_AUTHORITY"
         android:value="${applicationId}.files" />
 
-      <intent-filter>
-        <action android:name="android.intent.action.MAIN" />
-        <category android:name="android.intent.category.LAUNCHER" />
-      </intent-filter>
-
       <!-- Links to a task, in a mail or a chat, open in the app -->
       <intent-filter android:autoVerify="true">
         <action android:name="android.intent.action.VIEW" />
@@ -55,6 +54,49 @@
           android:scheme="https" />
       </intent-filter>
     </activity>
+
+    <!-- The name from version 1.1: with another one, the icon would disappear from the home screen after an update -->
+    <activity-alias
+      android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"
+      android:exported="true"
+      android:label="@string/app_name"
+      android:targetActivity=".MainActivity">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+
+    <!-- The web app opens it when there is a newer version -->
+    <activity
+      android:name=".UpdateActivity"
+      android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
+      android:excludeFromRecents="true"
+      android:exported="true"
+      android:label="@string/update_title"
+      android:launchMode="singleTask"
+      android:taskAffinity="">
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data
+          android:host="update"
+          android:scheme="plivix-tasks" />
+      </intent-filter>
+    </activity>
+
+    <receiver
+      android:name=".UpdateActivity$StatusReceiver"
+      android:exported="false" />
+
+    <receiver
+      android:name=".UpdatedReceiver"
+      android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+      </intent-filter>
+    </receiver>
 
     <!-- Shows the notifications of the web app as notifications of this app -->
     <service

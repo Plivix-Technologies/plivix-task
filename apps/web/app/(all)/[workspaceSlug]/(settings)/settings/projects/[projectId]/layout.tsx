@@ -25,7 +25,7 @@ function ProjectDetailSettingsLayout({ params }: Route.ComponentProps) {
     <>
       <SettingsMobileNav
         hamburgerContent={(props) => <ProjectSettingsSidebarRoot {...props} projectId={projectId} />}
-        activePath={getProjectActivePath(pathname) || ""}
+        activePath={getProjectActivePath(pathname) ?? "Settings"}
       />
       <div className="inset-y-0 flex min-h-0 w-full flex-1 flex-row">
         <div className="relative flex size-full">

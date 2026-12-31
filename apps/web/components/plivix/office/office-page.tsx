@@ -4,15 +4,14 @@
 
 import { useState } from "react";
 import { observer } from "mobx-react";
-import { Button } from "@makeplane/propel/components/button";
-import { Icon } from "@makeplane/propel/components/icon";
-import { AddOutline, BuildingOutline } from "@makeplane/propel/icons";
+import { BuildingOutline } from "@makeplane/propel/icons";
 import { Loader } from "@plane/blocks/skeleton";
 import { cn } from "@plane/utils";
 import { SectionPage } from "../section-page";
 import { useCall } from "./call";
 import { CallView } from "./call-view";
 import { Floor } from "./floor";
+import { AddButton } from "../phone/add-button";
 import { OfficeTabs } from "./office-tabs";
 import { RoomDialog } from "./room-dialog";
 import { useOffice } from "./use-office";
@@ -30,14 +29,7 @@ export const OfficePage = observer(function OfficePage({ workspaceSlug }: { work
       actions={
         <>
           <OfficeTabs workspaceSlug={workspaceSlug} active="office" />
-          <Button
-            variant="primary"
-            size="md"
-            stretch="auto"
-            icon={<Icon icon={AddOutline} />}
-            label="Room"
-            onClick={() => setIsOpen(true)}
-          />
+          <AddButton label="Room" name="New room" onClick={() => setIsOpen(true)} />
         </>
       }
     >

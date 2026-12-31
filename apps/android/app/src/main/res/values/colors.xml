@@ -2,5 +2,6 @@
 <resources>
   <color name="brand">#2C2163</color>
   <color name="tile">#5B3DF5</color>
+  <color name="lavender">#D3CBFF</color>
   <color name="surface">#FFFFFF</color>
 </resources>

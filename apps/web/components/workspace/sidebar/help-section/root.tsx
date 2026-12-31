@@ -15,6 +15,8 @@ import { Tooltip } from "@makeplane/propel/components/tooltip";
 import { IconButton } from "@makeplane/propel/elements/icon-button";
 // components
 import { ProductUpdatesModal } from "@/components/global";
+import { useIsTimerShown } from "@/components/plivix/time/monitor";
+import { TimerDialog } from "@/components/plivix/time/timer-dialog";
 // hooks
 import { useInstanceVersionLabel } from "@/hooks/use-instance-version";
 import { usePowerK } from "@/hooks/store/use-power-k";
@@ -26,10 +28,14 @@ export const HelpMenuRoot = observer(function HelpMenuRoot() {
   const versionLabel = useInstanceVersionLabel();
   // states
   const [isProductUpdatesModalOpen, setProductUpdatesModalOpen] = useState(false);
+  const [isTimerOpen, setIsTimerOpen] = useState(false);
+  const isTimerShown = useIsTimerShown();
 
   return (
     <>
       <ProductUpdatesModal isOpen={isProductUpdatesModalOpen} handleClose={() => setProductUpdatesModalOpen(false)} />
+
+      <TimerDialog isOpen={isTimerOpen} onClose={() => setIsTimerOpen(false)} />
 
       <Menu>
         <Tooltip label={t("power_k.group_titles.help")} side="bottom">
@@ -59,6 +65,8 @@ export const HelpMenuRoot = observer(function HelpMenuRoot() {
           <MenuSeparator />
           <MenuItem label={t("keyboard_shortcuts")} onClick={() => toggleShortcutsListModal(true)} />
           <MenuItem label={t("whats_new")} onClick={() => setProductUpdatesModalOpen(true)} />
+          <MenuItem label="Get the Android app" onClick={() => window.open("/app/", "_blank", "noopener,noreferrer")} />
+          {isTimerShown && <MenuItem label="Download the timer" onClick={() => setIsTimerOpen(true)} />}
           <MenuItem label="About" onClick={() => window.open("/about", "_blank", "noopener,noreferrer")} />
         </MenuContent>
       </Menu>

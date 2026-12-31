@@ -43,6 +43,12 @@ export const keysToLoad = (before: TLive, now: TLive): RegExp[] => {
   return keys;
 };
 
+/** Everything that a page shows, for a person who asks for it. The rest is what the app needs to start, which would empty the screen. */
+export const allKeys = (now: TLive): RegExp[] => [
+  /^PLIVIX_/,
+  ...keysToLoad({ ...now, people: "", docs: "", goals: "", whiteboards: "", chat: "", tasks: {}, setup: {} }, now),
+];
+
 export type TList =
   | "projectIssues"
   | "cycleIssues"

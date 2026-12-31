@@ -48,6 +48,6 @@ export const getProjectActivePath = (pathname: string) => {
   const parts = pathname.split("/").filter(Boolean);
   const settingsIndex = parts.indexOf("settings");
   if (settingsIndex === -1) return null;
-  const subPath = parts.slice(settingsIndex + 3, settingsIndex + 4).join("/");
+  const subPath = parts.slice(settingsIndex + 3).join("/");
   return subPath ? projectHrefToLabelMap["/" + subPath] : projectHrefToLabelMap[subPath];
 };

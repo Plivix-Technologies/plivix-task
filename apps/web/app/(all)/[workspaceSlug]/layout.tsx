@@ -6,6 +6,7 @@
 
 import { Outlet } from "react-router";
 import { AuthenticationWrapper } from "@/lib/wrappers/authentication-wrapper";
+import { AppUpdate } from "@/components/plivix/app-update/app-update";
 import { LiveHost } from "@/components/plivix/live/live-host";
 import { OfficeHost } from "@/components/plivix/office/office-host";
 import { WorkspaceContentWrapper } from "@/components/workspace/content-wrapper";
@@ -22,6 +23,7 @@ export default function WorkspaceLayout() {
           </WorkspaceContentWrapper>
           <OfficeHost />
           <LiveHost />
+          <AppUpdate />
         </AppRailVisibilityProvider>
       </WorkspaceAuthWrapper>
     </AuthenticationWrapper>
