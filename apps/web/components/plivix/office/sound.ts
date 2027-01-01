@@ -97,24 +97,48 @@ const LOCK = "plivix-office-sound";
 
 const wait = (time: number) => new Promise((resolve) => setTimeout(resolve, time));
 
-/** Plays a sound a few times, until the function that it gives back is called */
-export const repeatSound = (name: TSound, times: number) => {
+const HEARD = "plivix_office_heard";
+
+/** How often this browser played the sound for something, counted over all tabs */
+const heardOf = (id: string) => {
+  try {
+    const [last, count] = JSON.parse(localStorage.getItem(HEARD) ?? "[]") as [string?, number?];
+    return last === id ? (count ?? 0) : 0;
+  } catch {
+    return 0;
+  }
+};
+
+const countHeard = (id: string, count: number) => {
+  try {
+    localStorage.setItem(HEARD, JSON.stringify([id, count]));
+  } catch {
+    // Without storage, each tab counts for itself
+  }
+};
+
+/** Plays a sound a few times for a knock, call or meeting, until the function that it gives back is called */
+export const repeatSound = (name: TSound, id: string, times: number) => {
   const over = new AbortController();
+  let mine = 0;
+  const count = () => Math.max(mine, heardOf(id));
   const turn = async () => {
-    const isHeard = await play(name);
-    if (isHeard) await wait(EVERY);
-    return isHeard;
+    if (count() >= times || !(await play(name))) return false;
+    mine = count() + 1;
+    countHeard(id, mine);
+    await wait(EVERY);
+    return true;
   };
-  const run = async (left: number): Promise<void> => {
-    if (!left || over.signal.aborted) return;
+  const run = async (): Promise<void> => {
+    if (over.signal.aborted || count() >= times) return;
     const isHeard = await (navigator.locks
       ? navigator.locks.request(LOCK, { ifAvailable: true }, (lock) => (lock ? turn() : false))
       : turn());
     // Another tab plays it, or the browser still waits for a click
     if (!isHeard) await wait(500);
-    return run(isHeard ? left - 1 : left);
+    return run();
   };
-  void run(times);
+  void run();
   return () => over.abort();
 };
 
