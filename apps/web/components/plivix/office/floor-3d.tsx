@@ -15,6 +15,7 @@ import { PersonAvatar } from "./parts";
 import { OfficeScene } from "./scene/office-scene";
 import type { TScenePerson, TSceneRoom, TSpot } from "./scene/office-scene";
 import { useOffice } from "./use-office";
+import { useOfficeTeams } from "./use-office-teams";
 import { useRoomState } from "./use-room";
 
 type Props = {
@@ -32,6 +33,7 @@ const CLICK = 5;
 export const Floor3D = observer(function Floor3D({ workspaceSlug, onEdit, onDelete, onNo3D }: Props) {
   const data = useOffice(workspaceSlug);
   const { office, me, personName, roomName } = data;
+  const byTeam = useOfficeTeams(workspaceSlug);
   const { knock } = useCall();
   const { resolvedTheme } = useTheme();
   const isDark = !!resolvedTheme?.includes("dark");
@@ -45,15 +47,18 @@ export const Floor3D = observer(function Floor3D({ workspaceSlug, onEdit, onDele
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<OfficeScene>(undefined);
   const signs = useRef(new Map<string, HTMLElement>());
+  const teamSigns = useRef(new Map<string, HTMLElement>());
   const faces = useRef(new Map<string, HTMLElement>());
   const drag = useRef<{ x: number; y: number; isMoving: boolean } | undefined>(undefined);
 
   // The same person stays in the same place on the floor, whoever comes and goes
-  const rooms = orderBy(office?.rooms ?? [], [
-    ({ owner_id }) => !!owner_id,
+  const sorted = orderBy(office?.rooms ?? [], [
     ({ owner_id }) => owner_id !== me,
     ({ owner_id, name }) => (owner_id ? personName(owner_id).toLowerCase() : name.toLowerCase()),
   ]);
+  const teams = byTeam(sorted.filter(({ owner_id }) => owner_id));
+  const isDivided = teams.some(({ id }) => id);
+  const rooms = [...sorted.filter(({ owner_id }) => !owner_id), ...teams.flatMap(({ offices }) => offices)];
   // The first room to talk is where the whole team fits, and new ones are as big as other rooms
   const hall = office?.rooms.find(({ kind }) => kind === "team");
   const sceneRooms: TSceneRoom[] = rooms.map((room) => ({
@@ -63,6 +68,7 @@ export const Floor3D = observer(function Floor3D({ workspaceSlug, onEdit, onDele
     access: room.access,
     isOn: !stateOf(room).isEmpty,
     isHall: room.id === hall?.id,
+    team: isDivided ? teams.find(({ offices }) => offices.includes(room))?.id : undefined,
   }));
   const people: TScenePerson[] = rooms.flatMap((room) => {
     const { isOwnerAtDesk, visitors } = stateOf(room);
@@ -80,7 +86,8 @@ export const Floor3D = observer(function Floor3D({ workspaceSlug, onEdit, onDele
     const request = knocks.find(({ from_id }) => from_id === person.id);
     return request ? { id: person.id, roomId: request.room_id, isAtDoor: true } : person;
   });
-  const key = JSON.stringify([sceneRooms, seen]);
+  const colors = Object.fromEntries(teams.map(({ id, color }) => [id, color]));
+  const key = JSON.stringify([sceneRooms, seen, colors]);
 
   useLayoutEffect(() => {
     const move = (element: HTMLElement, spot: TSpot | undefined, transform: (scale: number) => string) => {
@@ -102,6 +109,10 @@ export const Floor3D = observer(function Floor3D({ workspaceSlug, onEdit, onDele
       [...signs.current.values()].forEach((element, index) =>
         move(element, spots[index], () => "translate(-50%, -50%)")
       );
+      teamSigns.current.forEach((element, id) => {
+        element.style.maxWidth = `${Math.max(72, now.widthOfTeam(id) - 6)}px`;
+        move(element, now.teamSpot(id), () => "translate(0, -100%)");
+      });
       faces.current.forEach((element, id) =>
         move(element, now.faceSpot(id), (scale) => `translate(-50%, -50%) scale(${scale.toFixed(2)})`)
       );
@@ -136,7 +147,7 @@ export const Floor3D = observer(function Floor3D({ workspaceSlug, onEdit, onDele
     const now = scene.current;
     if (!now || !size.width) return;
     now.setLook(isDark);
-    now.setRooms(sceneRooms);
+    now.setRooms(sceneRooms, colors);
     setHeight(now.resize(size.width, Math.max(size.height, 420)));
     now.setPeople(seen);
     now.setLamps();
@@ -212,6 +223,26 @@ export const Floor3D = observer(function Floor3D({ workspaceSlug, onEdit, onDele
               </span>
             </span>
           ))}
+          {isDivided &&
+            teams.map(({ id, name, color }) => (
+              <span
+                key={id}
+                ref={(element) => {
+                  if (element) teamSigns.current.set(id, element);
+                  else teamSigns.current.delete(id);
+                }}
+                className="pointer-events-none invisible absolute top-0 left-0 flex items-center gap-1.5 text-body-xs-semibold text-primary"
+              >
+                {color && (
+                  <span
+                    aria-hidden="true"
+                    className="size-2.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: color }}
+                  />
+                )}
+                <span className="truncate">{name}</span>
+              </span>
+            ))}
           <ul aria-label="Rooms and offices">
             {rooms.map((item) => {
               const { isEmpty, status, count } = stateOf(item);

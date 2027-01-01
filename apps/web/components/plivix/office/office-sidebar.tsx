@@ -21,6 +21,7 @@ import { RoomDialog } from "./room-dialog";
 import { useMeetings } from "./use-meetings";
 import { floorUrl } from "./use-is-room-shown";
 import { useOffice } from "./use-office";
+import { useOfficeTeams } from "./use-office-teams";
 
 const DAYS = 7;
 const MEETINGS = 8;
@@ -30,6 +31,7 @@ export const OfficeSidebar = observer(function OfficeSidebar({ workspaceSlug }: 
   const isMeetings = usePathname().includes("/office/meetings");
   const meetingId = useSearchParams().get("meeting");
   const { office, refresh, me, peopleIn, roomName, enter } = useOffice(workspaceSlug);
+  const byTeam = useOfficeTeams(workspaceSlug);
   const { call: current } = useCall();
   const [today] = useState(() => startOfDay(new Date()));
   const { occurrences } = useMeetings(workspaceSlug, today, addDays(today, DAYS));
@@ -109,9 +111,11 @@ export const OfficeSidebar = observer(function OfficeSidebar({ workspaceSlug }: 
         {rooms.map(row)}
         {office && !rooms.length && <SidebarNote>No rooms yet</SidebarNote>}
       </SidebarGroup>
-      <SidebarGroup id="offices" title="Offices">
-        {offices.map(row)}
-      </SidebarGroup>
+      {byTeam(offices).map((team) => (
+        <SidebarGroup key={team.id} id={team.id ? `offices_${team.id}` : "offices"} title={team.name}>
+          {team.offices.map(row)}
+        </SidebarGroup>
+      ))}
       <SidebarGroup id="upcoming" title="Next 7 days">
         {upcoming?.map(({ key, meeting, start, isLater }) => (
           <SidebarRow

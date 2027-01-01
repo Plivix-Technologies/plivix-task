@@ -8,7 +8,9 @@ import type { TRoom } from "@/services/office.service";
 export type TPlace = { id: string; x: number; z: number; width: number; depth: number };
 /** Floor that no room needs, where the plants and the sofa stand */
 export type TLounge = { x: number; z: number; width: number };
-export type TFloorPlan = { width: number; depth: number; places: TPlace[]; lounges: TLounge[] };
+/** The part of the floor where the offices of a team are */
+export type TZone = TPlace;
+export type TFloorPlan = { width: number; depth: number; places: TPlace[]; lounges: TLounge[]; zones: TZone[] };
 
 export const OFFICE_WIDTH = 4;
 export const ROOM_DEPTH = 3.4;
@@ -16,14 +18,17 @@ export const ROOM_DEPTH = 3.4;
 export const CORRIDOR = 2;
 export const MARGIN = 0.5;
 
+/** Behind the offices of a team, for its name */
+const TEAM_SIGN = 1.3;
+const TEAM_GAP = 0.8;
 const SHARED_MIN = 5;
 const SHARED_MAX = 7;
 /** The room for the whole team */
 const HALL = { least: 8, most: 12.5, depth: 6 };
 
-type TRoomToPlace = Pick<TRoom, "id" | "owner_id"> & { isHall?: boolean };
+type TRoomToPlace = Pick<TRoom, "id" | "owner_id"> & { isHall?: boolean; team?: string };
 
-/** The hall and the other shared rooms at the back, offices in front of them */
+/** The hall and the other shared rooms at the back, offices in front of them. Each team has its offices together. */
 export const planFloor = (rooms: TRoomToPlace[], columns: number): TFloorPlan => {
   const hall = rooms.find(({ isHall }) => isHall);
   const shared = rooms.filter((room) => !room.owner_id && room !== hall);
@@ -31,6 +36,7 @@ export const planFloor = (rooms: TRoomToPlace[], columns: number): TFloorPlan =>
   const inner = columns * OFFICE_WIDTH;
   const places: TPlace[] = [];
   const lounges: TLounge[] = [];
+  const zones: TZone[] = [];
   let z = MARGIN;
 
   const addRow = (row: { id: string }[], width: number) => {
@@ -57,8 +63,46 @@ export const planFloor = (rooms: TRoomToPlace[], columns: number): TFloorPlan =>
     const row = shared.slice(index, index + perRow);
     addRow(row, Math.min(SHARED_MAX, inner / row.length));
   }
-  for (let index = 0; index < offices.length; index += columns)
-    addRow(offices.slice(index, index + columns), OFFICE_WIDTH);
+  const teams = [...new Set(offices.map(({ team }) => team))].filter((team) => team !== undefined);
+  if (!teams.length)
+    for (let index = 0; index < offices.length; index += columns)
+      addRow(offices.slice(index, index + columns), OFFICE_WIDTH);
 
-  return { width: inner + 2 * MARGIN, depth: Math.max(z - 1, ROOM_DEPTH), places, lounges };
+  // Teams stand next to each other for as long as they fit, else they start a new row
+  let x = 0;
+  let deepest = 0;
+  const closeRow = () => {
+    if (inner - x >= 2) lounges.push({ x: MARGIN + x, z: z + TEAM_SIGN, width: inner - x });
+    z += deepest;
+    x = 0;
+    deepest = 0;
+  };
+  teams.forEach((team) => {
+    const own = offices.filter((room) => room.team === team);
+    const across = Math.min(columns, own.length);
+    const width = across * OFFICE_WIDTH;
+    if (x && x + width > inner) closeRow();
+    const rows = Math.ceil(own.length / across);
+    own.forEach(({ id }, index) =>
+      places.push({
+        id,
+        x: MARGIN + x + (index % across) * OFFICE_WIDTH,
+        z: z + TEAM_SIGN + Math.floor(index / across) * (ROOM_DEPTH + CORRIDOR),
+        width: OFFICE_WIDTH,
+        depth: ROOM_DEPTH,
+      })
+    );
+    const left = rows * across - own.length;
+    if (left) {
+      const lastRow = z + TEAM_SIGN + (rows - 1) * (ROOM_DEPTH + CORRIDOR);
+      lounges.push({ x: MARGIN + x + (across - left) * OFFICE_WIDTH, z: lastRow, width: left * OFFICE_WIDTH });
+    }
+    const depth = TEAM_SIGN + rows * (ROOM_DEPTH + CORRIDOR);
+    zones.push({ id: team, x: MARGIN + x, z, width, depth: depth - 1 });
+    x += width + TEAM_GAP;
+    deepest = Math.max(deepest, depth);
+  });
+  if (teams.length) closeRow();
+
+  return { width: inner + 2 * MARGIN, depth: Math.max(z - 1, ROOM_DEPTH), places, lounges, zones };
 };
