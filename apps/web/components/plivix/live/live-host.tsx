@@ -15,9 +15,9 @@ import { watchWrites } from "@/services/writes";
 import { ChatNews } from "./chat-news";
 import { MonitorNotice } from "./monitor-notice";
 import { useKeepPush, usePush } from "../push";
-import { isInstalledApp, watchPull } from "./refresh";
-import { isTyping, refreshPage, setPageLoader } from "./refresh-page";
+import { isTyping, setPageLoader } from "./refresh-page";
 import { canTell, showMessage, tellOutside, useNews } from "./use-news";
+import { usePullToRefresh } from "./use-pull-to-refresh";
 import { allKeys, changedSpaces, keysToLoad, listOn } from "./what-to-load";
 
 const LOOK_EVERY = 4_000;
@@ -25,16 +25,6 @@ const LOOK_EVERY = 4_000;
 const LOOK_EVERY_HIDDEN = 30_000;
 /** On a device that the server can't send notifications to, the app itself has to notice in time */
 const LOOK_EVERY_TELLING = 5_000;
-
-/** On a phone each page has its own top bar, and a page that is kept behind it has one too */
-const bottomOfTopBar = () =>
-  Math.max(
-    0,
-    ...[...document.querySelectorAll(".plivix-chrome")]
-      .map((bar) => bar.getBoundingClientRect())
-      .filter(({ top, width, height }) => width > window.innerWidth / 2 && height < 100 && top < 100)
-      .map(({ bottom }) => bottom)
-  );
 
 /** Does its work, and gives false when it has to be tried again at the next look */
 type TJob = () => Promise<boolean>;
@@ -162,14 +152,7 @@ const useLive = (workspaceSlug: string) => {
 
   useEffect(() => watchDragging(), []);
   useEffect(() => setPageLoader(() => latest.current.loadPage()), []);
-  useEffect(() => {
-    if (!isInstalledApp()) return;
-    return watchPull({
-      refresh: refreshPage,
-      className: "border border-subtle-1 bg-layer-2 text-accent-primary",
-      top: bottomOfTopBar,
-    });
-  }, []);
+  usePullToRefresh();
 
   useEffect(() => {
     let before: TLive | undefined;
