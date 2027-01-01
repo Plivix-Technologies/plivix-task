@@ -15,7 +15,7 @@ x-service: &service
 
 x-backend: &backend
   <<: *service
-  image: ghcr.io/plivix-technologies/plivix-task:backend-f5ac06f4e71ad44ad9740503496d41115bb3c970
+  image: ghcr.io/plivix-technologies/plivix-task:backend-45c6ae290831c9727346d2e2b40a87f60aaf7767
   environment:
     WEB_URL: https://${APP_DOMAIN:?e.g. plane.example.com}
     CORS_ALLOWED_ORIGINS: https://${APP_DOMAIN}
@@ -76,22 +76,22 @@ services:
 
   plane-web:
     <<: *service
-    image: ghcr.io/plivix-technologies/plivix-task:frontend-f5ac06f4e71ad44ad9740503496d41115bb3c970
+    image: ghcr.io/plivix-technologies/plivix-task:frontend-45c6ae290831c9727346d2e2b40a87f60aaf7767
     mem_limit: 128m
 
   plane-admin:
     <<: *service
-    image: ghcr.io/plivix-technologies/plivix-task:admin-f5ac06f4e71ad44ad9740503496d41115bb3c970
+    image: ghcr.io/plivix-technologies/plivix-task:admin-45c6ae290831c9727346d2e2b40a87f60aaf7767
     mem_limit: 128m
 
   plane-space:
     <<: *service
-    image: ghcr.io/plivix-technologies/plivix-task:space-f5ac06f4e71ad44ad9740503496d41115bb3c970
+    image: ghcr.io/plivix-technologies/plivix-task:space-45c6ae290831c9727346d2e2b40a87f60aaf7767
     mem_limit: 384m
 
   plane-live:
     <<: *service
-    image: ghcr.io/plivix-technologies/plivix-task:live-f5ac06f4e71ad44ad9740503496d41115bb3c970
+    image: ghcr.io/plivix-technologies/plivix-task:live-45c6ae290831c9727346d2e2b40a87f60aaf7767
     stop_grace_period: 30s
     environment:
       API_BASE_URL: http://plane-api:8000
@@ -103,7 +103,7 @@ services:
   # The connector for Claude (apps/mcp). Plane has no such image: it only exists on "deploy".
   plane-mcp:
     <<: *service
-    image: ghcr.io/plivix-technologies/plivix-task:mcp-f5ac06f4e71ad44ad9740503496d41115bb3c970
+    image: ghcr.io/plivix-technologies/plivix-task:mcp-45c6ae290831c9727346d2e2b40a87f60aaf7767
     environment:
       PUBLIC_URL: https://${APP_DOMAIN}
       PLANE_INTERNAL_BASE_URL: http://plane-api:8000
