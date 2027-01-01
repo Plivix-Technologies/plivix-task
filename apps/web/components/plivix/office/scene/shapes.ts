@@ -88,3 +88,7 @@ export class Shapes {
     return merged;
   }
 }
+
+/** A color between two others. `share` is how much of the second one is in it. */
+export const blend = (from: string, to: string, share: number) =>
+  `#${new Color(from).lerp(new Color(to), share).getHexString()}`;

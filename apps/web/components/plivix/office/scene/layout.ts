@@ -12,6 +12,9 @@ export type TLounge = { x: number; z: number; width: number };
 export type TZone = TPlace;
 export type TFloorPlan = { width: number; depth: number; places: TPlace[]; lounges: TLounge[]; zones: TZone[] };
 
+/** What an office looks like: each team works in another way */
+export type TOfficeStyle = "classic" | "development" | "creative" | "sales" | "executive";
+
 export const OFFICE_WIDTH = 4;
 export const ROOM_DEPTH = 3.4;
 /** The corridor in front of each row, where the doors are */
@@ -19,14 +22,16 @@ export const CORRIDOR = 2;
 export const MARGIN = 0.5;
 
 /** Behind the offices of a team, for its name */
-const TEAM_SIGN = 1.3;
+export const TEAM_SIGN = 1.3;
 const TEAM_GAP = 0.8;
+/** The offices of those who lead are bigger */
+const EXECUTIVE = { width: 6, depth: 4.2 };
 const SHARED_MIN = 5;
 const SHARED_MAX = 7;
 /** The room for the whole team */
 const HALL = { least: 8, most: 12.5, depth: 6 };
 
-type TRoomToPlace = Pick<TRoom, "id" | "owner_id"> & { isHall?: boolean; team?: string };
+type TRoomToPlace = Pick<TRoom, "id" | "owner_id"> & { isHall?: boolean; team?: string; style?: TOfficeStyle };
 
 /** The hall and the other shared rooms at the back, offices in front of them. Each team has its offices together. */
 export const planFloor = (rooms: TRoomToPlace[], columns: number): TFloorPlan => {
@@ -79,25 +84,25 @@ export const planFloor = (rooms: TRoomToPlace[], columns: number): TFloorPlan =>
   };
   teams.forEach((team) => {
     const own = offices.filter((room) => room.team === team);
-    const across = Math.min(columns, own.length);
-    const width = across * OFFICE_WIDTH;
+    const office = own[0]?.style === "executive" ? EXECUTIVE : { width: OFFICE_WIDTH, depth: ROOM_DEPTH };
+    const across = Math.min(Math.floor(inner / office.width), own.length);
+    const width = across * office.width;
     if (x && x + width > inner) closeRow();
     const rows = Math.ceil(own.length / across);
     own.forEach(({ id }, index) =>
       places.push({
         id,
-        x: MARGIN + x + (index % across) * OFFICE_WIDTH,
-        z: z + TEAM_SIGN + Math.floor(index / across) * (ROOM_DEPTH + CORRIDOR),
-        width: OFFICE_WIDTH,
-        depth: ROOM_DEPTH,
+        x: MARGIN + x + (index % across) * office.width,
+        z: z + TEAM_SIGN + Math.floor(index / across) * (office.depth + CORRIDOR),
+        ...office,
       })
     );
     const left = rows * across - own.length;
     if (left) {
-      const lastRow = z + TEAM_SIGN + (rows - 1) * (ROOM_DEPTH + CORRIDOR);
-      lounges.push({ x: MARGIN + x + (across - left) * OFFICE_WIDTH, z: lastRow, width: left * OFFICE_WIDTH });
+      const lastRow = z + TEAM_SIGN + (rows - 1) * (office.depth + CORRIDOR);
+      lounges.push({ x: MARGIN + x + (across - left) * office.width, z: lastRow, width: left * office.width });
     }
-    const depth = TEAM_SIGN + rows * (ROOM_DEPTH + CORRIDOR);
+    const depth = TEAM_SIGN + rows * (office.depth + CORRIDOR);
     zones.push({ id: team, x: MARGIN + x, z, width, depth: depth - 1 });
     x += width + TEAM_GAP;
     deepest = Math.max(deepest, depth);
