@@ -15,8 +15,36 @@ const setInstallPrompt = (event: InstallPromptEvent | null) => {
   listeners.forEach((listener) => listener());
 };
 
+/** What is left of the screen is this much smaller when a keyboard is open, and not when a bar of Safari comes or goes */
+const KEYBOARD = 150;
+
+/**
+ * An iPhone neither resizes the page for its keyboard, nor leaves the size of the page alone: it zooms into small fields
+ * and pushes the whole page up. This gives the page the height that can be seen. People can still zoom with two fingers.
+ */
+const fitKeyboard = () => {
+  const screen = window.visualViewport;
+  if (!isAppleTouch() || !screen) return;
+  const viewport = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+  if (viewport && !viewport.content.includes("maximum-scale")) viewport.content += ", maximum-scale=1";
+  const root = document.documentElement;
+  const fit = () => {
+    // Zoomed in by hand
+    if (screen.scale > 1.01) return;
+    const isOpen = window.innerHeight - screen.height > KEYBOARD;
+    const wasOpen = root.classList.contains("plivix-keyboard");
+    root.classList.toggle("plivix-keyboard", isOpen);
+    root.style.setProperty("--plivix-visible-height", `${Math.round(screen.height)}px`);
+    if (!isOpen || !document.querySelector(".plivix-phone-frame")?.contains(document.activeElement)) return;
+    window.scrollTo(0, 0);
+    if (!wasOpen) requestAnimationFrame(() => document.activeElement?.scrollIntoView({ block: "nearest" }));
+  };
+  screen.addEventListener("resize", fit);
+};
+
 /** Call once when the app starts: the browser offers the installation before any page has loaded. */
 export const setupInstalledApp = () => {
+  fitKeyboard();
   window.addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
     setInstallPrompt(event as InstallPromptEvent);

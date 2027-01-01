@@ -311,7 +311,9 @@
 @media (max-width: 767px) and (pointer: coarse) {
   input,
   select,
-  textarea {
+  textarea,
+  [contenteditable="true"],
+  [contenteditable="true"] :is(p, li, blockquote) {
     font-size: 16px !important;
   }
 
@@ -326,4 +328,13 @@
       display: none;
     }
   }
+}
+
+/* An iPhone lays its keyboard over the page. The page then ends above it, so its top bar stays where it is. */
+.plivix-keyboard .plivix-phone-frame {
+  height: var(--plivix-visible-height);
+}
+
+.plivix-keyboard .phone-tab-bar {
+  display: none;
 }
