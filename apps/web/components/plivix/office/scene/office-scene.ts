@@ -23,11 +23,12 @@ import {
 } from "three";
 import type { BufferGeometry, IUniform, Material } from "three";
 import type { TRoomAccess, TRoomKind } from "@/services/office.service";
-import { furnish, furnishLounge, lookOf } from "./furniture";
+import { furnishLounge, lookOf } from "./furniture";
 import type { TSeat, TWalls } from "./furniture";
-import { planFloor } from "./layout";
-import type { TFloorPlan, TPlace } from "./layout";
-import { Shapes } from "./shapes";
+import { TEAM_SIGN, planFloor } from "./layout";
+import type { TFloorPlan, TOfficeStyle, TPlace } from "./layout";
+import { furnish } from "./offices";
+import { Shapes, blend } from "./shapes";
 
 export type TSceneRoom = {
   id: string;
@@ -38,6 +39,7 @@ export type TSceneRoom = {
   isHall: boolean;
   /** Offices of the same team stand together. Empty while there are no teams. */
   team?: string;
+  style?: TOfficeStyle;
 };
 /** Someone in a room, or in front of its door */
 export type TScenePerson = { id: string; roomId: string; isAtDoor?: boolean; isOwner?: boolean };
@@ -392,29 +394,37 @@ export class OfficeScene {
     const faces = [...this.people.values()]
       .filter(({ roomId }) => roomId === id)
       .map(({ to }) => this.spot(to.clone().add(FACE)));
-    const isFree = ({ x, y }: TSpot) =>
-      faces.every((face) => {
-        const radius = FACE_PIXELS * face.scale;
-        return Math.abs(face.x - x) > wide + radius || Math.abs(face.y - y) > high + radius;
-      });
+    /** How far the name is from the nearest face, in pixels. Below 0 it covers a part of the face. */
+    const clear = ({ x, y }: TSpot) =>
+      Math.min(
+        ...faces.map((face) => {
+          const radius = FACE_PIXELS * face.scale;
+          return Math.max(Math.abs(face.x - x) - wide - radius, Math.abs(face.y - y) - high - radius);
+        })
+      );
 
     const middle = (right - DOOR_SIDE) / 2;
-    let best: { spot: TSpot; inside: number } | undefined;
+    let best: { spot: TSpot; fit: number } | undefined;
     for (let inwards = 0; inwards <= depth; inwards += 0.1)
       for (let aside = 0; aside <= right / 2; aside += 0.2)
         for (const x of aside ? [middle + aside, middle - aside] : [middle]) {
           const spot = at(x, depth - inwards);
-          const inside = room(spot);
-          if (inside >= 0 && isFree(spot)) return spot;
-          if (!best || Math.min(inside, 0) > Math.min(best.inside, 0)) best = { spot, inside };
+          // To reach into another room is worse than to touch a face
+          const fit = 4 * Math.min(room(spot), 0) + Math.min(clear(spot), 0);
+          if (fit === 0) return spot;
+          if (!best || fit > best.fit) best = { spot, fit };
         }
     return best?.spot;
   }
 
-  /** Where the name of a team goes: on the floor behind its first office */
-  teamSpot(id: string): TSpot | undefined {
+  /** Where the name of a team starts: on top of the wall behind its offices. `angle` is how the wall runs. */
+  teamSpot(id: string): (TSpot & { angle: number }) | undefined {
     const zone = this.plan.zones.find((one) => one.id === id);
-    return zone && this.spot(new Vector3(zone.x + 0.15, 0, zone.z + 0.1));
+    if (!zone) return undefined;
+    const [from, to] = [0.1, zone.width].map((x) =>
+      this.spot(new Vector3(zone.x + x, WALL_TOP, zone.z + TEAM_SIGN - 0.1))
+    );
+    return { ...from!, angle: Math.atan2(to!.y - from!.y, to!.x - from!.x) };
   }
 
   /** How many pixels wide the part of a team is, for the length of its name */
@@ -500,7 +510,7 @@ export class OfficeScene {
   private build() {
     const key = JSON.stringify([
       this.plan,
-      this.seen.map(({ id, kind, access, isOn, isHall }) => [id, kind, access, isOn, isHall]),
+      this.seen.map(({ id, kind, access, isOn, isHall, style }) => [id, kind, access, isOn, isHall, style]),
       this.look.floor,
       this.colors,
     ]);
@@ -517,8 +527,7 @@ export class OfficeScene {
     plan.zones.forEach(({ id, x, z, width, depth }) => {
       const color = this.colors[id];
       if (!color) return;
-      const carpet = `#${new Color(look.floor).lerp(new Color(color), 0.3).getHexString()}`;
-      base.box(carpet, [width, 0.01, depth], [x + width / 2, 0, z + depth / 2]);
+      base.box(blend(look.floor, color, 0.3), [width, 0.01, depth], [x + width / 2, 0, z + depth / 2]);
     });
     plan.lounges.forEach(({ x, z, width }) => base.at(x, z, 0, () => furnishLounge(base, width)));
     this.add(this.floor, base.build(), new MeshLambertMaterial({ vertexColors: true }));
@@ -526,7 +535,12 @@ export class OfficeScene {
     this.plan.places.forEach((place) => {
       const room = this.seen.find(({ id }) => id === place.id)!;
       const shapes = { solid: new Shapes(), screen: new Shapes(), glass: new Shapes() };
-      const seats = furnish(shapes, look.walls, { ...room, width: place.width, depth: place.depth });
+      const seats = furnish(shapes, look.walls, {
+        ...room,
+        width: place.width,
+        depth: place.depth,
+        color: this.colors[room.team ?? ""],
+      });
       const group = new Group();
       group.position.set(place.x, 0, place.z);
       const target = room.isOn ? 1 : 0;

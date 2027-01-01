@@ -3,7 +3,7 @@
  */
 
 import { orderBy } from "lodash-es";
-import type { TRoomAccess, TRoomKind } from "@/services/office.service";
+import type { TRoomAccess } from "@/services/office.service";
 import type { Shapes } from "./shapes";
 
 /** Where someone sits or stands. `turn` is where they look. */
@@ -14,33 +14,30 @@ export type TRoomShapes = { solid: Shapes; screen: Shapes; glass: Shapes };
 
 export type TWalls = { wall: string; cap: string; frame: string };
 
+/** What the floor and the wall at the back of a room are made of. `floor` has two shades of the same color. */
+export type TFinish = { floor: [string, string]; isPlanks?: boolean; paint?: string };
+
 const WALL = 0.12;
 const HEIGHT = 1.35;
 const GLASS = 0.95;
 const DOOR = 0.95;
 
-const WOOD = "#c79d74";
-const DARK_WOOD = "#7d5f4b";
-const METAL = "#3f3e49";
-const STEEL = "#a9abb8";
-const BLACK = "#24242c";
-const WHITE = "#f2f1f0";
-const CREAM = "#e9e6e1";
-const SKY = "#b9d3ea";
+export const WOOD = "#c79d74";
+export const DARK_WOOD = "#7d5f4b";
+export const METAL = "#3f3e49";
+export const STEEL = "#a9abb8";
+export const BLACK = "#24242c";
+export const WHITE = "#f2f1f0";
+export const CREAM = "#e9e6e1";
+export const SKY = "#b9d3ea";
 const LEAF = ["#4f8a5b", "#3f7550", "#6aa06a"];
-/** Two shades of the same carpet tiles, for each kind of room */
-const FLOORS: Record<TRoomKind, [string, string]> = {
-  office: ["#a5a7b2", "#9d9faa"],
-  meeting: ["#7e8296", "#777b8f"],
-  team: ["#a09fb0", "#9897a8"],
-};
-const ACCENTS = ["#6d63b5", "#4f7f8c", "#a5684f", "#4f719f", "#8a7440", "#5f7a52"];
+export const ACCENTS = ["#6d63b5", "#4f7f8c", "#a5684f", "#4f719f", "#8a7440", "#5f7a52"];
 const BINDERS = ["#4a5a82", "#e4e1da", "#7a4b4b", "#4a5a82", "#e4e1da", "#4d6b5c"];
 
 /** The same number for the same room each time, so that a room keeps its look */
 export const lookOf = (id: string) => [...id].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) >>> 0, 7);
 
-const pick = <T>(from: T[], number: number) => from[number % from.length]!;
+export const pick = <T>(from: T[], number: number) => from[number % from.length]!;
 
 export const plant = (shapes: Shapes, x: number, z: number, size = 1) =>
   shapes.at(x, z, x * 7 + z * 3, () => {
@@ -52,7 +49,7 @@ export const plant = (shapes: Shapes, x: number, z: number, size = 1) =>
   });
 
 /** A chair on wheels, with arms. Looks to the front (z) */
-const deskChair = (shapes: Shapes, x: number, z: number, turn: number, color = METAL) =>
+export const deskChair = (shapes: Shapes, x: number, z: number, turn: number, color = METAL) =>
   shapes.at(x, z, turn, () => {
     shapes.box(BLACK, [0.46, 0.04, 0.06], [0, 0.05, 0]);
     shapes.box(BLACK, [0.06, 0.04, 0.46], [0, 0.05, 0]);
@@ -63,7 +60,7 @@ const deskChair = (shapes: Shapes, x: number, z: number, turn: number, color = M
   });
 
 /** A chair on four legs, for visitors. Looks to the front (z) */
-const chair = (shapes: Shapes, color: string, x: number, z: number, turn: number) =>
+export const chair = (shapes: Shapes, color: string, x: number, z: number, turn: number) =>
   shapes.at(x, z, turn, () => {
     for (const side of [-0.19, 0.19])
       for (const end of [-0.18, 0.18]) shapes.box(STEEL, [0.03, 0.3, 0.03], [side, 0.05, end]);
@@ -72,7 +69,14 @@ const chair = (shapes: Shapes, color: string, x: number, z: number, turn: number
   });
 
 /** A monitor on a desk. Its picture looks to the front (z) */
-const monitor = ({ solid, screen }: TRoomShapes, x: number, z: number, turn: number, isOn: boolean, wide = 0.68) => {
+export const monitor = (
+  { solid, screen }: TRoomShapes,
+  x: number,
+  z: number,
+  turn: number,
+  isOn: boolean,
+  wide = 0.68
+) => {
   solid.at(x, z, turn, () => {
     solid.box(STEEL, [0.24, 0.02, 0.18], [0, 0.69, 0]);
     solid.box(STEEL, [0.05, 0.2, 0.04], [0, 0.69, -0.03]);
@@ -89,13 +93,13 @@ const monitor = ({ solid, screen }: TRoomShapes, x: number, z: number, turn: num
 };
 
 /** What lies in front of a monitor, for someone who sits at the front (z) of it */
-const typing = (shapes: Shapes, x: number, z: number, turn: number) =>
+export const typing = (shapes: Shapes, x: number, z: number, turn: number) =>
   shapes.at(x, z, turn, () => {
     shapes.box(METAL, [0.38, 0.02, 0.13], [0, 0.69, 0]);
     shapes.soft(METAL, [0.06, 0.025, 0.1], [0.28, 0.69, 0], 0.01);
   });
 
-const whiteboard = (shapes: Shapes, x: number, wide = 1.3) => {
+export const whiteboard = (shapes: Shapes, x: number, wide = 1.3) => {
   shapes.box(STEEL, [wide, 0.72, 0.03], [x, 0.52, 0.08]);
   shapes.box("#fbfbfd", [wide - 0.07, 0.65, 0.03], [x, 0.555, 0.09]);
   shapes.box("#5b6fc4", [wide * 0.3, 0.025, 0.01], [x - wide * 0.25, 1.05, 0.11]);
@@ -105,14 +109,14 @@ const whiteboard = (shapes: Shapes, x: number, wide = 1.3) => {
     shapes.box(color, [0.13, 0.13, 0.01], [x + wide * (0.12 + index * 0.13), 0.88, 0.11]);
 };
 
-const window = (shapes: Shapes, x: number, wide: number) => {
+export const window = (shapes: Shapes, x: number, wide: number) => {
   shapes.box(WHITE, [wide, 0.82, 0.04], [x, 0.42, 0.07]);
   const pane = (wide - 0.15) / 2;
   for (const side of [-1, 1]) shapes.box(SKY, [pane, 0.72, 0.03], [x + side * (pane / 2 + 0.025), 0.47, 0.085]);
 };
 
 /** A shelf with folders */
-const shelf = (shapes: Shapes, x: number, look: number) => {
+export const shelf = (shapes: Shapes, x: number, look: number) => {
   shapes.box(WHITE, [1, 1.12, 0.32], [x, 0.06, 0.24]);
   for (let row = 0; row < 3; row++) {
     shapes.box("#8f8d98", [0.92, 0.29, 0.02], [x, 0.12 + row * 0.35, 0.4]);
@@ -126,7 +130,7 @@ const shelf = (shapes: Shapes, x: number, look: number) => {
   }
 };
 
-const drawers = (shapes: Shapes, x: number, z: number) => {
+export const drawers = (shapes: Shapes, x: number, z: number) => {
   shapes.box(CREAM, [0.4, 0.5, 0.56], [x, 0.06, z]);
   for (const y of [0.13, 0.29, 0.45]) shapes.box(STEEL, [0.16, 0.02, 0.02], [x, y, z + 0.285]);
 };
@@ -140,22 +144,22 @@ export const sofa = (shapes: Shapes, color: string, x: number, z: number, turn: 
     shapes.soft(color, [0.2, 0.42, 0.74], [width / 2, 0.08, 0], 0.08);
   });
 
-const lamp = ({ solid, screen }: TRoomShapes, x: number, z: number) => {
+export const lamp = ({ solid, screen }: TRoomShapes, x: number, z: number) => {
   solid.tube(METAL, [0.14, 0.03], [x, 0, z]);
   solid.tube(METAL, [0.018, 1.05], [x, 0, z], 6);
   screen.tube("#ffdca3", [0.11, 0.22, 0.17], [x, 1.02, z]);
 };
 
 /** Walls at the back and the sides, and glass with a door at the front */
-const shell = (
+export const shell = (
   { solid, glass }: TRoomShapes,
   { wall, cap, frame }: TWalls,
-  { width, depth, access, kind }: { width: number; depth: number; access: TRoomAccess; kind: TRoomKind }
+  { width, depth, access }: { width: number; depth: number; access: TRoomAccess },
+  { floor: [tile, other], isPlanks, paint }: TFinish
 ) => {
-  const [tile, other] = FLOORS[kind];
   solid.box(tile, [width, 0.06, depth], [width / 2, 0, depth / 2]);
-  // Every second tile has the other shade
-  const [across, along] = [Math.round(width / 0.85), Math.round(depth / 0.85)];
+  // Every second tile or plank has the other shade
+  const [across, along] = [Math.round(width / (isPlanks ? 0.3 : 0.85)), Math.round(depth / (isPlanks ? 1.5 : 0.85))];
   const [long, deep] = [width / across, depth / along];
   for (let column = 0; column < across; column++)
     for (let row = column % 2; row < along; row += 2)
@@ -165,6 +169,7 @@ const shell = (
     solid.box(cap, [size[0], 0.05, size[1]], [x, HEIGHT, z]);
   };
   upright([width, WALL], width / 2, 0);
+  if (paint) solid.box(paint, [width - WALL, HEIGHT - 0.07, 0.01], [width / 2, 0.06, WALL / 2 + 0.002]);
   // Half of the wall is of the room next door, which can have its lamp off
   upright([WALL / 2, depth], WALL / 4, depth / 2);
   upright([WALL / 2, depth], width - WALL / 4, depth / 2);
@@ -181,55 +186,8 @@ const shell = (
   });
 };
 
-const office = (shapes: TRoomShapes, look: number, isOn: boolean): TSeat[] => {
-  const { solid } = shapes;
-  const accent = pick(ACCENTS, look);
-  solid.soft(accent, [2.6, 0.025, 1.7], [2.1, 0.064, 1.75], 0.01);
-  // The desk stands across, so that its owner looks at the door, with a second part along the left
-  solid.soft(WOOD, [1.95, 0.06, 0.76], [2.05, 0.63, 1.72], 0.02);
-  solid.soft(WOOD, [0.62, 0.06, 1.15], [1.38, 0.629, 0.98], 0.02);
-  solid.box(WHITE, [1.75, 0.4, 0.03], [2.05, 0.23, 2.02]);
-  for (const x of [1.14, 2.96]) solid.box(STEEL, [0.05, 0.57, 0.68], [x, 0.06, 1.72]);
-  solid.box(STEEL, [0.54, 0.57, 0.05], [1.38, 0.06, 0.46]);
-  drawers(solid, 2.68, 1.68);
-  monitor(shapes, 2.42, 1.78, Math.PI, isOn);
-  typing(solid, 2.3, 1.5, 0);
-  // This one is seen from the front of the office
-  monitor(shapes, 1.24, 0.95, Math.PI / 2 - 0.25, isOn, 0.72);
-  solid.box("#fdfdfd", [0.22, 0.02, 0.3], [1.72, 0.69, 1.72], { turn: 0.2 });
-  solid.box("#fdfdfd", [0.22, 0.02, 0.3], [1.5, 0.69, 1.8], { turn: -0.1 });
-  solid.tube(accent, [0.045, 0.1], [1.95, 0.69, 1.85], 10);
-  // A lamp on the desk
-  solid.tube(METAL, [0.08, 0.02], [2.84, 0.69, 1.52], 12);
-  solid.box(METAL, [0.025, 0.34, 0.025], [2.84, 0.7, 1.52]);
-  shapes.screen.box(isOn ? "#fff0cf" : "#6d6a78", [0.3, 0.035, 0.09], [2.74, 1.03, 1.52]);
-  deskChair(solid, 2.15, 1.08, 0);
-  // Two chairs for visitors
-  chair(solid, accent, 1.55, 2.75, Math.PI + 0.2);
-  chair(solid, accent, 2.35, 2.78, Math.PI - 0.1);
-  shelf(solid, 3.3, look);
-  if (look % 2) window(solid, 1.75, 1.6);
-  else whiteboard(solid, 1.9, 1.5);
-  plant(solid, 0.45, 0.5, 1.15);
-  if (look % 3) plant(solid, 0.42, 2.85, 0.8);
-  else {
-    // A cabinet with a printer
-    solid.box(WHITE, [0.5, 0.55, 0.9], [0.4, 0.06, 2.6]);
-    solid.box(STEEL, [0.02, 0.45, 0.02], [0.655, 0.11, 2.6]);
-    solid.soft(METAL, [0.4, 0.22, 0.46], [0.38, 0.61, 2.5], 0.03);
-    solid.box("#fdfdfd", [0.2, 0.02, 0.3], [0.5, 0.75, 2.5]);
-  }
-  return [
-    { x: 2.15, y: 0.4, z: 1.08, turn: 0 },
-    { x: 1.55, y: 0.4, z: 2.75, turn: Math.PI + 0.2 },
-    { x: 2.35, y: 0.4, z: 2.78, turn: Math.PI - 0.1 },
-    { x: 0.7, y: 0.06, z: 1.8, turn: 1.2 },
-    { x: 3.45, y: 0.06, z: 2.1, turn: -1.2 },
-  ];
-};
-
 /** A big screen on the wall, with the slides of a talk when it is on */
-const wallScreen = ({ solid, screen }: TRoomShapes, x: number, isOn: boolean) => {
+export const wallScreen = ({ solid, screen }: TRoomShapes, x: number, isOn: boolean) => {
   solid.soft(BLACK, [1.9, 0.86, 0.06], [x, 0.44, 0.1], 0.02);
   screen.box(isOn ? "#f4f6fc" : "#2b2a34", [1.8, 0.76, 0.01], [x, 0.49, 0.14]);
   if (!isOn) return;
@@ -240,7 +198,7 @@ const wallScreen = ({ solid, screen }: TRoomShapes, x: number, isOn: boolean) =>
     screen.box(index === 3 ? "#5b4fc0" : "#9fb0e0", [0.13, high, 0.01], [x + 0.15 + index * 0.18, 0.58, 0.15]);
 };
 
-const laptop = ({ solid, screen }: TRoomShapes, x: number, z: number, turn: number, isOn: boolean) => {
+export const laptop = ({ solid, screen }: TRoomShapes, x: number, z: number, turn: number, isOn: boolean) => {
   solid.at(x, z, turn, () => {
     solid.box(STEEL, [0.34, 0.02, 0.22], [0, 0.68, 0]);
     solid.box(METAL, [0.34, 0.23, 0.015], [0, 0.69, 0.12]);
@@ -248,7 +206,7 @@ const laptop = ({ solid, screen }: TRoomShapes, x: number, z: number, turn: numb
   screen.at(x, z, turn, () => screen.box(isOn ? "#dfe6fa" : "#34333e", [0.31, 0.19, 0.005], [0, 0.71, 0.109]));
 };
 
-const meeting = (shapes: TRoomShapes, width: number, depth: number, isOn: boolean): TSeat[] => {
+export const meeting = (shapes: TRoomShapes, width: number, depth: number, isOn: boolean): TSeat[] => {
   const { solid } = shapes;
   const middle = width / 2;
   const center = depth / 2 + 0.2;
@@ -302,7 +260,7 @@ const meeting = (shapes: TRoomShapes, width: number, depth: number, isOn: boolea
   return seats;
 };
 
-const team = (shapes: TRoomShapes, width: number, look: number): TSeat[] => {
+export const team = (shapes: TRoomShapes, width: number, look: number): TSeat[] => {
   const { solid } = shapes;
   const middle = width / 2;
   const color = pick(["#5d6c8f", "#6a6795", "#56807c"], look);
@@ -331,9 +289,11 @@ const team = (shapes: TRoomShapes, width: number, look: number): TSeat[] => {
 };
 
 const DESK = 1.5;
+/** Each group of desks in the hall has chairs of its own color */
+const HALL_CHAIRS = ["#5c55a8", "#3f8f86", "#b5713f"];
 
 /** Two rows of desks where the whole team works, across from each other */
-const hall = (shapes: TRoomShapes, width: number, isOn: boolean): TSeat[] => {
+export const hall = (shapes: TRoomShapes, width: number, isOn: boolean): TSeat[] => {
   const { solid } = shapes;
   const seats: TSeat[] = [];
   const groups = Math.floor((width - 1) / (2 * DESK + 0.4));
@@ -352,7 +312,7 @@ const hall = (shapes: TRoomShapes, width: number, isOn: boolean): TSeat[] => {
           monitor(shapes, x, z + side * 0.2, turn, isOn, 0.62);
           typing(solid, x, z + side * 0.46, turn);
           const chairAt = z + side * 0.92;
-          deskChair(solid, x, chairAt, turn + Math.PI);
+          deskChair(solid, x, chairAt, turn + Math.PI, pick(HALL_CHAIRS, group + (z > 3 ? 1 : 0)));
           seats.push({ x, y: 0.4, z: chairAt, turn: turn + Math.PI });
         }
       solid.tube(WHITE, [0.04, 0.09], [middle - 0.12, 0.69, z + 0.45], 10);
@@ -364,27 +324,6 @@ const hall = (shapes: TRoomShapes, width: number, isOn: boolean): TSeat[] => {
   plant(solid, 0.4, 0.45, 1.3);
   plant(solid, width - 0.4, 0.45, 1.3);
   return orderBy(seats, ({ z }) => z, "desc");
-};
-
-/** Builds a room at the zero point, and gives back where people sit, the best seat first */
-export const furnish = (
-  shapes: TRoomShapes,
-  walls: TWalls,
-  room: {
-    id: string;
-    kind: TRoomKind;
-    access: TRoomAccess;
-    width: number;
-    depth: number;
-    isOn: boolean;
-    isHall: boolean;
-  }
-): TSeat[] => {
-  const look = lookOf(room.id);
-  shell(shapes, walls, room);
-  if (room.kind === "office") return office(shapes, look, room.isOn);
-  if (room.isHall) return hall(shapes, room.width, room.isOn);
-  return room.kind === "meeting" ? meeting(shapes, room.width, room.depth, room.isOn) : team(shapes, room.width, look);
 };
 
 /** Open floor with something to sit on */

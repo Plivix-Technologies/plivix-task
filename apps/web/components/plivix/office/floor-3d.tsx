@@ -61,6 +61,7 @@ export const Floor3D = observer(function Floor3D({ workspaceSlug, onEdit, onDele
   const rooms = [...sorted.filter(({ owner_id }) => !owner_id), ...teams.flatMap(({ offices }) => offices)];
   // The first room to talk is where the whole team fits, and new ones are as big as other rooms
   const hall = office?.rooms.find(({ kind }) => kind === "team");
+  const teamOf = (room: TRoom) => teams.find(({ offices }) => offices.includes(room));
   const sceneRooms: TSceneRoom[] = rooms.map((room) => ({
     id: room.id,
     owner_id: room.owner_id,
@@ -68,7 +69,8 @@ export const Floor3D = observer(function Floor3D({ workspaceSlug, onEdit, onDele
     access: room.access,
     isOn: !stateOf(room).isEmpty,
     isHall: room.id === hall?.id,
-    team: isDivided ? teams.find(({ offices }) => offices.includes(room))?.id : undefined,
+    team: isDivided ? teamOf(room)?.id : undefined,
+    style: teamOf(room)?.style,
   }));
   const people: TScenePerson[] = rooms.flatMap((room) => {
     const { isOwnerAtDesk, visitors } = stateOf(room);
@@ -111,7 +113,9 @@ export const Floor3D = observer(function Floor3D({ workspaceSlug, onEdit, onDele
       );
       teamSigns.current.forEach((element, id) => {
         element.style.maxWidth = `${Math.max(72, now.widthOfTeam(id) - 6)}px`;
-        move(element, now.teamSpot(id), () => "translate(0, -100%)");
+        const spot = now.teamSpot(id);
+        // Along the wall, so that it never reaches over the rooms behind it
+        move(element, spot, () => `rotate(${spot!.angle.toFixed(3)}rad) translate(0, -100%)`);
       });
       faces.current.forEach((element, id) =>
         move(element, now.faceSpot(id), (scale) => `translate(-50%, -50%) scale(${scale.toFixed(2)})`)
@@ -231,12 +235,12 @@ export const Floor3D = observer(function Floor3D({ workspaceSlug, onEdit, onDele
                   if (element) teamSigns.current.set(id, element);
                   else teamSigns.current.delete(id);
                 }}
-                className="pointer-events-none invisible absolute top-0 left-0 flex items-center gap-1.5 text-body-xs-semibold text-primary"
+                className="pointer-events-none invisible absolute top-0 left-0 flex origin-top-left items-center gap-1.5 text-body-xs-semibold text-primary"
               >
                 {color && (
                   <span
                     aria-hidden="true"
-                    className="size-2.5 shrink-0 rounded-full"
+                    className="size-2.5 shrink-0 rounded-full border border-strong"
                     style={{ backgroundColor: color }}
                   />
                 )}
