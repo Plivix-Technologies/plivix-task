@@ -16,7 +16,7 @@ const bottomOfTopBar = () =>
     0,
     ...[...document.querySelectorAll(".plivix-chrome")]
       .map((bar) => bar.getBoundingClientRect())
-      .filter(({ top, width, height }) => width > window.innerWidth / 2 && height < 100 && top < 100)
+      .filter(({ top, width, height }) => width > window.innerWidth / 2 && height < 150 && top < 100)
       .map(({ bottom }) => bottom)
   );
 

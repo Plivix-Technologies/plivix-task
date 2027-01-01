@@ -49,8 +49,8 @@ function Count({ value }: { value: number }): ReactNode {
   );
 }
 
-/** The sidebar next to the rail: inbox, my tasks, favorites, and the spaces. On a phone it is a page. */
-export const HomeSidebar = observer(function HomeSidebar({ isPage = false }: { isPage?: boolean }) {
+/** The sidebar next to the rail: inbox, my tasks, favorites, and the spaces. */
+export const HomeSidebar = observer(function HomeSidebar() {
   const { workspaceSlug: slug } = useParams();
   const pathname = usePathname();
   const workspaceSlug = slug?.toString() ?? "";
@@ -77,7 +77,7 @@ export const HomeSidebar = observer(function HomeSidebar({ isPage = false }: { i
       <div className="flex h-12 shrink-0 items-center justify-between gap-1 pr-2 pl-4">
         <span className="text-body-md-semibold text-primary">Home</span>
         <div className="flex items-center gap-1">
-          {!isPage && <AppSidebarToggleButton />}
+          <AppSidebarToggleButton />
           <IconButton
             variant="ghost"
             size="sm"

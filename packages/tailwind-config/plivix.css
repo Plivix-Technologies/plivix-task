@@ -319,7 +319,7 @@
 
   /* Messages stay above the bar of tabs. */
   [data-base-ui-portal] > .fixed.bottom-4.z-60 {
-    bottom: calc(env(safe-area-inset-bottom) + 72px);
+    bottom: calc(env(safe-area-inset-bottom) + 92px);
   }
 
   /* The keyboard needs the room of the bar of tabs. */
@@ -337,4 +337,28 @@
 
 .plivix-keyboard .phone-tab-bar {
   display: none;
+}
+
+/* The bar of tabs floats over its own pages, so their last line can scroll above it. Other pages end above it. */
+.plivix-under-tab-bar {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 92px);
+}
+
+.plivix-tab-bar-room {
+  height: calc(max(env(safe-area-inset-bottom) - 10px, 0px) + 82px);
+}
+
+/* The tab of the open page is filled, as in ClickUp: the lines of its icon with a lighter inside. */
+.plivix-filled-icon svg :is(path, circle, rect) {
+  fill: currentColor;
+  fill-opacity: 0.28;
+}
+
+/* A window that is almost as high as the screen. Its last line can scroll above the keyboard. */
+.plivix-tall-sheet {
+  height: calc(100dvh - env(safe-area-inset-top) - 20px);
+}
+
+.plivix-keyboard .plivix-tall-sheet {
+  padding-bottom: calc(100dvh - var(--plivix-visible-height));
 }

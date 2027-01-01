@@ -120,6 +120,7 @@ export const coreRoutes: RouteConfigEntry[] = [
         route(":workspaceSlug/office/meetings", "./(all)/[workspaceSlug]/(projects)/office/meetings/page.tsx"),
         route(":workspaceSlug/planner", "./(all)/[workspaceSlug]/(projects)/planner/page.tsx"),
         route(":workspaceSlug/my-work", "./(all)/[workspaceSlug]/(projects)/my-work/page.tsx"),
+        route(":workspaceSlug/spaces", "./(all)/[workspaceSlug]/(projects)/spaces/page.tsx"),
         route(":workspaceSlug/more", "./(all)/[workspaceSlug]/(projects)/more/page.tsx"),
 
         // Stickies

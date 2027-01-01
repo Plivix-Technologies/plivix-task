@@ -13,12 +13,17 @@ import { setToast } from "@plane/blocks/toast";
 import { Button } from "@makeplane/propel/components/button";
 import { Icon } from "@makeplane/propel/components/icon";
 import { IconButton } from "@makeplane/propel/components/icon-button";
-import { InboxOutline, MarkAllReadOutline } from "@makeplane/propel/icons";
-import { cn } from "@plane/utils";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@makeplane/propel/components/menu";
+import {
+  ArchiveOutline,
+  InboxOutline,
+  MarkAllReadOutline,
+  MoreHorizontalOutline,
+  PreferencesOutline,
+} from "@makeplane/propel/icons";
 import { AnimatedBell, AnimatedIcon, AnimatedRefresh } from "@plivix/icons/animated";
 import { showFailure } from "@/components/plivix/form-dialog";
 import { PushSettingsDialog } from "@/components/plivix/push-settings";
-import { RefreshButton } from "@/components/plivix/live/refresh-button";
 import { useIsPhone } from "@/components/plivix/use-is-phone";
 // hooks
 import { useWorkspaceNotifications } from "@/hooks/store/notifications";
@@ -72,17 +77,44 @@ export const NotificationSidebarHeader = observer(function NotificationSidebarHe
   };
 
   if (!workspaceSlug) return <></>;
+  // The page on a phone has a title of its own
+  if (isPhone)
+    return (
+      <>
+        <Menu>
+          <MenuTrigger
+            render={
+              <IconButton
+                size="sm"
+                variant="secondary"
+                icon={<Icon icon={MoreHorizontalOutline} />}
+                aria-label="More for the inbox"
+              />
+            }
+          />
+          <MenuContent side="bottom" align="end">
+            <MenuItem
+              icon={<Icon icon={MarkAllReadOutline} />}
+              label={t("notification.options.mark_all_as_read")}
+              onClick={() => void handleMarkAllNotificationsAsRead()}
+            />
+            {isInInbox && hasItems && (
+              <MenuItem icon={<Icon icon={ArchiveOutline} />} label="Clear all" onClick={() => void clear()} />
+            )}
+            <MenuItem
+              icon={<Icon icon={PreferencesOutline} />}
+              label="Notification settings"
+              onClick={() => setIsSettingsOpen(true)}
+            />
+          </MenuContent>
+        </Menu>
+        <PushSettingsDialog isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
+      </>
+    );
   return (
-    <div
-      className={cn(
-        "flex items-center justify-between",
-        isPhone ? "plivix-chrome h-12 shrink-0 bg-canvas px-3" : "h-12 shrink-0 border-b border-subtle px-5"
-      )}
-    >
-      <h2
-        className={cn("flex items-center gap-2 text-primary", isPhone ? "text-h5-semibold" : "text-body-sm-semibold")}
-      >
-        {!isPhone && <InboxOutline className="size-4 text-tertiary" />}
+    <div className="flex h-12 shrink-0 items-center justify-between border-b border-subtle px-5">
+      <h2 className="flex items-center gap-2 text-body-sm-semibold text-primary">
+        <InboxOutline className="size-4 text-tertiary" />
         {t("notification.label")}
       </h2>
       <div className="flex items-center gap-1">
@@ -124,7 +156,6 @@ export const NotificationSidebarHeader = observer(function NotificationSidebarHe
         {isInInbox && hasItems && (
           <Button variant="secondary" size="sm" stretch="auto" label="Clear all" onClick={() => void clear()} />
         )}
-        {isPhone && <RefreshButton />}
         <PushSettingsDialog isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
       </div>
     </div>

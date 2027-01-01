@@ -13,6 +13,7 @@ import { Avatar } from "@makeplane/propel/components/avatar";
 import { Row } from "@plane/blocks/layout";
 import { cn, renderFormattedDate, renderFormattedTime, getFileURL } from "@plane/utils";
 // hooks
+import { useIsPhone } from "@/components/plivix/use-is-phone";
 import { useWorkspaceNotifications } from "@/hooks/store/notifications";
 import { useNotification } from "@/hooks/store/notifications/use-notification";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
@@ -47,6 +48,7 @@ export const NotificationItem = observer(function NotificationItem(props: TNotif
   const isUnread = notification.read_at === null;
   const isLater = !!notification.snoozed_till && new Date(notification.snoozed_till) > new Date();
   const workspace = getWorkspaceBySlug(workspaceSlug);
+  const isPhone = useIsPhone();
 
   const notificationField = notification?.data?.issue_activity.field || undefined;
   const notificationTriggeredBy = notification.triggered_by_details || undefined;
@@ -76,10 +78,20 @@ export const NotificationItem = observer(function NotificationItem(props: TNotif
   if (!workspaceSlug || !notificationId || !notification?.id || !notificationField || !workspace?.id || !projectId)
     return <></>;
 
-  return (
+  const options = (
+    <NotificationOption
+      workspaceSlug={workspaceSlug}
+      notificationId={notification?.id}
+      isSnoozeStateModalOpen={isSnoozeStateModalOpen}
+      setIsSnoozeStateModalOpen={setIsSnoozeStateModalOpen}
+      customSnoozeModal={customSnoozeModal}
+      setCustomSnoozeModal={setCustomSnoozeModal}
+    />
+  );
+  const row = (
     <Row
       className={cn(
-        "group relative flex cursor-pointer items-center gap-3 border-b border-subtle py-2.5 hover:bg-layer-transparent-hover lg:h-11 lg:py-0",
+        "group relative flex cursor-pointer items-center gap-3 border-b border-subtle py-2.5 hover:bg-layer-transparent-hover max-md:w-full max-md:shrink-0 max-md:snap-start max-md:py-3 lg:h-11 lg:py-0",
         currentSelectedNotificationId === notification?.id && "bg-layer-1/30"
       )}
       onClick={handleNotificationIssuePeekOverview}
@@ -132,15 +144,16 @@ export const NotificationItem = observer(function NotificationItem(props: TNotif
             notification.created_at && shortTime(notification.created_at)
           )}
         </span>
-        <NotificationOption
-          workspaceSlug={workspaceSlug}
-          notificationId={notification?.id}
-          isSnoozeStateModalOpen={isSnoozeStateModalOpen}
-          setIsSnoozeStateModalOpen={setIsSnoozeStateModalOpen}
-          customSnoozeModal={customSnoozeModal}
-          setCustomSnoozeModal={setCustomSnoozeModal}
-        />
+        {!isPhone && options}
       </div>
     </Row>
+  );
+  if (!isPhone) return row;
+  // A swipe to the left shows what can be done with it
+  return (
+    <div className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto">
+      {row}
+      <div className="flex shrink-0 snap-end items-center border-b border-subtle bg-layer-1 px-4">{options}</div>
+    </div>
   );
 });

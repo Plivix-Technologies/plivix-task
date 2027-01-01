@@ -24,7 +24,7 @@ const DOC = /^\/projects\/[^/]+\/pages\/[^/]+/;
 export const sectionOf = (pathname: string, workspaceSlug: string): TSection | "home" => {
   const path = pathname.slice(workspaceSlug.length + 1);
   if (DOC.test(path)) return "docs";
-  if (/^\/(projects|workspace-views|browse)(\/|$)/.test(path)) return "spaces";
+  if (/^\/(projects|workspace-views|browse|spaces)(\/|$)/.test(path)) return "spaces";
   const names = Object.keys(SECTIONS) as TSection[];
   return names.find((name) => path === SECTIONS[name] || path.startsWith(`${SECTIONS[name]}/`)) ?? "home";
 };
