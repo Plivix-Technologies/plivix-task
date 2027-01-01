@@ -98,11 +98,11 @@ export const planFloor = (rooms: TRoomToPlace[], columns: number): TFloorPlan =>
       lounges.push({ x: MARGIN + x + (across - left) * OFFICE_WIDTH, z: lastRow, width: left * OFFICE_WIDTH });
     }
     const depth = TEAM_SIGN + rows * (ROOM_DEPTH + CORRIDOR);
-    zones.push({ id: team, x: MARGIN + x, z, width, depth: depth - 0.7 });
+    zones.push({ id: team, x: MARGIN + x, z, width, depth: depth - 1 });
     x += width + TEAM_GAP;
     deepest = Math.max(deepest, depth);
   });
   if (teams.length) closeRow();
 
-  return { width: inner + 2 * MARGIN, depth: Math.max(z - 0.7, ROOM_DEPTH), places, lounges, zones };
+  return { width: inner + 2 * MARGIN, depth: Math.max(z - 1, ROOM_DEPTH), places, lounges, zones };
 };

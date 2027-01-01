@@ -77,10 +77,10 @@ export const OfficeHost = observer(function OfficeHost() {
   // A knock and a call go on for a while, until someone answers
   const knocking = requests.find(({ to_id }) => !to_id)?.id;
   const calling = requests.find(({ to_id }) => to_id)?.id;
-  useEffect(() => (knocking ? repeatSound("knock", TIMES) : undefined), [knocking]);
-  useEffect(() => (calling ? repeatSound("ring", TIMES) : undefined), [calling]);
+  useEffect(() => (knocking ? repeatSound("knock", knocking, TIMES) : undefined), [knocking]);
+  useEffect(() => (calling ? repeatSound("ring", calling, TIMES) : undefined), [calling]);
   const soon = meetings.map(({ id }) => id).join(",");
-  useEffect(() => (soon ? repeatSound("ring", 1) : undefined), [soon]);
+  useEffect(() => (soon ? repeatSound("ring", soon, 1) : undefined), [soon]);
 
   // The answer to my own knock
   const mine = knock?.workspaceSlug === workspaceSlug ? knock.request : undefined;
