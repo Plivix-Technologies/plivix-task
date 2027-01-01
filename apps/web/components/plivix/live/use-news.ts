@@ -9,15 +9,37 @@ import { StoreContext } from "@/lib/store-context";
 import { plivixService } from "@/services/plivix.service";
 import type { TNews } from "@/services/plivix.service";
 import notificationService from "@/services/workspace-notification.service";
-import { usePush } from "../push";
+import { isPushAllowed, usePush } from "../push";
 
 /** More than this at once would cover the page */
 const MOST_AT_ONCE = 3;
 
-type TMessage = { id: string; title: string; body: string; onOpen: () => void };
+type TMessage = { id: string; title: string; body: string; url: string; onOpen: () => void };
 
-/** A message in the corner of the page, that opens what it is about */
-export const showMessage = ({ id, title, body, onOpen }: TMessage) =>
+/** Behind another window nobody sees the corner of the page. Where it may, the app then asks the computer to tell. */
+export const canTell = () => !document.hidden || ("serviceWorker" in navigator && isPushAllowed());
+
+export const tellOutside = async ({ id, title, body, url }: Omit<TMessage, "onOpen">) => {
+  const registration = await navigator.serviceWorker.getRegistration();
+  // The service worker opens the page after a click, as it does for those that the server sends
+  // `renotify` is not known to TypeScript yet. Without it, the second one of the same chat comes without a sound.
+  const options: NotificationOptions & { renotify: boolean } = {
+    renotify: true,
+    body,
+    tag: id,
+    icon: "/icons/app-192.png?v=3",
+    badge: "/icons/badge-96x96.png?v=3",
+    data: { url },
+  };
+  await registration?.showNotification(title, options);
+};
+
+/** A message in the corner of the page, that opens what it is about. Behind another window, one of the computer. */
+export const showMessage = ({ id, title, body, url, onOpen }: TMessage) => {
+  if (document.hidden) {
+    tellOutside({ id, title, body, url }).catch(() => {});
+    return;
+  }
   setToast({
     id,
     type: "info",
@@ -25,6 +47,7 @@ export const showMessage = ({ id, title, body, onOpen }: TMessage) =>
     message: body,
     actionItems: [{ label: "Open", onClick: onOpen }],
   });
+};
 
 /** Shows what comes into the inbox while the app is open. A device with notifications turned on gets those instead. */
 export const useNews = (workspaceSlug: string) => {
@@ -55,9 +78,10 @@ export const useNews = (workspaceSlug: string) => {
   return async (newest: string | null) => {
     if (told.current === undefined) told.current = newest;
     const since = told.current;
-    if (!newest || newest === since || document.hidden) return;
+    if (!newest || newest === since || !canTell()) return;
     told.current = newest;
-    if (state === "on" || window.location.pathname.startsWith(`/${workspaceSlug}/notifications`)) return;
+    const isInInbox = !document.hidden && window.location.pathname.startsWith(`/${workspaceSlug}/notifications`);
+    if (state === "on" || isInInbox) return;
     try {
       const news = await plivixService.news(workspaceSlug, since ?? new Date(0).toISOString());
       if (news.length > MOST_AT_ONCE)
@@ -65,11 +89,10 @@ export const useNews = (workspaceSlug: string) => {
           id: "news",
           title: `${news.length} new notifications`,
           body: "They are in your inbox.",
+          url: `/${workspaceSlug}/notifications/`,
           onOpen: () => router.push(`/${workspaceSlug}/notifications/`),
         });
-      else
-        for (const item of news)
-          showMessage({ id: item.tag, title: item.title, body: item.body, onOpen: () => void openNews(item) });
+      else for (const item of news) showMessage({ ...item, id: item.tag, onOpen: () => void openNews(item) });
     } catch {
       told.current = since;
     }

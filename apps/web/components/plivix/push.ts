@@ -29,6 +29,17 @@ const readState = async (): Promise<TPushState> => {
   return Notification.permission === "granted" && (await getSubscription()) ? "on" : "off";
 };
 
+/** Brave asks for the push service of Google to be turned on first, and says so nowhere */
+export const isBrave = () => "brave" in navigator;
+export const BRAVE_HELP =
+  "Open brave://settings/privacy, turn on “Use Google services for push messaging”, restart Brave, then try again.";
+
+export const pushFailure = () => ({
+  type: "error" as const,
+  title: "Notifications are still off",
+  message: isBrave() ? BRAVE_HELP : "Please try again in a moment.",
+});
+
 /** Who turned notifications on here. It outlasts signing out, so that they are back when this person signs in again. */
 const WANTED_BY = "plivix_push_wanted_by";
 

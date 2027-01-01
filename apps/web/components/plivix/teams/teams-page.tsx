@@ -28,26 +28,47 @@ import { useMember } from "@/hooks/store/use-member";
 import { useUserPermissions } from "@/hooks/store/user";
 import { plivixService } from "@/services/plivix.service";
 import type { TTeam } from "@/services/plivix.service";
+import { PersonDialog } from "../people/person-dialog";
+import { useCanEditPerson } from "../people/use-can-edit-person";
 import { SectionPage } from "../section-page";
 import { TeamDialog } from "./team-dialog";
 import { useTeams } from "./use-teams";
 
-const Person = observer(function Person({ id, workspaceSlug }: { id: string; workspaceSlug: string }) {
-  const { getUserDetails } = useMember();
+type TPersonProps = { id: string; workspaceSlug: string; onEdit?: () => void };
+
+const Person = observer(function Person({ id, workspaceSlug, onEdit }: TPersonProps) {
+  const {
+    getUserDetails,
+    workspace: { memberMap },
+  } = useMember();
   const user = getUserDetails(id);
   if (!user) return null;
   const fullName = `${user.first_name} ${user.last_name}`.trim();
+  const about = memberMap?.[id]?.company_role || user.email || user.display_name;
   return (
-    <Link
-      href={`/${workspaceSlug}/profile/${id}/assigned`}
-      className="flex items-center gap-3 rounded-lg border border-subtle bg-surface-1 p-3 outline-none hover:border-strong hover:shadow-raised-100 focus-visible:ring-2 focus-visible:ring-accent-strong"
-    >
-      <Avatar size="xl" alt="" fallback={user.display_name[0]?.toUpperCase()} src={getFileURL(user.avatar_url)} />
-      <span className="min-w-0">
-        <span className="block truncate text-body-xs-medium text-primary">{fullName || user.display_name}</span>
-        <span className="block truncate text-caption-md-regular text-tertiary">{user.email ?? user.display_name}</span>
-      </span>
-    </Link>
+    <div className="relative flex items-center rounded-lg border border-subtle bg-surface-1 hover:border-strong hover:shadow-raised-100">
+      <Link
+        href={`/${workspaceSlug}/profile/${id}/assigned`}
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-lg p-3 outline-none focus-visible:ring-2 focus-visible:ring-accent-strong"
+      >
+        <Avatar size="xl" alt="" fallback={user.display_name[0]?.toUpperCase()} src={getFileURL(user.avatar_url)} />
+        <span className="min-w-0">
+          <span className="block truncate text-body-xs-medium text-primary">{fullName || user.display_name}</span>
+          <span className="block truncate text-caption-md-regular text-tertiary">{about}</span>
+        </span>
+      </Link>
+      {onEdit && (
+        <span className="pr-2">
+          <IconButton
+            variant="ghost"
+            size="sm"
+            icon={<Icon icon={EditOutline} />}
+            aria-label={`Edit the details of ${fullName || user.display_name}`}
+            onClick={onEdit}
+          />
+        </span>
+      )}
+    </div>
   );
 });
 
@@ -65,6 +86,8 @@ export const TeamsPage = observer(function TeamsPage({ workspaceSlug }: { worksp
   const peopleIds = chosen ? chosen.member_ids : workspaceMemberIds;
   const [editing, setEditing] = useState<TTeam | undefined>();
   const [deleting, setDeleting] = useState<TTeam | undefined>();
+  const canEditPerson = useCanEditPerson();
+  const [editedId, setEditedId] = useState<string | undefined>();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const isAdmin = allowPermissions([EUserPermissions.ADMIN], EUserPermissionsLevel.WORKSPACE);
 
@@ -118,6 +141,9 @@ export const TeamsPage = observer(function TeamsPage({ workspaceSlug }: { worksp
         onClose={() => setIsDialogOpen(false)}
         onSaved={() => void refresh()}
       />
+      {editedId && (
+        <PersonDialog workspaceSlug={workspaceSlug} userId={editedId} onClose={() => setEditedId(undefined)} />
+      )}
       <ConfirmDialog
         isOpen={!!deleting}
         handleClose={() => setDeleting(undefined)}
@@ -211,7 +237,12 @@ export const TeamsPage = observer(function TeamsPage({ workspaceSlug }: { worksp
           </h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {peopleIds?.map((id) => (
-              <Person key={id} id={id} workspaceSlug={workspaceSlug} />
+              <Person
+                key={id}
+                id={id}
+                workspaceSlug={workspaceSlug}
+                onEdit={canEditPerson(id) ? () => setEditedId(id) : undefined}
+              />
             ))}
           </div>
         </section>

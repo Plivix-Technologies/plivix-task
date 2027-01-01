@@ -19,6 +19,7 @@ from .inbox import ClearInboxEndpoint
 from .live import LiveEndpoint, NewsEndpoint
 from .meetings import MeetingEndpoint
 from .monitor import TimeAccessEndpoint
+from .monitor_notice import MyNoticeEndpoint
 from .office import (
     InviteEndpoint,
     JoinEndpoint,
@@ -27,6 +28,8 @@ from .office import (
     RequestEndpoint,
     RoomEndpoint,
 )
+from .org_chart import OrgChartEndpoint, OrgPersonEndpoint
+from .people import PersonEndpoint, PersonPictureEndpoint
 from .task_views import (
     AutomationEndpoint,
     ChecklistEndpoint,
@@ -59,8 +62,15 @@ OFFICE = "workspaces/<str:slug>/office"
 urlpatterns = [
     path("users/me/push-devices/", PushDeviceEndpoint.as_view(), name="plivix-push-devices"),
     path("users/me/push-preferences/", PushPreferenceEndpoint.as_view(), name="plivix-push-preferences"),
+    path("users/me/monitor-notice/<str:notice_id>/", MyNoticeEndpoint.as_view(), name="plivix-monitor-notice"),
     path("workspaces/<str:slug>/live/", LiveEndpoint.as_view(), name="plivix-live"),
     path("workspaces/<str:slug>/live/news/", NewsEndpoint.as_view(), name="plivix-live-news"),
+    path("workspaces/<str:slug>/people/<uuid:user_id>/", PersonEndpoint.as_view(), name="plivix-person"),
+    path(
+        "workspaces/<str:slug>/people/<uuid:user_id>/picture/",
+        PersonPictureEndpoint.as_view(),
+        name="plivix-person-picture",
+    ),
     path("workspaces/<str:slug>/hierarchy/", HierarchyEndpoint.as_view(), name="plivix-hierarchy"),
     path(f"{PROJECT}/folders/", FolderEndpoint.as_view(http_method_names=["post"]), name="plivix-folders"),
     path(
@@ -74,6 +84,17 @@ urlpatterns = [
         "workspaces/<str:slug>/teams/<uuid:pk>/",
         TeamEndpoint.as_view(http_method_names=["patch", "delete"]),
         name="plivix-team",
+    ),
+    path("workspaces/<str:slug>/org-chart/", OrgChartEndpoint.as_view(), name="plivix-org-chart"),
+    path(
+        "workspaces/<str:slug>/org-chart/people/",
+        OrgPersonEndpoint.as_view(http_method_names=["post"]),
+        name="plivix-org-people",
+    ),
+    path(
+        "workspaces/<str:slug>/org-chart/people/<uuid:pk>/",
+        OrgPersonEndpoint.as_view(http_method_names=["patch", "delete"]),
+        name="plivix-org-person",
     ),
     path(f"{PROJECT}/extras/", SpaceExtrasEndpoint.as_view(), name="plivix-space-extras"),
     path(f"{PROJECT}/fields/", FieldEndpoint.as_view(http_method_names=["post"]), name="plivix-fields"),

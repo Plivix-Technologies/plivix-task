@@ -33,6 +33,7 @@ from plane.db.models import (
     WorkspaceMember,
 )
 
+from .chat_push import reaction_for
 from .models import (
     Automation,
     ChannelMember,
@@ -45,11 +46,14 @@ from .models import (
     Goal,
     Message,
     MessageReaction,
+    OrgChart,
+    OrgPerson,
     Repeat,
     Target,
     Team,
     Whiteboard,
 )
+from .monitor_notice import notice_of
 from .push import who_wants
 from .tasks import one_per_task
 
@@ -136,8 +140,15 @@ def workspace_marks(slug):
         marks = {
             "tasks": _by_space(_tasks(slug)),
             "setup": _by_space(_setup(slug)),
-            "people": _whole(
-                WorkspaceMember.objects.filter(workspace__slug=slug), Team.objects.filter(workspace__slug=slug)
+            "people": _short(
+                [
+                    _whole(
+                        WorkspaceMember.objects.filter(workspace__slug=slug),
+                        Team.objects.filter(workspace__slug=slug),
+                        OrgPerson.objects.filter(workspace__slug=slug),
+                    ),
+                    OrgChart.objects.filter(workspace__slug=slug, is_shared=True).exists(),
+                ]
             ),
             "docs": _whole(Page.objects.filter(workspace__slug=slug)),
             "goals": _whole(
@@ -195,6 +206,8 @@ class LiveEndpoint(BaseAPIView):
                 "unread_mentions": inbox["unread_mentions"],
                 "newest": inbox["newest"],
                 "chat": chat_mark(slug, request.user),
+                "notice": notice_of(request.user),
+                "reaction": reaction_for(request.user),
             }
         )
 

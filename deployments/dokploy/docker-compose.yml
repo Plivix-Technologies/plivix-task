@@ -63,15 +63,16 @@ services:
     environment:
       FILE_SIZE_LIMIT: ${FILE_SIZE_LIMIT:-10485760}
       SETUP_CODE: ${SETUP_CODE:?long random, letters and digits}
-      # The workflow puts the commit here. Without a change in this service, Docker Compose keeps the
-      # running container, and with it the old caddyfile.
-      RELEASE: none
+      # The workflow puts a checksum of the caddyfile here, so that this container is only replaced
+      # when the routes change. While it is being replaced, visitors see Traefik's bare
+      # "404 page not found": anything else that differs per release must stay out of this service.
+      ROUTES: none
     configs:
       - source: caddyfile
         target: /etc/caddy/Caddyfile
     expose: ["80"]
     mem_limit: 128m
-    depends_on: [plane-web, plane-admin, plane-space, plane-live, plane-api]
+    # No depends_on: it must not wait for the migrations. Caddy waits for the services itself.
 
   plane-web:
     <<: *service
@@ -272,6 +273,13 @@ configs:
           trusted_proxies static private_ranges
         }
       }
+      # During a release a service is away for up to a minute. Requests then wait for the new
+      # version instead of failing. Caddy only tries again when it could not connect, so
+      # nothing is sent twice.
+      (wait) {
+        lb_try_duration 60s
+        lb_try_interval 500ms
+      }
       :80 {
         request_body {
           max_size {$$FILE_SIZE_LIMIT}
@@ -298,7 +306,9 @@ configs:
         request_body /mcp/auth/* {
           max_size 64KB
         }
-        reverse_proxy @mcp plane-mcp:8211
+        reverse_proxy @mcp plane-mcp:8211 {
+          import wait
+        }
 
         # Calls: only the address for joining, not the API that manages rooms
         handle /livekit/rtc* {
@@ -307,14 +317,72 @@ configs:
         }
 
         redir /spaces /spaces/ permanent
-        reverse_proxy /spaces/* plane-space:3000
+        reverse_proxy /spaces/* plane-space:3000 {
+          import wait
+        }
         redir /god-mode /god-mode/ permanent
-        reverse_proxy /god-mode/* plane-admin:3000
-        reverse_proxy /live/* plane-live:3000
-        reverse_proxy /api/* plane-api:8000
-        reverse_proxy /auth/* plane-api:8000
-        reverse_proxy /static/* plane-api:8000
-        reverse_proxy /uploads/* plane-minio:9000
-        reverse_proxy /uploads plane-minio:9000
-        reverse_proxy /* plane-web:3000
+        reverse_proxy /god-mode/* plane-admin:3000 {
+          import wait
+        }
+        reverse_proxy /live/* plane-live:3000 {
+          import wait
+        }
+        reverse_proxy /api/* plane-api:8000 {
+          import wait
+        }
+        reverse_proxy /auth/* plane-api:8000 {
+          import wait
+        }
+        reverse_proxy /static/* plane-api:8000 {
+          import wait
+        }
+        reverse_proxy /uploads/* plane-minio:9000 {
+          import wait
+        }
+        reverse_proxy /uploads plane-minio:9000 {
+          import wait
+        }
+        reverse_proxy /* plane-web:3000 {
+          import wait
+        }
+
+        # Still away after that: a page that opens the same address again by itself
+        handle_errors 502 503 504 {
+          @page header Accept *text/html*
+          header @page Content-Type "text/html; charset=utf-8"
+          header Cache-Control no-store
+          header Retry-After 5
+          respond @page <<HTML
+            <!doctype html>
+            <html lang="en">
+              <head>
+                <meta charset="utf-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1">
+                <meta http-equiv="refresh" content="5">
+                <title>Plivix Tasks is updating</title>
+                <style>
+                  :root { color-scheme: light dark; --bg: #fff; --text: #222; --soft: #666; --line: #d3cbff; --mark: #2c2163 }
+                  @media (prefers-color-scheme: dark) {
+                    :root { --bg: #17161c; --text: #f1f0f5; --soft: #a5a2b0; --line: #3a3650; --mark: #d3cbff }
+                  }
+                  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; text-align: center }
+                  main { padding: 24px }
+                  i { display: block; width: 32px; height: 32px; margin: 0 auto 20px; border: 3px solid var(--line); border-top-color: var(--mark); border-radius: 50%; animation: turn 1s linear infinite }
+                  h1 { margin: 0 0 4px; font-size: 20px }
+                  p { margin: 0; color: var(--soft) }
+                  @keyframes turn { to { transform: rotate(1turn) } }
+                  @media (prefers-reduced-motion: reduce) { i { animation: none } }
+                </style>
+              </head>
+              <body>
+                <main>
+                  <i></i>
+                  <h1>Plivix Tasks is updating</h1>
+                  <p>This page opens again by itself in a few seconds.</p>
+                </main>
+              </body>
+            </html>
+            HTML {err.status_code}
+          respond {err.status_code}
+        }
       }

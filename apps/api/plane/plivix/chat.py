@@ -21,7 +21,7 @@ from plane.db.models import Workspace, WorkspaceMember
 from plane.settings.storage import S3Storage
 from plane.utils.content_validator import validate_html_content
 
-from .chat_push import mentions_in, people_in, push_message
+from .chat_push import mentions_in, people_in, push_message, push_reaction
 from .models import Channel, ChannelMember, ChatStart, Message, MessageFile, MessageReaction, SavedMessage, ThreadRead
 
 EVERYONE = [ROLE.ADMIN, ROLE.MEMBER, ROLE.GUEST]
@@ -73,8 +73,16 @@ def add_people(channel, ids):
     )
 
 
+def add_everyone(channel):
+    """What is said in an open channel is for the whole team, so nobody has to find and join it first."""
+    team = WorkspaceMember.objects.filter(
+        workspace=channel.workspace, is_active=True, member__is_bot=False, role__gt=ROLE.GUEST.value
+    )
+    add_people(channel, team.values_list("member_id", flat=True))
+
+
 def start_chat(user, slug):
-    """The first time, a person joins every open channel, so that they find what the team said before they came. It is
+    """The first time, a person joins the open channels that were there before them, and finds what the team said. It is
     not unread for them. A channel that they leave later stays left. Guests only get the channels they are added to."""
     if ChatStart.objects.filter(workspace__slug=slug, user=user).exists() or role_of(user, slug) == ROLE.GUEST.value:
         return
@@ -243,6 +251,8 @@ class ChannelEndpoint(ChatView):
         with transaction.atomic():
             channel = serializer.save(workspace=workspace, created_by=request.user)
             add_people(channel, people_in(workspace, member_ids) | {request.user.id})
+            if not channel.is_private:
+                add_everyone(channel)
         return Response(channel_rows([channel], request.user)[0], status=status.HTTP_201_CREATED)
 
     @allow_permission([ROLE.ADMIN, ROLE.MEMBER], level="WORKSPACE")
@@ -251,12 +261,17 @@ class ChannelEndpoint(ChatView):
         if channel.direct_key:
             raise ValidationError("A conversation has no name of its own.")
         data = {key: request.data[key] for key in ("name", "topic", "is_private") if key in request.data}
-        if data.get("is_private", channel.is_private) != channel.is_private:
+        was_private = channel.is_private
+        if data.get("is_private", was_private) != was_private:
             self.check_owner(channel)
         context = {"workspace": channel.workspace, "request": request}
         serializer = ChannelSerializer(channel, data=data, partial=True, context=context)
         serializer.is_valid(raise_exception=True)
-        return self.row(serializer.save())
+        with transaction.atomic():
+            channel = serializer.save()
+            if was_private and not channel.is_private:
+                add_everyone(channel)
+        return self.row(channel)
 
     @allow_permission([ROLE.ADMIN, ROLE.MEMBER], level="WORKSPACE")
     def delete(self, request, slug, pk):
@@ -456,7 +471,9 @@ class ReactionEndpoint(ChatView):
         message = get_object_or_404(channel.messages, pk=pk, is_deleted=False)
         emoji = serializers.CharField(max_length=50).run_validation(request.data.get("emoji"))
         reaction, is_new = MessageReaction.objects.get_or_create(message=message, user=request.user, emoji=emoji)
-        if not is_new:
+        if is_new:
+            transaction.on_commit(lambda: push_reaction.delay(reaction.id))
+        else:
             reaction.delete()
         return Response(message_rows(Message.objects.filter(pk=message.pk), request.user)[0])
 

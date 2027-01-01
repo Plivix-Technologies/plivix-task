@@ -68,10 +68,26 @@ const showInApp = (client, url) =>
     client.postMessage({ open: pathname + search }, [port2]);
   });
 
+/** Another app on the same domain, such as monitor.example.com for task.example.com */
+const isSisterApp = ({ protocol, origin, hostname }) => {
+  const parent = self.location.hostname.split(".").slice(1).join(".");
+  return (
+    protocol === "https:" &&
+    origin !== self.location.origin &&
+    parent.includes(".") &&
+    hostname.split(".").slice(1).join(".") === parent
+  );
+};
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const target = new URL(event.notification.data?.url ?? "/", self.location.origin);
-  // A notification only ever opens this app
+  // The Monitor asks for something that is done there, such as to start the timer
+  if (isSisterApp(target)) {
+    event.waitUntil(self.clients.openWindow(target.href));
+    return;
+  }
+  // Any other notification only ever opens this app
   const url = target.origin === self.location.origin ? target.href : self.location.origin;
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (windows) => {

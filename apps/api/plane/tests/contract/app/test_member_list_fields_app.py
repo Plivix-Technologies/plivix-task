@@ -15,7 +15,7 @@ from plane.db.models import Project, ProjectMember, WorkspaceMember
 from plane.tests.factories import UserFactory
 
 ALLOWED = {"id", "member", "role"}
-NON_GUEST_WORKSPACE_FIELDS = ALLOWED | {"is_active", "created_at"}
+NON_GUEST_WORKSPACE_FIELDS = ALLOWED | {"is_active", "created_at", "company_role"}
 PROJECT_LIST_FIELDS = ALLOWED | {"original_role", "created_at"}
 
 

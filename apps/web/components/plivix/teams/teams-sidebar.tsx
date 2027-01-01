@@ -4,8 +4,8 @@
 
 import { useState } from "react";
 import { observer } from "mobx-react";
-import { useSearchParams } from "next/navigation";
-import { MembersOutline } from "@makeplane/propel/icons";
+import { usePathname, useSearchParams } from "next/navigation";
+import { HierarchyOutline, MembersOutline } from "@makeplane/propel/icons";
 import { useMember } from "@/hooks/store/use-member";
 import { PersonAvatar } from "../office/parts";
 import { SidebarRow } from "../sidebar/row";
@@ -16,6 +16,7 @@ import { useTeams } from "./use-teams";
 
 export const TeamsSidebar = observer(function TeamsSidebar({ workspaceSlug }: { workspaceSlug: string }) {
   const teamId = useSearchParams().get("team");
+  const isOrgChart = usePathname().includes("/teams/org-chart");
   const {
     getUserDetails,
     workspace: { workspaceMemberIds },
@@ -37,7 +38,13 @@ export const TeamsSidebar = observer(function TeamsSidebar({ workspaceSlug }: { 
         icon={<MembersOutline className="size-4" />}
         label="All teams"
         count={teams?.length}
-        isActive={!teamId}
+        isActive={!teamId && !isOrgChart}
+      />
+      <SidebarRow
+        href={`${url}/org-chart`}
+        icon={<HierarchyOutline className="size-4" />}
+        label="Org chart"
+        isActive={isOrgChart}
       />
       <SidebarGroup id="teams" title="Teams">
         {teams?.map((team) => (

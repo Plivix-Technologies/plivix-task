@@ -47,6 +47,8 @@ import type { TChatDialog } from "./chat-dialog";
 import { showFailure } from "../form-dialog";
 import { clearNotifications } from "../push";
 import { Composer } from "./composer";
+import { PersonDialog } from "../people/person-dialog";
+import { useCanEditPerson } from "../people/use-can-edit-person";
 import { ForwardDialog } from "./forward-dialog";
 import { MessageList } from "./message-list";
 import type { TMessageActions } from "./message-item";
@@ -92,6 +94,7 @@ const Conversation = observer(function Conversation({
   const [readUntil, setReadUntil] = useState(channel.last_read_at);
   // A message that the person marked as unread stays so until they come back
   const [isKeptUnread, setIsKeptUnread] = useState(false);
+  const [editedId, setEditedId] = useState<string | undefined>();
   const [forwarded, setForwarded] = useState<TMessage | undefined>();
 
   const isAdmin = allowPermissions([EUserPermissions.ADMIN], EUserPermissionsLevel.WORKSPACE);
@@ -100,6 +103,8 @@ const Conversation = observer(function Conversation({
   const isOwner = isAdmin || channel.created_by === me?.id;
   const name = nameOf(channel);
   const title = channel.is_direct ? name : `#${name}`;
+  const canEditPerson = useCanEditPerson();
+  const other = channel.is_direct && channel.member_ids.length === 2 && channel.member_ids.find((id) => id !== me?.id);
   const newest = chat.messages.at(-1)?.created_at;
 
   useEffect(() => keepLastChannel(workspaceSlug, channel.id), [workspaceSlug, channel.id]);
@@ -151,6 +156,9 @@ const Conversation = observer(function Conversation({
         onClose={() => setDialog(undefined)}
         onSaved={() => void mutate()}
       />
+      {editedId && (
+        <PersonDialog workspaceSlug={workspaceSlug} userId={editedId} onClose={() => setEditedId(undefined)} />
+      )}
       <ConfirmDialog
         isOpen={isDeleting}
         handleClose={() => setIsDeleting(false)}
@@ -248,6 +256,13 @@ const Conversation = observer(function Conversation({
                     <MenuItem
                       label={channel.is_muted ? "Turn notifications on" : "Mute"}
                       onClick={() => void run(chatService.mute(workspaceSlug, channel.id, !channel.is_muted))}
+                    />
+                  )}
+                  {other && canEditPerson(other) && (
+                    <MenuItem
+                      icon={<Icon icon={EditOutline} />}
+                      label="Edit details"
+                      onClick={() => setEditedId(other)}
                     />
                   )}
                   {!channel.is_direct && channel.is_member && isMember && (

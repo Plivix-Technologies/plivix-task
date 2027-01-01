@@ -6,6 +6,7 @@
 
 import base64
 import hashlib
+from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
@@ -15,7 +16,7 @@ from django.test import Client
 from rest_framework.test import APIClient
 
 from plane.db.models import IssueLink, Project, ProjectMember, User, Workspace, WorkspaceMember
-from plane.plivix.models import Team, TimeAccess
+from plane.plivix.models import PushDevice, Team, TimeAccess
 from plane.tests.contract.app.test_plivix_app import _user
 from plane.tests.contract.app.test_plivix_tasks_app import space, task  # noqa: F401
 
@@ -26,6 +27,7 @@ CHALLENGE = base64.urlsafe_b64encode(hashlib.sha256(VERIFIER.encode()).digest())
 AUTHORIZE = "/auth/monitor/authorize/"
 TOKEN = "/auth/monitor/token/"
 PEOPLE = "/auth/monitor/people/"
+NOTIFY = "/auth/monitor/notify/"
 
 
 @pytest.fixture(autouse=True)
@@ -130,6 +132,7 @@ class TestSignIn:
             client.credentials(**headers)
             assert client.get(PEOPLE).status_code == 401
             assert client.post(TOKEN, {}, format="json").status_code == 401
+            assert client.post(NOTIFY, {}, format="json").status_code == 401
 
     @pytest.mark.parametrize("name, value", [("URL", ""), ("KEY", ""), ("KEY", "short")])
     def test_everything_is_off_without_the_settings(self, workspace, server, owner, settings, name, value):
@@ -137,6 +140,7 @@ class TestSignIn:
         user, _ = _user(workspace)
         assert _authorize(user).status_code == 404
         assert server.get(PEOPLE).status_code == 404
+        assert server.post(NOTIFY, _notice(user), format="json").status_code == 404
         assert owner.get(_access(workspace)).status_code == 404
         client = APIClient()
         client.credentials(HTTP_X_API_KEY=value or KEY)
@@ -251,3 +255,83 @@ class TestAccount:
         client = APIClient()
         client.credentials(HTTP_X_API_KEY=uuid4().hex)
         assert client.get(f"/api/v1/workspaces/{workspace.slug}/projects/").status_code in (401, 403)
+
+
+def _notice(*users, **rest):
+    return {
+        "user_ids": [str(user.id) for user in users],
+        "title": "Please start your timer",
+        "body": "Plivix asks you to turn your timer on.",
+        "url": "https://monitor.example.com/sso?next=/start",
+        **rest,
+    }
+
+
+def _device(user, name):
+    return PushDevice.objects.create(
+        created_by=user, endpoint=f"https://fcm.googleapis.com/fcm/send/{name}", p256dh="p", auth="a"
+    )
+
+
+@pytest.mark.contract
+@pytest.mark.django_db
+class TestNotify:
+    def test_it_reaches_the_devices_and_the_open_app(self, workspace, server):
+        user, client = _user(workspace)
+        other, other_client = _user(workspace)
+        for name in ("phone", "gone", "broken"):
+            _device(user, name)
+
+        def send(endpoint, p256dh, auth, message):
+            if endpoint.endswith("broken"):
+                raise OSError("No answer")
+            return not endpoint.endswith("gone")
+
+        with patch("plane.plivix.push.send", side_effect=send) as sent:
+            response = server.post(NOTIFY, _notice(user, other), format="json")
+        assert response.status_code == 200, response.data
+        assert response.data["results"] == {
+            str(user.id): {"app": True, "devices": 1},
+            str(other.id): {"app": True, "devices": 0},
+        }
+        assert sent.call_count == 3
+        assert {device.endpoint[-5:] for device in PushDevice.objects.all()} == {"phone", "roken"}
+
+        live = f"/api/workspaces/{workspace.slug}/live/"
+        notice = client.get(live).data["notice"]
+        assert notice["title"] == "Please start your timer"
+        # Someone else, or an older card, closes nothing
+        other_client.delete(f"/api/users/me/monitor-notice/{notice['id']}/")
+        client.delete("/api/users/me/monitor-notice/old/")
+        assert client.get(live).data["notice"] == notice
+        assert client.delete(f"/api/users/me/monitor-notice/{notice['id']}/").status_code == 204
+        assert client.get(live).data["notice"] is None
+        assert other_client.get(live).data["notice"]
+
+    def test_only_active_members_get_it(self, workspace, server):
+        guest, _ = _user(workspace, workspace_role=5)
+        gone, _ = _user(workspace)
+        WorkspaceMember.objects.filter(member=gone).update(is_active=False)
+        outsider, _ = _user(Workspace.objects.create(name="Other", slug="other", owner=workspace.owner))
+        with patch("plane.plivix.push.send") as sent:
+            response = server.post(NOTIFY, _notice(guest, gone, outsider), format="json")
+        assert response.data == {"results": {}} and not sent.called
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            {"url": "http://monitor.example.com/"},
+            {"url": "https://evil.example.com/"},
+            {"url": "https://monitor.example.com@evil.example.com/"},
+            {"url": "https://monitor.example.com\\@evil.example.com/"},
+            {"url": "javascript:alert(1)"},
+            {"url": "/start"},
+            {"title": ""},
+            {"title": "x" * 81},
+            {"user_ids": []},
+            {"user_ids": ["me"]},
+        ],
+    )
+    def test_a_bad_notice_is_refused(self, workspace, server, change):
+        user, _ = _user(workspace)
+        assert server.post(NOTIFY, _notice(user, **change), format="json").status_code == 400

@@ -69,9 +69,9 @@ export const useSaved = (workspaceSlug: string) => {
 export const textOf = (html: string) =>
   (new DOMParser().parseFromString(html, "text/html").body.textContent ?? "").replace(/\s+/g, " ").trim();
 
-/** What asks for attention: conversations and mentions. Other messages in a channel only make its name bold. */
+/** What asks for attention. A mention in a thread is not among the unread messages of the channel. */
 export const countOf = (channel: TChannel) =>
-  channel.is_muted || !channel.is_member ? 0 : channel.is_direct ? channel.unread : channel.unread_mentions;
+  channel.is_muted || !channel.is_member ? 0 : Math.max(channel.unread, channel.unread_mentions);
 
 export const useChatCount = (workspaceSlug: string | undefined) =>
   (useChannels(workspaceSlug).channels ?? []).reduce((total, channel) => total + countOf(channel), 0);

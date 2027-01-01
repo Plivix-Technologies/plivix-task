@@ -3,8 +3,10 @@
  */
 
 import { API_BASE_URL } from "@plane/constants";
-import type { TLogoProps } from "@plane/types";
+import { generateFileUploadPayload, getFileMetaDataForUpload } from "@plane/services";
+import type { TFileSignedURLResponse, TLogoProps } from "@plane/types";
 import { APIService } from "@/services/api.service";
+import { FileUploadService } from "@/services/file-upload.service";
 
 /** A folder groups lists (Plane's modules) inside a space (Plane's project). */
 export type TFolder = { id: string; name: string; sort_order: number; project_id: string };
@@ -23,6 +25,17 @@ export type THierarchy = { folders: TFolder[]; lists: THierarchyList[] };
 
 export type TTeam = { id: string; name: string; color: string; member_ids: string[] };
 
+/** A card in the org chart. Who has no account yet has a name instead of a `user_id`. */
+export type TOrgPerson = {
+  id: string;
+  user_id: string | null;
+  name: string;
+  title: string;
+  manager_id: string | null;
+};
+/** Without `is_shared` only admins get the people */
+export type TOrgChart = { is_shared: boolean; people: TOrgPerson[] };
+
 /** What a browser gives us to reach it when it is closed */
 /** What the devices of a person tell them about */
 export type TPushPreferences = Record<
@@ -39,10 +52,21 @@ export type TLive = Record<"people" | "docs" | "goals" | "whiteboards" | "inbox"
   unread_mentions: number;
   /** When the last item came into the inbox */
   newest: string | null;
+  /** What Plivix Monitor asks of the person, until they close it */
+  notice: TNotice | null;
+  /** The last reaction to a message of the person, for a few minutes */
+  reaction: (Omit<TNotice, "id"> & { id: number; tag: string }) | null;
 };
+
+export type TNotice = { id: string; title: string; body: string; url: string };
 
 /** One line about a task that something happened to, and the items of the inbox that say so */
 export type TNews = { title: string; body: string; url: string; tag: string; ids: string[] };
+
+/** What an admin can change about a person. Only the job title belongs to this workspace alone. */
+export type TPersonData = Partial<
+  Record<"first_name" | "last_name" | "display_name" | "job_title", string> & { avatar_asset: string | null }
+>;
 
 export type TPushDevice = { endpoint: string; p256dh: string; auth: string };
 
@@ -171,6 +195,20 @@ class PlivixService extends APIService {
 
   deleteTeam = (slug: string, id: string) => this.send<void>(this.delete(`/api/workspaces/${slug}/teams/${id}/`));
 
+  orgChart = (slug: string) => this.send<TOrgChart>(this.get(`/api/workspaces/${slug}/org-chart/`));
+
+  shareOrgChart = (slug: string, isShared: boolean) =>
+    this.send<Pick<TOrgChart, "is_shared">>(this.patch(`/api/workspaces/${slug}/org-chart/`, { is_shared: isShared }));
+
+  createOrgPerson = (slug: string, data: Omit<TOrgPerson, "id">) =>
+    this.send<TOrgPerson>(this.post(`/api/workspaces/${slug}/org-chart/people/`, data));
+
+  updateOrgPerson = (slug: string, id: string, data: Partial<TOrgPerson>) =>
+    this.send<TOrgPerson>(this.patch(`/api/workspaces/${slug}/org-chart/people/${id}/`, data));
+
+  deleteOrgPerson = (slug: string, id: string) =>
+    this.send<void>(this.delete(`/api/workspaces/${slug}/org-chart/people/${id}/`));
+
   spaceExtras = (slug: string, projectId: string) =>
     this.send<TSpaceExtras>(this.get(`${spaceUrl(slug, projectId)}/extras/`));
 
@@ -231,6 +269,20 @@ class PlivixService extends APIService {
 
   news = (slug: string, since: string) =>
     this.send<TNews[]>(this.get(`/api/workspaces/${slug}/live/news/`, { params: { since } }));
+
+  savePerson = (slug: string, userId: string, data: TPersonData) =>
+    this.send<void>(this.patch(`/api/workspaces/${slug}/people/${userId}/`, data));
+
+  /** Uploads a picture for a person. It shows once the person is saved with the id this gives. */
+  uploadPersonPicture = async (slug: string, userId: string, file: File) => {
+    const target = await this.send<TFileSignedURLResponse>(
+      this.post(`/api/workspaces/${slug}/people/${userId}/picture/`, await getFileMetaDataForUpload(file))
+    );
+    await new FileUploadService().uploadFile(target.upload_data.url, generateFileUploadPayload(target, file));
+    return target.asset_id;
+  };
+
+  closeNotice = (id: string) => this.send<void>(this.delete(`/api/users/me/monitor-notice/${id}/`));
 
   pushKey = () => this.send<{ public_key: string }>(this.get("/api/users/me/push-devices/"));
 

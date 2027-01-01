@@ -10,7 +10,7 @@ import { CloseOutline } from "@makeplane/propel/icons";
 import { AnimatedBell, AnimatedIcon } from "@plivix/icons/animated";
 import { setToast } from "@plane/blocks/toast";
 import useLocalStorage from "@/hooks/use-local-storage";
-import { usePush } from "./push";
+import { pushFailure, usePush } from "./push";
 
 /** Offers the notifications of this device to a person who has not chosen yet. They are easy to miss in the settings. */
 export function PushBanner() {
@@ -24,7 +24,7 @@ export function PushBanner() {
     try {
       await setIsOn(true);
     } catch {
-      setToast({ type: "error", title: "Notifications are still off", message: "Please try again in a moment." });
+      setToast(pushFailure());
     } finally {
       setIsBusy(false);
     }

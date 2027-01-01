@@ -6,12 +6,14 @@
 
 // oxlint-disable react-hooks/exhaustive-deps -- as in Plane's own code
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 // plane imports
 import { useOutsideClickDetector } from "@plane/hooks";
 import { useTranslation } from "@plane/i18n";
+import { PersonDialog } from "@/components/plivix/people/person-dialog";
+import { useCanEditPerson } from "@/components/plivix/people/use-can-edit-person";
 import { SpaceAvatar } from "@/components/plivix/space-avatar";
 import { Collapsible } from "@makeplane/propel/components/collapsible";
 import { Avatar } from "@makeplane/propel/components/avatar";
@@ -29,6 +31,7 @@ import { CoverImage } from "@/components/common/cover-image";
 // hooks
 import { useAppTheme } from "@/hooks/store/use-app-theme";
 import { useAppRouter } from "@/hooks/use-app-router";
+import { useMember } from "@/hooks/store/use-member";
 import { useProject } from "@/hooks/store/use-project";
 import { useUser } from "@/hooks/store/user";
 import { usePlatformOS } from "@/hooks/use-platform-os";
@@ -53,8 +56,13 @@ export const ProfileSidebar = observer(function ProfileSidebar(props: TProfileSi
   const router = useAppRouter();
   const { isMobile } = usePlatformOS();
   const { t } = useTranslation();
+  const { workspace } = useMember();
+  const canEditPerson = useCanEditPerson();
+  const [isEditing, setIsEditing] = useState(false);
   // derived values
   const userData = userProjectsData?.user_data;
+  const isMe = currentUser?.id === userId;
+  const jobTitle = workspace.memberMap?.[userId]?.company_role;
 
   useOutsideClickDetector(ref, () => {
     if (profileSidebarCollapsed === false) {
@@ -98,18 +106,19 @@ export const ProfileSidebar = observer(function ProfileSidebar(props: TProfileSi
       )}
       style={profileSidebarCollapsed ? { marginLeft: "100vw" } : {}}
     >
+      {isEditing && <PersonDialog workspaceSlug={workspaceSlug} userId={userId} onClose={() => setIsEditing(false)} />}
       <ScrollArea orientation="vertical" size="md">
         {userProjectsData ? (
           <>
             <div className="relative h-[110px]">
-              {currentUser?.id === userId && (
+              {(isMe || canEditPerson(userId)) && (
                 <div className="absolute top-3.5 right-3.5">
                   <IconButton
                     variant="secondary"
                     size="sm"
                     icon={<Icon icon={EditOutline} />}
                     aria-label={t("common.edit")}
-                    onClick={() => router.push(`/${workspaceSlug}/settings/my/general/`)}
+                    onClick={() => (isMe ? router.push(`/${workspaceSlug}/settings/my/general/`) : setIsEditing(true))}
                   />
                 </div>
               )}
@@ -133,6 +142,7 @@ export const ProfileSidebar = observer(function ProfileSidebar(props: TProfileSi
                   {userData?.first_name} {userData?.last_name}
                 </h4>
                 <h6 className="text-body-xs-regular text-secondary">({userData?.display_name})</h6>
+                {jobTitle && <p className="mt-1 text-body-xs-regular text-secondary">{jobTitle}</p>}
               </div>
               <div className="mt-6 space-y-5">
                 {userDetails.map((detail) => (
