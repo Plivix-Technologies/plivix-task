@@ -19,6 +19,7 @@ import { PersonAvatar } from "./parts";
 import { RoomDialog } from "./room-dialog";
 import { RoomOptions } from "./room-options";
 import { useOffice } from "./use-office";
+import { useOfficeTeams } from "./use-office-teams";
 import { useRoomState } from "./use-room";
 
 // The 3D library is big, so only who looks at the floor loads it
@@ -97,10 +98,13 @@ const RoomCard = observer(function RoomCard({ workspaceSlug, room, onEdit, onDel
   );
 });
 
-function Rooms({ title, children }: { title: string; children: ReactNode }) {
+function Rooms({ title, color, children }: { title: string; color?: string; children: ReactNode }) {
   return (
     <section aria-label={title} className="flex flex-col gap-2">
-      <h2 className="text-caption-md-semibold text-secondary">{title}</h2>
+      <h2 className="flex items-center gap-1.5 text-caption-md-semibold text-secondary">
+        {color && <span aria-hidden="true" className="size-2 rounded-full" style={{ backgroundColor: color }} />}
+        {title}
+      </h2>
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{children}</ul>
     </section>
   );
@@ -118,6 +122,7 @@ export const Floor = observer(function Floor({
   onNo3D: () => void;
 }) {
   const { office, me, refresh, personName } = useOffice(workspaceSlug);
+  const byTeam = useOfficeTeams(workspaceSlug);
   const [editing, setEditing] = useState<TRoom | undefined>();
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [deleting, setDeleting] = useState<TRoom | undefined>();
@@ -158,7 +163,11 @@ export const Floor = observer(function Floor({
       ) : (
         <div className="mx-auto flex max-w-6xl flex-col gap-6 p-4 md:p-6">
           {shared.length > 0 && <Rooms title="Rooms">{shared.map(card)}</Rooms>}
-          <Rooms title="Offices">{offices.map(card)}</Rooms>
+          {byTeam(offices).map((team) => (
+            <Rooms key={team.id} title={team.name} color={team.color}>
+              {team.offices.map(card)}
+            </Rooms>
+          ))}
         </div>
       )}
       <RoomDialog

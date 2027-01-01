@@ -36,6 +36,8 @@ export type TSceneRoom = {
   access: TRoomAccess;
   isOn: boolean;
   isHall: boolean;
+  /** Offices of the same team stand together. Empty while there are no teams. */
+  team?: string;
 };
 /** Someone in a room, or in front of its door */
 export type TScenePerson = { id: string; roomId: string; isAtDoor?: boolean; isOwner?: boolean };
@@ -151,12 +153,13 @@ export class OfficeScene {
   private people = new Map<string, TPersonMesh>();
   private frame?: Group;
   private body = new CapsuleGeometry(0.2, 0.3, 4, 14);
-  private plan: TFloorPlan = { width: 1, depth: 1, places: [], lounges: [] };
+  private plan: TFloorPlan = { width: 1, depth: 1, places: [], lounges: [], zones: [] };
   private look = LOOKS.light;
   private built = "";
   /** The plan that people stand on now. On another one they don't walk, they are just there. */
   private stoodOn?: TFloorPlan;
   private seen: TSceneRoom[] = [];
+  private colors: Record<string, string | undefined> = {};
   private size = { width: 1, height: 1 };
   /** Undefined until someone turns the floor. A narrow page has no space for a floor at an angle. */
   private turned?: number;
@@ -233,8 +236,9 @@ export class OfficeScene {
     this.built = "";
   }
 
-  setRooms(rooms: TSceneRoom[]) {
+  setRooms(rooms: TSceneRoom[], colors: Record<string, string | undefined>) {
     this.seen = rooms;
+    this.colors = colors;
   }
 
   /** Puts everyone in their place. Whoever was somewhere else walks over. */
@@ -352,6 +356,18 @@ export class OfficeScene {
     return place && this.spot(new Vector3(place.x + place.width / 2, 0, place.z + place.depth + 0.72));
   }
 
+  /** Where the name of a team goes: on the floor behind its first office */
+  teamSpot(id: string): TSpot | undefined {
+    const zone = this.plan.zones.find((one) => one.id === id);
+    return zone && this.spot(new Vector3(zone.x + 0.15, 0, zone.z + 0.1));
+  }
+
+  /** How many pixels wide the part of a team is, for the length of its name */
+  widthOfTeam(id: string): number {
+    const zone = this.plan.zones.find((one) => one.id === id);
+    return zone ? this.pixelsAcross(zone, zone.z) : 0;
+  }
+
   /** Where the face of a person goes */
   faceSpot(id: string): TSpot | undefined {
     const person = this.people.get(id);
@@ -361,8 +377,10 @@ export class OfficeScene {
   /** How many pixels wide a room is, for the length of its name */
   widthOf(id: string): number {
     const place = this.rooms.get(id)?.place;
-    if (!place) return 0;
-    const z = place.z + place.depth;
+    return place ? this.pixelsAcross(place, place.z + place.depth) : 0;
+  }
+
+  private pixelsAcross(place: TPlace, z: number): number {
     const [left, right] = [place.x, place.x + place.width].map((x) => this.spot(new Vector3(x, 0, z)));
     return Math.hypot(right!.x - left!.x, right!.y - left!.y);
   }
@@ -429,6 +447,7 @@ export class OfficeScene {
       this.plan,
       this.seen.map(({ id, kind, access, isOn, isHall }) => [id, kind, access, isOn, isHall]),
       this.look.floor,
+      this.colors,
     ]);
     if (key === this.built) return;
     this.built = key;
@@ -440,6 +459,12 @@ export class OfficeScene {
     const base = new Shapes();
     base.soft(look.edge, [plan.width, 0.3, plan.depth], [plan.width / 2, -0.32, plan.depth / 2], 0.14);
     base.box(look.floor, [plan.width - 0.3, 0.02, plan.depth - 0.3], [plan.width / 2, -0.02, plan.depth / 2]);
+    plan.zones.forEach(({ id, x, z, width, depth }) => {
+      const color = this.colors[id];
+      if (!color) return;
+      const carpet = `#${new Color(look.floor).lerp(new Color(color), 0.3).getHexString()}`;
+      base.box(carpet, [width, 0.01, depth], [x + width / 2, 0, z + depth / 2]);
+    });
     plan.lounges.forEach(({ x, z, width }) => base.at(x, z, 0, () => furnishLounge(base, width)));
     this.add(this.floor, base.build(), new MeshLambertMaterial({ vertexColors: true }));
 
