@@ -60,5 +60,5 @@ export const planFloor = (rooms: TRoomToPlace[], columns: number): TFloorPlan =>
   for (let index = 0; index < offices.length; index += columns)
     addRow(offices.slice(index, index + columns), OFFICE_WIDTH);
 
-  return { width: inner + 2 * MARGIN, depth: Math.max(z - 0.7, ROOM_DEPTH), places, lounges };
+  return { width: inner + 2 * MARGIN, depth: Math.max(z - 1, ROOM_DEPTH), places, lounges };
 };

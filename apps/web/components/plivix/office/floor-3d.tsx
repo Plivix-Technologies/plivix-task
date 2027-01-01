@@ -93,9 +93,15 @@ export const Floor3D = observer(function Floor3D({ workspaceSlug, onEdit, onDele
       const now = scene.current;
       if (!now) return;
       signs.current.forEach((element, id) => {
-        element.style.maxWidth = `${Math.max(72, now.widthOf(id) - 6)}px`;
-        move(element, now.signSpot(id), () => "translate(-50%, -50%)");
+        element.style.maxWidth = `${Math.max(72, now.widthOf(id) - 12)}px`;
       });
+      // Reads all sizes before it moves anything, so that the browser measures the page once
+      const spots = [...signs.current].map(([id, { offsetWidth, offsetHeight }]) =>
+        now.signSpot(id, offsetWidth, offsetHeight)
+      );
+      [...signs.current.values()].forEach((element, index) =>
+        move(element, spots[index], () => "translate(-50%, -50%)")
+      );
       faces.current.forEach((element, id) =>
         move(element, now.faceSpot(id), (scale) => `translate(-50%, -50%) scale(${scale.toFixed(2)})`)
       );

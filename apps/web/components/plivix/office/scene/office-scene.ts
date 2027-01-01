@@ -106,9 +106,19 @@ const TALLEST = 6_000;
 /** Graphics cards of phones draw no bigger pictures than this */
 const MOST_DOTS = 4_096;
 const MOVE = 900;
+/** From the seat of a person to their face */
+const FACE = new Vector3(0, 0.66, 0);
+/** Half of a picture of a person at a normal size, with its border */
+const FACE_PIXELS = 20;
+/** Pixels between a name and the walls of its room */
+const EDGE = 2;
+/** The height of the walls */
+const WALL_TOP = 1.4;
+/** The part of the front of a room that is its door */
+const DOOR_SIDE = 1.3;
 
 type TRoomMesh = { place: TPlace; group: Group; seats: TSeat[]; lamp: IUniform<number>; target: number };
-type TPersonMesh = { mesh: Mesh; from: Vector3; to: Vector3; since: number };
+type TPersonMesh = { roomId: string; mesh: Mesh; from: Vector3; to: Vector3; since: number };
 
 const ease = (share: number) => 1 - (1 - share) ** 3;
 
@@ -261,6 +271,7 @@ export class OfficeScene {
       here.add(person.id);
       const known = this.people.get(person.id);
       if (known) {
+        known.roomId = person.roomId;
         if (known.to.equals(to)) return;
         known.from.copy(known.mesh.position);
         known.to.copy(to);
@@ -273,7 +284,7 @@ export class OfficeScene {
       mesh.castShadow = true;
       mesh.position.copy(to);
       this.scene.add(mesh);
-      this.people.set(person.id, { mesh, from: to.clone(), to, since: 0 });
+      this.people.set(person.id, { roomId: person.roomId, mesh, from: to.clone(), to, since: 0 });
     });
     this.people.forEach(({ mesh }, id) => {
       if (here.has(id)) return;
@@ -346,16 +357,60 @@ export class OfficeScene {
     this.draw();
   }
 
-  /** Where the name of a room goes: on the floor in front of it */
-  signSpot(id: string): TSpot | undefined {
+  /**
+   * Where the middle of a name goes: on the glass at the front of its own room, or further in when the floor is turned
+   * so far that the name would reach into another room. It keeps clear of the faces in the room.
+   */
+  signSpot(id: string, width: number, height: number): TSpot | undefined {
     const place = this.rooms.get(id)?.place;
-    return place && this.spot(new Vector3(place.x + place.width / 2, 0, place.z + place.depth + 0.72));
+    if (!place) return undefined;
+    const at = (x: number, z: number, y = 0) => this.spot(new Vector3(place.x + x, y, place.z + z));
+    const { width: right, depth } = place;
+    // What is seen of a room ends at the top of its walls. One side wall hides a part of the floor, and the other one
+    // is seen from the inside, where its front end is an edge too.
+    const edges = [
+      [at(0, 0, WALL_TOP), at(right, 0, WALL_TOP)],
+      [at(right, 0, WALL_TOP), at(right, depth, WALL_TOP)],
+      [at(right, depth), at(0, depth)],
+      [at(0, depth, WALL_TOP), at(0, 0, WALL_TOP)],
+      this.turn > 0 ? [at(0, depth), at(0, depth, WALL_TOP)] : [at(right, depth, WALL_TOP), at(right, depth)],
+    ] as const;
+    const [wide, high] = [width / 2 + EDGE, height / 2 + EDGE];
+    /** How far the name is inside of the room, in pixels. Below 0 it reaches over a wall. */
+    const room = ({ x, y }: TSpot) =>
+      Math.min(
+        ...edges.map(([from, to]) => {
+          const [along, down] = [to.x - from.x, to.y - from.y];
+          const reach = Math.abs(down) * wide + Math.abs(along) * high;
+          return (along * (y - from.y) - down * (x - from.x) - reach) / Math.hypot(along, down);
+        })
+      );
+    const faces = [...this.people.values()]
+      .filter(({ roomId }) => roomId === id)
+      .map(({ to }) => this.spot(to.clone().add(FACE)));
+    const isFree = ({ x, y }: TSpot) =>
+      faces.every((face) => {
+        const radius = FACE_PIXELS * face.scale;
+        return Math.abs(face.x - x) > wide + radius || Math.abs(face.y - y) > high + radius;
+      });
+
+    const middle = (right - DOOR_SIDE) / 2;
+    let best: { spot: TSpot; inside: number } | undefined;
+    for (let inwards = 0; inwards <= depth; inwards += 0.1)
+      for (let aside = 0; aside <= right / 2; aside += 0.2)
+        for (const x of aside ? [middle + aside, middle - aside] : [middle]) {
+          const spot = at(x, depth - inwards);
+          const inside = room(spot);
+          if (inside >= 0 && isFree(spot)) return spot;
+          if (!best || Math.min(inside, 0) > Math.min(best.inside, 0)) best = { spot, inside };
+        }
+    return best?.spot;
   }
 
   /** Where the face of a person goes */
   faceSpot(id: string): TSpot | undefined {
     const person = this.people.get(id);
-    return person && this.spot(person.mesh.position.clone().add(new Vector3(0, 0.66, 0)));
+    return person && this.spot(person.mesh.position.clone().add(FACE));
   }
 
   /** How many pixels wide a room is, for the length of its name */
