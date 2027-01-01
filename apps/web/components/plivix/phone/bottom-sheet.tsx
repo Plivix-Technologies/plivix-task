@@ -58,7 +58,7 @@ export function BottomSheet({ isOpen, onClose, title, isTall, isTitleHidden, hea
                   className={cn(
                     "fixed inset-x-0 bottom-0 z-50 flex flex-col pb-[env(safe-area-inset-bottom)] outline-none",
                     isTall
-                      ? "plivix-tall-sheet rounded-t-[28px] bg-surface-1"
+                      ? "plivix-tall-sheet rounded-t-[30px] bg-surface-1"
                       : "max-h-[85dvh] rounded-t-2xl bg-layer-1"
                   )}
                 />
@@ -68,10 +68,12 @@ export function BottomSheet({ isOpen, onClose, title, isTall, isTitleHidden, hea
                 onPointerDown={(event) => dragControls.start(event)}
                 className="flex shrink-0 touch-none flex-col items-center gap-3 px-4 pt-2.5 pb-3"
               >
-                <span aria-hidden="true" className="h-1 w-9 rounded-full bg-layer-3" />
+                {!isTall && <span aria-hidden="true" className="h-1 w-9 rounded-full bg-layer-3" />}
                 {isTall ? (
                   <div className="relative flex h-10 w-full items-center justify-center">
-                    <Dialog.Title className={cn("text-h5-semibold text-primary", isTitleHidden && "sr-only")}>
+                    <Dialog.Title
+                      className={cn("text-[18px] leading-6 font-medium text-primary", isTitleHidden && "sr-only")}
+                    >
                       {title}
                     </Dialog.Title>
                     <button

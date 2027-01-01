@@ -50,7 +50,9 @@ export const NotificationCardListRoot = observer(function NotificationCardListRo
       {Object.entries(groupBy(notificationIds, (id) => periodOf(notifications[id]?.created_at))).map(
         ([period, ids]) => (
           <section key={period} aria-label={period}>
-            <h3 className="px-5 pt-5 pb-1.5 text-body-xs-semibold text-secondary">{period}</h3>
+            <h3 className="max-md:font-normal! px-5 pt-5 pb-1.5 text-body-xs-semibold text-secondary max-md:px-4 max-md:pt-4 max-md:text-[15px]">
+              {period}
+            </h3>
             {ids.map((id) => (
               <NotificationItem key={id} workspaceSlug={workspaceSlug} notificationId={id} />
             ))}

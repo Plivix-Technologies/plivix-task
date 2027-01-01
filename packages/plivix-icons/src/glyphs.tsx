@@ -4,6 +4,7 @@
 
 import type { ComponentProps } from "react";
 import bookmark from "@hugeicons/core-free-icons/Bookmark02Icon";
+import filterLines from "@hugeicons/core-free-icons/ListFilterIcon";
 import forward from "@hugeicons/core-free-icons/ArrowMoveUpRightIcon";
 import send from "@hugeicons/core-free-icons/SentIcon";
 import stop from "@hugeicons/core-free-icons/StopCircleIcon";
@@ -18,6 +19,7 @@ const glyph = (icon: IconSvgElement) =>
   };
 
 export const BookmarkGlyph = glyph(bookmark);
+export const FilterLinesGlyph = glyph(filterLines);
 export const ForwardGlyph = glyph(forward);
 export const SendGlyph = glyph(send);
 export const StopGlyph = glyph(stop);

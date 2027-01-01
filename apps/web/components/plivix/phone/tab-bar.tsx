@@ -9,10 +9,9 @@ import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
-import { AddOutline, ChevronUpOutline, InboxOutline } from "@makeplane/propel/icons";
+import { AddOutline, ChevronUpOutline } from "@makeplane/propel/icons";
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { cn } from "@plane/utils";
-import { AnimatedCheckmark, AnimatedHome, AnimatedIcon } from "@plivix/icons/animated";
 import { useWorkspaceNotifications } from "@/hooks/store/notifications";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useUserPermissions } from "@/hooks/store/user";
@@ -24,12 +23,12 @@ import { AppTile } from "./app-tile";
 import { CreateSheet } from "./create-sheet";
 import { useIsInConversation, usePhoneMainPage, usePhoneSheet } from "./phone-state";
 import { ProfileSheet } from "./profile-sheet";
+import { TabGlyph } from "./tab-glyph";
 import { usePhoneApps } from "./use-phone-apps";
 import type { TPhoneApp } from "./use-phone-apps";
 
-const GLASS = "border border-subtle bg-layer-1/85 shadow-raised-300 backdrop-blur-xl";
 const TAB =
-  "relative flex h-12 min-w-0 flex-1 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent-strong focus-visible:ring-inset";
+  "relative flex h-11 min-w-0 flex-1 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent-strong focus-visible:ring-inset";
 
 type TabContentProps = { icon: ReactNode; isActive: boolean; count?: number; children?: ReactNode };
 
@@ -40,11 +39,11 @@ function TabContent({ icon, isActive, count = 0, children }: TabContentProps) {
         <m.span
           layoutId="phone-tab"
           aria-hidden="true"
-          className="absolute inset-0 bg-layer-3"
-          style={{ borderRadius: 24 }}
+          className="absolute inset-0 bg-[var(--glass-chosen)]"
+          style={{ borderRadius: 22 }}
         />
       )}
-      <span className={cn("relative flex items-center gap-0.5", isActive && "plivix-filled-icon")}>
+      <span className={"relative flex items-center gap-0.5"}>
         {icon}
         {children}
         {count > 0 && (
@@ -79,7 +78,7 @@ function App({ app, isChosen, onOpen }: { app: TPhoneApp; isChosen: boolean; onO
     <>
       <span
         className={cn(
-          "relative grid aspect-square w-full max-w-17 place-items-center rounded-2xl border-2 border-transparent bg-layer-2",
+          "relative grid aspect-square w-full max-w-15 place-items-center rounded-2xl border-2 border-transparent bg-[var(--glass-tile)]",
           isChosen && "border-accent-strong"
         )}
       >
@@ -90,7 +89,7 @@ function App({ app, isChosen, onOpen }: { app: TPhoneApp; isChosen: boolean; onO
           </span>
         )}
       </span>
-      <span className="text-[11px] leading-4 font-medium whitespace-nowrap">{app.label}</span>
+      <span className="text-[12px] leading-4 whitespace-nowrap">{app.label}</span>
     </>
   );
   return app.isExternal ? (
@@ -144,6 +143,7 @@ export const PhoneTabBar = observer(function PhoneTabBar() {
   // An open task takes the whole screen
   if (peekIssue || isInConversation) return null;
   const isOn = (page: typeof mainPage) => mainPage === page && !isAppsOpen;
+  const isMyWork = pathname.startsWith(`${base}/my-work`) && !isAppsOpen;
   const isAppTab = isAppsOpen || !!openApp;
 
   return (
@@ -156,15 +156,15 @@ export const PhoneTabBar = observer(function PhoneTabBar() {
           tabIndex={-1}
           aria-label="Close the apps"
           onClick={closeSheet}
-          className="absolute inset-0 z-[23] bg-backdrop/40"
+          className="absolute inset-0 z-[23]"
         />
       )}
       <div className={cn("phone-tab-bar relative z-[24] shrink-0", !mainPage && "plivix-tab-bar-room bg-surface-1")}>
         <nav
           aria-label="Main"
-          className="pointer-events-none absolute inset-x-0 bottom-[calc(max(env(safe-area-inset-bottom)-10px,0px)+10px)] mx-auto flex max-w-md items-end gap-2.5 px-5"
+          className="pointer-events-none absolute inset-x-0 bottom-[max(env(safe-area-inset-bottom)-9px,10px)] mx-auto flex max-w-md items-end gap-2.5 px-6"
         >
-          <div className={cn("pointer-events-auto min-w-0 flex-1 overflow-hidden rounded-[30px]", GLASS)}>
+          <div className={"plivix-glass pointer-events-auto min-w-0 flex-1 overflow-hidden rounded-[28px]"}>
             <AnimatePresence initial={false}>
               {isAppsOpen && (
                 <m.div
@@ -172,7 +172,7 @@ export const PhoneTabBar = observer(function PhoneTabBar() {
                   animate={{ height: "auto", opacity: 1 }}
                   exit={{ height: 0, opacity: 0, transition: EXIT }}
                 >
-                  <div className="grid max-h-[65dvh] grid-cols-4 gap-x-3 gap-y-3.5 overflow-x-hidden overflow-y-auto px-4 pt-5 pb-3">
+                  <div className="grid max-h-[65dvh] grid-cols-4 gap-x-3 gap-y-2.5 overflow-x-hidden overflow-y-auto px-4 pt-5 pb-3">
                     {apps.map((app) => (
                       <App key={app.label} app={app} isChosen={!!app.isOpen} onOpen={closeSheet} />
                     ))}
@@ -184,14 +184,14 @@ export const PhoneTabBar = observer(function PhoneTabBar() {
               <Tab
                 href={`${base}/`}
                 label="Home"
-                icon={<AnimatedIcon icon={AnimatedHome} size={24} isActive={isOn("home")} />}
+                icon={<TabGlyph name="home" isActive={isOn("home")} />}
                 isActive={isOn("home")}
                 count={chatCount}
               />
               <Tab
                 href={`${base}/notifications`}
                 label="Inbox"
-                icon={<InboxOutline className="size-6" />}
+                icon={<TabGlyph name="inbox" isActive={isOn("inbox")} />}
                 isActive={isOn("inbox")}
                 count={unreadCount}
               />
@@ -199,8 +199,8 @@ export const PhoneTabBar = observer(function PhoneTabBar() {
                 <Tab
                   href={`${base}/my-work`}
                   label="My Tasks"
-                  icon={<AnimatedIcon icon={AnimatedCheckmark} size={24} isActive={isOn("my-work")} />}
-                  isActive={isOn("my-work") || (pathname.startsWith(`${base}/my-work`) && !isAppsOpen)}
+                  icon={<TabGlyph name="tasks" isActive={isMyWork} />}
+                  isActive={isMyWork}
                 />
               )}
               <button
@@ -210,7 +210,10 @@ export const PhoneTabBar = observer(function PhoneTabBar() {
                 onClick={() => (isAppsOpen ? closeSheet() : openSheet("apps"))}
                 className={cn(TAB, isAppTab ? "text-accent-primary" : "text-secondary")}
               >
-                <TabContent icon={shownApp?.icon} isActive={isAppTab}>
+                <TabContent
+                  icon={<span className={cn("grid", isAppTab && "plivix-filled-icon")}>{shownApp?.icon}</span>}
+                  isActive={isAppTab}
+                >
                   <ChevronUpOutline className={cn("size-3.5 transition-transform", !isAppsOpen && "rotate-180")} />
                 </TabContent>
               </button>
@@ -222,10 +225,7 @@ export const PhoneTabBar = observer(function PhoneTabBar() {
               aria-label="Create"
               aria-haspopup="dialog"
               onClick={() => openSheet("create")}
-              className={cn(
-                "pointer-events-auto grid size-15.5 shrink-0 place-items-center rounded-full text-primary outline-none focus-visible:ring-2 focus-visible:ring-accent-strong active:scale-95",
-                GLASS
-              )}
+              className="plivix-glass pointer-events-auto grid size-14.5 shrink-0 place-items-center rounded-full text-primary outline-none focus-visible:ring-2 focus-visible:ring-accent-strong active:scale-95"
             >
               <AddOutline className="size-6" />
             </button>

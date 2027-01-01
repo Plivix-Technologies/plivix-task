@@ -87,7 +87,7 @@ export const NotificationsSidebarRoot = observer(function NotificationsSidebarRo
                     render={
                       <button
                         type="button"
-                        className="flex h-10 items-center gap-2 rounded-md text-body-md-medium text-primary outline-none focus-visible:ring-2 focus-visible:ring-accent-strong"
+                        className="flex h-10 items-center gap-2 rounded-md text-[17px] text-primary outline-none focus-visible:ring-2 focus-visible:ring-accent-strong"
                       >
                         <InboxOutline className="size-4.5 text-secondary" />
                         {folders.find(({ value }) => value === inboxFolder)?.label}
@@ -106,13 +106,10 @@ export const NotificationsSidebarRoot = observer(function NotificationsSidebarRo
                     ))}
                   </MenuContent>
                 </Menu>
-                <div className="flex items-center gap-2">
-                  <NotificationSidebarHeaderOptions />
-                  <NotificationSidebarHeader
-                    workspaceSlug={workspaceSlug.toString()}
-                    hasItems={!!notificationIds?.length}
-                  />
-                </div>
+                <NotificationSidebarHeader
+                  workspaceSlug={workspaceSlug.toString()}
+                  hasItems={!!notificationIds?.length}
+                />
               </div>
               <AppliedFilters workspaceSlug={workspaceSlug.toString()} />
             </>

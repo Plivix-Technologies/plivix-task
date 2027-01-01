@@ -34,7 +34,7 @@ import { TIME_TRACKING_URL } from "../time/monitor";
 import { WhiteboardDialog } from "../whiteboards/whiteboard-dialog";
 
 const pageService = new ProjectPageService();
-const ICON = "size-6";
+const ICON = "size-5.5";
 
 export type TCreateAction = {
   label: string;

@@ -229,6 +229,21 @@
     background-color: #0e0d11;
   }
 
+  /* On a phone the top is lighter than the page below it, as in ClickUp. TitleBarColour has this colour too. */
+  @media (max-width: 767px) {
+    [data-theme*="dark"] :is(.plivix-frame, .plivix-chrome) {
+      --plivix-frame: #201f24;
+    }
+
+    [data-theme*="dark"] .plivix-top-strip {
+      background-color: #201f24;
+    }
+
+    .plivix-top-strip {
+      height: max(env(safe-area-inset-top) + 4px, 12px);
+    }
+  }
+
   @media (max-width: 767px) {
     .plivix-top-strip {
       display: block;
@@ -243,7 +258,7 @@
   }
 
   .plivix-phone-frame {
-    padding-top: calc(env(safe-area-inset-top) + 8px);
+    padding-top: max(env(safe-area-inset-top), 8px);
   }
 
   .plivix-animated-icon svg {
@@ -341,22 +356,52 @@
 
 /* The bar of tabs floats over its own pages, so their last line can scroll above it. Other pages end above it. */
 .plivix-under-tab-bar {
-  padding-bottom: calc(env(safe-area-inset-bottom) + 92px);
+  padding-bottom: calc(env(safe-area-inset-bottom) + 84px);
 }
 
 .plivix-tab-bar-room {
-  height: calc(max(env(safe-area-inset-bottom) - 10px, 0px) + 82px);
+  height: calc(max(env(safe-area-inset-bottom) - 9px, 10px) + 66px);
 }
 
-/* The tab of the open page is filled, as in ClickUp: the lines of its icon with a lighter inside. */
+/* The icon of what is open has a lighter inside. */
 .plivix-filled-icon svg :is(path, circle, rect) {
   fill: currentColor;
-  fill-opacity: 0.28;
+  fill-opacity: 0.3;
+}
+
+/* The bar of tabs is glass that lies over the page */
+.plivix-glass {
+  --glass-chosen: rgb(44 33 99 / 9%);
+  --glass-tile: rgb(44 33 99 / 5%);
+
+  border: 1px solid rgb(44 33 99 / 10%);
+  background-color: rgb(250 249 253 / 86%);
+  box-shadow: 0 8px 28px rgb(20 14 50 / 18%);
+  backdrop-filter: blur(22px) saturate(1.4);
+}
+
+[data-theme*="dark"] .plivix-glass {
+  --glass-chosen: rgb(255 255 255 / 9%);
+  --glass-tile: rgb(255 255 255 / 8%);
+  --txt-accent-primary: #8a78f5;
+
+  border-color: rgb(255 255 255 / 9%);
+  background-color: rgb(44 43 48 / 88%);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 45%);
+}
+
+/* The page under the top, and a window that comes up over it, are the darkest */
+[data-theme*="dark"] :is(.plivix-phone-panel, .plivix-tall-sheet) {
+  --bg-surface-1: #111013;
+  --bg-layer-1: #1e1d21;
+  --bg-layer-1-active: #2a292e;
+  --border-subtle: #222126;
+  --txt-tertiary: #98969e;
 }
 
 /* A window that is almost as high as the screen. Its last line can scroll above the keyboard. */
 .plivix-tall-sheet {
-  height: calc(100dvh - env(safe-area-inset-top) - 20px);
+  height: calc(100dvh - max(env(safe-area-inset-top) + 5px, 20px));
 }
 
 .plivix-keyboard .plivix-tall-sheet {

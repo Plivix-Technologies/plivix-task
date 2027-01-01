@@ -31,12 +31,16 @@ import { PushSettingsDialog } from "../push-settings";
 import { PushSwitch } from "../push-switch";
 import { useOrgChart } from "../teams/use-org-chart";
 import { useTeams } from "../teams/use-teams";
+import { TaskRow } from "../home/my-work-card";
+import { groupTasks } from "../home/task-groups";
+import { useMyTasks } from "../use-my-tasks";
 import { AppTile } from "./app-tile";
 import { BottomSheet } from "./bottom-sheet";
 import { useInstallApp } from "./install-app";
+import { usePhoneSheet } from "./phone-state";
 
 const ROW =
-  "flex min-h-13 w-full items-center gap-3 px-1 text-left text-body-md-medium text-primary outline-none active:bg-layer-transparent-active";
+  "flex min-h-11 w-full items-center gap-2.5 px-1 text-left text-[16px] text-primary outline-none active:bg-layer-transparent-active";
 
 type RowProps = {
   icon: ReactNode;
@@ -57,7 +61,7 @@ function Row({ icon, label, value, href, isExternal, isOpen, onClick, isDanger }
         {icon}
       </span>
       <span className={cn("shrink-0", isDanger && "text-danger-primary")}>{label}</span>
-      <span className="min-w-0 flex-1 truncate text-right text-body-sm-regular text-tertiary">{value}</span>
+      <span className="min-w-0 flex-1 truncate text-right text-[16px] text-tertiary">{value}</span>
       {(href || onClick) && !isDanger && (
         <ChevronRightOutline
           className={cn("size-4.5 shrink-0 text-placeholder transition-transform", isOpen && "rotate-90")}
@@ -88,7 +92,7 @@ function Row({ icon, label, value, href, isExternal, isOpen, onClick, isDanger }
 
 const Group = ({ title, children }: { title?: string; children: ReactNode }) => (
   <section aria-label={title} className="flex flex-col">
-    {title && <h3 className="px-1 pt-1 pb-1 text-body-sm-medium text-tertiary">{title}</h3>}
+    {title && <h3 className="px-1 pt-1 pb-1 text-[15px] text-tertiary">{title}</h3>}
     {children}
   </section>
 );
@@ -102,6 +106,8 @@ const Profile = observer(function Profile() {
   const { chart, nameOf } = useOrgChart(workspaceSlug);
   const { teams } = useTeams(workspaceSlug);
   const { way, install } = useInstallApp();
+  const { tasks, isDone } = useMyTasks(workspaceSlug);
+  const { goTo } = usePhoneSheet();
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [isPushOpen, setIsPushOpen] = useState(false);
 
@@ -111,6 +117,7 @@ const Profile = observer(function Profile() {
   const card = chart?.people.find(({ user_id }) => user_id === me?.id);
   const manager = chart?.people.find(({ id }) => id === card?.manager_id);
   const myTeams = (teams ?? []).filter(({ member_ids }) => me && member_ids.includes(me.id));
+  const { priorities } = groupTasks(tasks, isDone);
   const name = `${me?.first_name ?? ""} ${me?.last_name ?? ""}`.trim() || me?.display_name;
   const picture = getFileURL(me?.avatar_url ?? "");
 
@@ -127,7 +134,7 @@ const Profile = observer(function Profile() {
     <div className="mx-auto flex max-w-lg flex-col gap-5 px-1 pb-4">
       <PushSettingsDialog isOpen={isPushOpen} onClose={() => setIsPushOpen(false)} />
       <div className="flex gap-4">
-        <span className="grid size-28 shrink-0 place-items-center overflow-hidden rounded-2xl bg-accent-subtle text-h1-semibold text-accent-primary">
+        <span className="grid size-30 shrink-0 place-items-center overflow-hidden rounded-2xl bg-accent-subtle text-h1-semibold text-accent-primary">
           {picture ? (
             <img src={picture} alt="" className="size-full object-cover" />
           ) : (
@@ -135,20 +142,17 @@ const Profile = observer(function Profile() {
           )}
         </span>
         <div className="flex min-w-0 flex-col gap-1 pt-1">
-          <p className="text-h4-semibold break-words text-primary">{name}</p>
+          <p className="text-[20px] leading-7 font-medium break-words text-primary">{name}</p>
           <p className="text-body-sm-regular text-tertiary">{workspace.memberMap?.[me?.id ?? ""]?.company_role}</p>
-          <p className="flex items-center gap-1.5 text-body-sm-regular text-tertiary">
-            <span aria-hidden="true" className="size-2 rounded-full bg-[#2f9e44]" />
-            Online
-          </p>
         </div>
       </div>
+      <p className="-mt-2 flex h-11 items-center gap-3 rounded-xl bg-layer-1 px-4 text-[16px] text-secondary">
+        <span aria-hidden="true" className="size-2.5 rounded-full bg-[#2f9e44]" />
+        Online
+      </p>
       <Group>
         {isMember && <Row label="Planner" icon={<CalendarOutline className="size-5" />} href={`${base}/planner/`} />}
         <Row label="Edit profile" icon={<EditOutline className="size-5" />} href={`${base}/settings/my/general/`} />
-        {isAdmin && (
-          <Row label="Invite people" icon={<UserPlusOutline className="size-5" />} href={`${base}/settings/members/`} />
-        )}
         <Row label="Settings" icon={<SettingsOutline className="size-5" />} href={`${base}/settings/`} />
       </Group>
       <Group title="Details">
@@ -162,6 +166,22 @@ const Profile = observer(function Profile() {
         )}
         <Row label="Email" value={me?.email} icon={<MailOutline className="size-5" />} />
       </Group>
+      {isMember && tasks && (
+        <section aria-label="Priorities" className="flex flex-col">
+          <div className="flex items-center justify-between px-1 pb-1">
+            <h3 className="text-[15px] text-tertiary">Priorities</h3>
+            {priorities.length > 0 && (
+              <Link href={`${base}/my-work?show=priorities`} replace className="text-[15px] text-accent-primary">
+                Show all
+              </Link>
+            )}
+          </div>
+          {priorities.slice(0, 3).map((task) => (
+            <TaskRow key={task.id} task={task} openTask={() => goTo(`${base}/my-work?show=priorities`)} />
+          ))}
+          {!priorities.length && <p className="px-1 py-2 text-[16px] text-tertiary">You have no priorities</p>}
+        </section>
+      )}
       {myTeams.length > 0 && (
         <Group title="Teams">
           {myTeams.map((team) => (
@@ -200,6 +220,9 @@ const Profile = observer(function Profile() {
         )}
         {canGetAndroidApp() && (
           <Row label="Get the Android app" icon={<DownloadOutline className="size-5" />} href="/app/" isExternal />
+        )}
+        {isAdmin && (
+          <Row label="Invite people" icon={<UserPlusOutline className="size-5" />} href={`${base}/settings/members/`} />
         )}
         <Row label="About" icon={<InfoOutline className="size-5" />} href="/about" />
         <Row

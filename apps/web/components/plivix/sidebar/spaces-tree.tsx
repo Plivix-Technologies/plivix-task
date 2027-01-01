@@ -47,6 +47,7 @@ import { ArchiveModuleModal, DeleteModuleModal } from "@/components/modules";
 import { NameDialog } from "@/components/plivix/name-dialog";
 import { SpaceAvatar } from "@/components/plivix/space-avatar";
 import { useHierarchy } from "@/components/plivix/use-hierarchy";
+import { useIsPhone } from "@/components/plivix/use-is-phone";
 import { CreateProjectModal } from "@/components/project/create-project-modal";
 import { LeaveProjectModal } from "@/components/project/leave-project-modal";
 import { PublishProjectModal } from "@/components/project/publish-project/modal";
@@ -339,6 +340,7 @@ const Space = observer(function Space(props: SpaceProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { getPartialProjectById, updateProject } = useProject();
+  const isPhone = useIsPhone();
   const { createModule } = useModule();
   const { allowPermissions } = useUserPermissions();
   const { getIsProjectListOpen, toggleProjectListOpen } = useCommandPalette();
@@ -416,6 +418,7 @@ const Space = observer(function Space(props: SpaceProps) {
         href={`${base}/issues`}
         icon={<SpaceAvatar id={project.id} name={project.name} logo={project.logo_props} />}
         label={project.name}
+        isPrivate={project.network === 0}
         isActive={isCurrent && (pathname.includes(`${base}/issues`) || !isOpen)}
         isDropTarget={isOver}
         isOpen={isOpen}
@@ -425,6 +428,13 @@ const Space = observer(function Space(props: SpaceProps) {
             <Menu>
               <MoreButton label={`Options for ${project.name}`} />
               <MenuContent side="bottom" align="start">
+                {isPhone && canEdit && (
+                  <>
+                    <MenuItem icon={<Icon icon={ListOutline} />} label="New list" onClick={() => newList()} />
+                    <MenuItem icon={<Icon icon={CreateFolderOutline} />} label="New folder" onClick={newFolder} />
+                    <MenuSeparator />
+                  </>
+                )}
                 <MenuItem
                   icon={<Icon icon={LinkOutline} />}
                   label="Copy link"
@@ -457,7 +467,7 @@ const Space = observer(function Space(props: SpaceProps) {
                 <MenuItem icon={<Icon icon={LogOutOutline} />} label="Leave space" onClick={() => setDialog("leave")} />
               </MenuContent>
             </Menu>
-            {canEdit && (
+            {canEdit && !isPhone && (
               <Menu>
                 <MenuTrigger
                   render={
@@ -602,7 +612,7 @@ export const SpacesTree = observer(function SpacesTree({ hasTitle = true }: { ha
   };
 
   return (
-    <section aria-label="Spaces" className="flex flex-col gap-0.5">
+    <section aria-label="Spaces" className="flex flex-col gap-0.5 max-md:gap-0">
       <CreateProjectModal
         isOpen={isCreatingSpace}
         onClose={() => setIsCreatingSpace(false)}
@@ -648,7 +658,7 @@ export const SpacesTree = observer(function SpacesTree({ hasTitle = true }: { ha
         <button
           type="button"
           onClick={() => setIsCreatingSpace(true)}
-          className="flex h-8 items-center gap-2 rounded-md pl-2 text-left text-body-sm-regular text-tertiary hover:bg-layer-transparent-hover hover:text-secondary md:h-7"
+          className="flex h-8 items-center gap-2 rounded-md pl-2 text-left text-body-sm-regular text-tertiary hover:bg-layer-transparent-hover hover:text-secondary max-md:hidden md:h-7"
         >
           <AddOutline className="size-4" />
           New space

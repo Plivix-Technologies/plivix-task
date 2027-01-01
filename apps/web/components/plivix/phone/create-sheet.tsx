@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import type { ReactNode } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
@@ -16,6 +16,9 @@ import { usePhoneSheet } from "./phone-state";
 import { useCreateActions } from "./use-create-actions";
 import type { TCreateAction } from "./use-create-actions";
 
+/** So many actions at the top are about talking */
+const TALK = 2;
+
 type LineProps = { picture: ReactNode; name: string; about?: string; onClick: () => void };
 
 const Line = ({ picture, name, about, onClick }: LineProps) => (
@@ -26,7 +29,7 @@ const Line = ({ picture, name, about, onClick }: LineProps) => (
   >
     {picture}
     <span className="flex min-w-0 flex-col">
-      <span className="truncate text-body-md-medium text-primary">{name}</span>
+      <span className="truncate text-[16px] leading-6 text-primary">{name}</span>
       {about && <span className="truncate text-body-sm-regular text-tertiary">{about}</span>}
     </span>
   </button>
@@ -141,18 +144,21 @@ export const CreateSheet = observer(function CreateSheet({
                   onClick={() => closeThen(() => asking.runIn?.(space.id))}
                 />
               ))
-            : foundActions.map((action) => (
-                <Line
-                  key={action.label}
-                  picture={
-                    <AppTile color={action.color} size={46}>
-                      {action.icon}
-                    </AppTile>
-                  }
-                  name={action.label}
-                  about={action.about}
-                  onClick={() => choose(action)}
-                />
+            : foundActions.map((action, index) => (
+                <Fragment key={action.label}>
+                  {/* Talking comes first, making follows */}
+                  {!text && index === TALK && <hr className="my-2 border-subtle" />}
+                  <Line
+                    picture={
+                      <AppTile color={action.color} size={42}>
+                        <span className="plivix-filled-icon">{action.icon}</span>
+                      </AppTile>
+                    }
+                    name={action.label}
+                    about={action.about}
+                    onClick={() => choose(action)}
+                  />
+                </Fragment>
               ))}
           {!asking && foundChannels.length > 0 && (
             <h3 className="px-2 pt-3 pb-1 text-body-sm-medium text-tertiary">Chats</h3>

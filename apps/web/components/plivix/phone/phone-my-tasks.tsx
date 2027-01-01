@@ -3,6 +3,7 @@
  */
 
 import type { ReactNode } from "react";
+import { orderBy } from "lodash-es";
 import { observer } from "mobx-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -32,9 +33,10 @@ import { SidebarRow } from "../sidebar/row";
 import { useHierarchy } from "../use-hierarchy";
 import { useMyTasks } from "../use-my-tasks";
 import { AppTile } from "./app-tile";
+import { usePhoneSheet } from "./phone-state";
 import { PhonePage } from "./phone-page";
 
-const ICON = "size-5";
+const ICON = "size-4.5";
 const TILES: Record<TTaskGroup, { name: string; color: string; icon: ReactNode; empty: string }> = {
   today: {
     name: "Today",
@@ -84,14 +86,18 @@ const Tile = ({ href, name, color, icon, count, isLate, onClick }: TileProps) =>
     href={href}
     onClick={onClick}
     className={cn(
-      "flex h-22 flex-col justify-between rounded-2xl border border-subtle p-3 text-body-md-medium text-primary outline-none focus-visible:ring-2 focus-visible:ring-accent-strong active:opacity-80",
+      "flex h-20 flex-col justify-between rounded-2xl border border-subtle p-3 pb-2 text-[16px] leading-6 text-primary outline-none focus-visible:ring-2 focus-visible:ring-accent-strong active:opacity-80",
       isLate && "text-danger-primary"
     )}
-    style={{ background: `color-mix(in oklab, ${color} 9%, var(--bg-layer-1))` }}
+    style={{
+      background: `linear-gradient(100deg, color-mix(in oklab, ${color} 13%, var(--bg-layer-1)), var(--bg-layer-1) 75%)`,
+    }}
   >
     <span className="flex items-start justify-between">
-      <AppTile color={color}>{icon}</AppTile>
-      <span className="text-h4-medium tabular-nums">{count}</span>
+      <AppTile color={color} size={28}>
+        {icon}
+      </AppTile>
+      <span className="text-[19px] leading-7 tabular-nums">{count}</span>
     </span>
     {name}
   </Link>
@@ -104,6 +110,7 @@ export const PhoneMyTasks = observer(function PhoneMyTasks({ workspaceSlug }: { 
   const { tasks, error, isDone, openTask } = useMyTasks(workspaceSlug);
   const { lists } = useHierarchy(workspaceSlug);
   const { unreadNotificationsCount, showInbox } = useWorkspaceNotifications();
+  const { openSheet } = usePhoneSheet();
   const groups = groupTasks(tasks, isDone);
   const chosen = TASK_GROUPS.find((group) => group === show);
   const failed = error && (
@@ -124,9 +131,15 @@ export const PhoneMyTasks = observer(function PhoneMyTasks({ workspaceSlug }: { 
       </SectionPage>
     );
 
-  const mine = lists
-    .map((list) => ({ list, count: groups.all.filter(({ module_ids }) => module_ids?.includes(list.id)).length }))
-    .filter(({ count }) => count > 0);
+  // The lists with the most tasks for this person come first
+  const myLists = orderBy(
+    lists.map((list) => ({
+      list,
+      count: groups.all.filter(({ module_ids }) => module_ids?.includes(list.id)).length,
+    })),
+    ["count", "list.name"],
+    ["desc", "asc"]
+  );
 
   return (
     <PhonePage title="My Tasks">
@@ -160,18 +173,22 @@ export const PhoneMyTasks = observer(function PhoneMyTasks({ workspaceSlug }: { 
         />
       </div>
       <div className="border-t border-subtle px-2 py-3">
-        <SidebarGroup id="phone_my_lists" title="My Lists">
-          {mine.map(({ list, count }) => (
+        <SidebarGroup
+          id="phone_my_lists"
+          title="My Lists"
+          action={{ label: "Create a list", onClick: () => openSheet("create") }}
+        >
+          {myLists.map(({ list, count }) => (
             <SidebarRow
               key={list.id}
               href={`/${workspaceSlug}/projects/${list.project_id}/modules/${list.id}`}
               icon={<ListOutline className="size-4.5" />}
               label={list.name}
-              count={count}
+              note={String(count)}
             />
           ))}
-          {tasks && !mine.length && (
-            <p className="px-2.5 py-2 text-body-sm-regular text-tertiary">Lists with tasks for you show here.</p>
+          {tasks && !myLists.length && (
+            <p className="px-2.5 py-2 text-body-sm-regular text-tertiary">Your lists show here.</p>
           )}
         </SidebarGroup>
       </div>

@@ -4,7 +4,7 @@
 
 import type { MouseEvent, ReactNode, Ref } from "react";
 import Link from "next/link";
-import { ChevronRightOutline } from "@makeplane/propel/icons";
+import { ChevronRightOutline, LockOutline } from "@makeplane/propel/icons";
 import { cn } from "@plane/utils";
 import { useAppTheme } from "@/hooks/store/use-app-theme";
 
@@ -24,6 +24,8 @@ type Props = {
   badge?: number;
   isUnread?: boolean;
   isFaded?: boolean;
+  /** Shows a lock on a phone */
+  isPrivate?: boolean;
   /** Buttons that show on hover, in place of the count */
   actions?: ReactNode;
   isOpen?: boolean;
@@ -47,6 +49,7 @@ export function SidebarRow(props: Props) {
     badge,
     isUnread,
     isFaded,
+    isPrivate,
     actions,
     isOpen,
     onToggle,
@@ -65,7 +68,7 @@ export function SidebarRow(props: Props) {
     <div
       ref={ref}
       className={cn(
-        "group/row relative flex h-11 items-center rounded-md pr-1 text-secondary hover:bg-layer-transparent-hover md:h-7",
+        "group/row relative flex h-11 items-center rounded-md pr-1 text-secondary hover:bg-layer-transparent-hover max-md:text-primary md:h-7",
         isActive && "bg-accent-subtle text-accent-primary hover:bg-accent-subtle",
         isUnread && !isActive && "text-primary",
         isFaded && !isActive && "text-tertiary",
@@ -73,7 +76,7 @@ export function SidebarRow(props: Props) {
       )}
       style={{ paddingLeft: 6 + level * 16 }}
     >
-      <span className="relative grid size-5 shrink-0 place-items-center">
+      <span className="relative grid size-5 shrink-0 place-items-center max-md:[&_svg]:size-5">
         <span className={cn("grid place-items-center", onToggle && "md:group-hover/row:opacity-0")}>{icon}</span>
         {onToggle && (
           <button
@@ -92,9 +95,10 @@ export function SidebarRow(props: Props) {
         onClick={handleClick}
         draggable={false}
         aria-current={isActive ? "page" : undefined}
-        className="flex h-full min-w-0 flex-1 items-center rounded-sm pl-3 text-body-sm-medium outline-none focus-visible:ring-2 focus-visible:ring-accent-strong md:pl-2"
+        className="max-md:font-normal flex h-full min-w-0 flex-1 items-center rounded-sm pl-3 text-body-sm-medium outline-none focus-visible:ring-2 focus-visible:ring-accent-strong max-md:text-[16px] md:pl-2"
       >
         <span className={cn("truncate", isUnread && "font-bold")}>{label}</span>
+        {isPrivate && <LockOutline className="ml-1.5 size-3.5 shrink-0 text-tertiary md:hidden" aria-label="Private" />}
       </Link>
       {!!badge && (
         <span className="mr-1 min-w-4 shrink-0 rounded-full bg-danger-primary px-1 text-center text-[10px] leading-4 font-semibold text-white">
@@ -103,7 +107,10 @@ export function SidebarRow(props: Props) {
       )}
       {(!!count || !!note) && (
         <span
-          className={cn("shrink-0 px-1.5 text-caption-sm-medium text-tertiary", actions && "md:group-hover/row:hidden")}
+          className={cn(
+            "max-md:font-normal! shrink-0 px-1.5 text-caption-sm-medium text-tertiary max-md:text-[15px]!",
+            actions && "md:group-hover/row:hidden"
+          )}
         >
           {note ?? count}
         </span>
@@ -122,7 +129,7 @@ export function SidebarRow(props: Props) {
           onClick={onToggle}
           className="grid size-9 shrink-0 place-items-center text-tertiary md:hidden"
         >
-          <ChevronRightOutline className={cn("size-4 transition-transform", isOpen && "rotate-90")} />
+          <ChevronRightOutline className={cn("size-5 transition-transform", isOpen && "rotate-90")} />
         </button>
       )}
     </div>

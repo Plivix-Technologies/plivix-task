@@ -7,21 +7,28 @@
 import { useState } from "react";
 import { observer } from "mobx-react";
 // plane imports
-import { ENotificationLoader, ENotificationQueryParamType, ENotificationTab } from "@plane/constants";
+import {
+  FILTER_TYPE_OPTIONS,
+  ENotificationLoader,
+  ENotificationQueryParamType,
+  ENotificationTab,
+} from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import { setToast } from "@plane/blocks/toast";
 import { Button } from "@makeplane/propel/components/button";
 import { Icon } from "@makeplane/propel/components/icon";
 import { IconButton } from "@makeplane/propel/components/icon-button";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@makeplane/propel/components/menu";
 import {
-  ArchiveOutline,
-  InboxOutline,
-  MarkAllReadOutline,
-  MoreHorizontalOutline,
-  PreferencesOutline,
-} from "@makeplane/propel/icons";
+  Menu,
+  MenuCheckboxItem,
+  MenuContent,
+  MenuItem,
+  MenuSeparator,
+  MenuTrigger,
+} from "@makeplane/propel/components/menu";
+import { ArchiveOutline, InboxOutline, MarkAllReadOutline, PreferencesOutline } from "@makeplane/propel/icons";
 import { AnimatedBell, AnimatedIcon, AnimatedRefresh } from "@plivix/icons/animated";
+import { FilterLinesGlyph } from "@plivix/icons/glyphs";
 import { showFailure } from "@/components/plivix/form-dialog";
 import { PushSettingsDialog } from "@/components/plivix/push-settings";
 import { useIsPhone } from "@/components/plivix/use-is-phone";
@@ -44,7 +51,8 @@ export const NotificationSidebarHeader = observer(function NotificationSidebarHe
   const { isMobile } = usePlatformOS();
   const isPhone = useIsPhone();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const { loader, getNotifications, markAllNotificationsAsRead, inboxFolder, clearInbox } = useWorkspaceNotifications();
+  const { loader, getNotifications, markAllNotificationsAsRead, inboxFolder, clearInbox, filters, updateFilters } =
+    useWorkspaceNotifications();
 
   const refreshNotifications = async () => {
     if (loader) return;
@@ -85,14 +93,28 @@ export const NotificationSidebarHeader = observer(function NotificationSidebarHe
           <MenuTrigger
             render={
               <IconButton
-                size="sm"
-                variant="secondary"
-                icon={<Icon icon={MoreHorizontalOutline} />}
-                aria-label="More for the inbox"
+                size="md"
+                variant="ghost"
+                icon={<Icon icon={FilterLinesGlyph} />}
+                aria-label="Filter and more"
               />
             }
           />
           <MenuContent side="bottom" align="end">
+            <MenuCheckboxItem
+              label="Only unread"
+              checked={!!filters.read}
+              onCheckedChange={(isOn) => updateFilters("read", isOn)}
+            />
+            {FILTER_TYPE_OPTIONS.map(({ value, i18n_label }) => (
+              <MenuCheckboxItem
+                key={value}
+                label={t(i18n_label)}
+                checked={!!filters.type?.[value]}
+                onCheckedChange={(isOn) => updateFilters("type", { ...filters.type, [value]: isOn })}
+              />
+            ))}
+            <MenuSeparator />
             <MenuItem
               icon={<Icon icon={MarkAllReadOutline} />}
               label={t("notification.options.mark_all_as_read")}

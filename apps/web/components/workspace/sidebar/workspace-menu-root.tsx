@@ -21,6 +21,7 @@ import { Loader } from "@plane/blocks/skeleton";
 import { orderWorkspacesList, cn, getFileURL } from "@plane/utils";
 // helpers
 import { AppSidebarItem } from "@/components/sidebar/sidebar-item";
+import { useIsPhone } from "@/components/plivix/use-is-phone";
 // hooks
 import { useAppTheme } from "@/hooks/store/use-app-theme";
 import { useWorkspace } from "@/hooks/store/use-workspace";
@@ -43,6 +44,7 @@ export const WorkspaceMenuRoot = observer(function WorkspaceMenuRoot(props: Work
   const { currentWorkspace: activeWorkspace, workspaces } = useWorkspace();
   // derived values
   const isWorkspaceCreationDisabled = config?.is_workspace_creation_disabled ?? false;
+  const isPhone = useIsPhone();
   // translation
   const { t } = useTranslation();
   // local state
@@ -127,12 +129,14 @@ export const WorkspaceMenuRoot = observer(function WorkspaceMenuRoot(props: Work
               >
                 <div className="flex flex-grow items-center gap-2 truncate">
                   <WorkspaceAvatar
-                    size="sm"
+                    size={isPhone ? "lg" : "sm"}
                     src={getFileURL(activeWorkspace?.logo_url ?? "")}
                     alt={activeWorkspace?.name}
                     aria-hidden
                   />
-                  <h4 className="truncate text-body-sm-medium text-primary">{activeWorkspace?.name ?? t("loading")}</h4>
+                  <h4 className="truncate text-body-sm-medium text-primary max-md:text-[20px] max-md:leading-8">
+                    {activeWorkspace?.name ?? t("loading")}
+                  </h4>
                 </div>
                 <ChevronDownOutline
                   className={cn("size-4 flex-shrink-0 text-placeholder duration-300", {

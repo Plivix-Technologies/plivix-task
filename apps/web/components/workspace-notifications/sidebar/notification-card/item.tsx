@@ -9,6 +9,8 @@ import { isToday } from "date-fns";
 import { observer } from "mobx-react";
 import { ClockOutline } from "@makeplane/propel/icons";
 // plane imports
+import { StateGroupIcon } from "@plane/blocks/icons";
+import type { TStateGroups } from "@plane/types";
 import { Avatar } from "@makeplane/propel/components/avatar";
 import { Row } from "@plane/blocks/layout";
 import { cn, renderFormattedDate, renderFormattedTime, getFileURL } from "@plane/utils";
@@ -96,28 +98,34 @@ export const NotificationItem = observer(function NotificationItem(props: TNotif
       )}
       onClick={handleNotificationIssuePeekOverview}
     >
-      <span className={cn("size-1.5 shrink-0 rounded-full", isUnread && "bg-accent-primary")} />
-      <Avatar
-        alt=""
-        fallback={(notificationTriggeredBy?.display_name || notificationTriggeredBy?.first_name)?.[0]?.toUpperCase()}
-        src={getFileURL(notificationTriggeredBy?.avatar_url ?? "")}
-        size="md"
-      />
+      <span className={cn("size-1.5 shrink-0 rounded-full max-md:hidden", isUnread && "bg-accent-primary")} />
+      {isPhone ? (
+        <span className="flex w-5 shrink-0 self-start pt-0.5">
+          <StateGroupIcon stateGroup={(notification.data?.issue?.state_group ?? "backlog") as TStateGroups} size="lg" />
+        </span>
+      ) : (
+        <Avatar
+          alt=""
+          fallback={(notificationTriggeredBy?.display_name || notificationTriggeredBy?.first_name)?.[0]?.toUpperCase()}
+          src={getFileURL(notificationTriggeredBy?.avatar_url ?? "")}
+          size="md"
+        />
+      )}
       {/* One line where there is room, else the task above what happened to it */}
       <div className="min-w-0 flex-1 lg:flex lg:items-center lg:gap-4">
         <button
           type="button"
           className={cn(
-            "block max-w-full truncate text-left text-body-xs-medium outline-none focus-visible:underline lg:w-2/5 lg:shrink-0",
+            "block max-w-full truncate text-left text-body-xs-medium outline-none focus-visible:underline max-md:text-[16px] max-md:leading-6 lg:w-2/5 lg:shrink-0",
             isUnread ? "font-semibold text-primary" : "text-secondary"
           )}
         >
-          <span className="font-normal mr-2 text-tertiary">
+          <span className="font-normal mr-2 text-tertiary max-md:hidden">
             {notification?.data?.issue?.identifier}-{notification?.data?.issue?.sequence_id}
           </span>
           {notification?.data?.issue?.name}
         </button>
-        <div className="truncate text-body-xs-regular text-secondary lg:flex-1">
+        <div className="truncate text-body-xs-regular text-secondary max-md:text-[15px] max-md:leading-6 max-md:text-tertiary lg:flex-1">
           <NotificationContent
             notification={notification}
             workspaceId={workspace.id}
@@ -127,7 +135,7 @@ export const NotificationItem = observer(function NotificationItem(props: TNotif
           />
         </div>
       </div>
-      <div className="flex shrink-0 flex-col items-end gap-1 lg:w-44 lg:flex-row lg:justify-end">
+      <div className="flex shrink-0 flex-col items-end gap-1 max-md:self-end lg:w-44 lg:flex-row lg:justify-end">
         <span
           className={cn(
             "flex items-center gap-1 text-caption-md-regular text-tertiary lg:group-focus-within:hidden lg:group-hover:hidden",

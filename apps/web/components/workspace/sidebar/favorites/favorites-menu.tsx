@@ -188,9 +188,12 @@ export const SidebarFavoritesMenu = observer(function SidebarFavoritesMenu() {
         trigger={
           <span
             ref={elementRef}
-            className={cn("text-body-xs-semibold whitespace-nowrap text-tertiary", {
-              "bg-layer-1 opacity-60": isDragging,
-            })}
+            className={cn(
+              "max-md:font-normal! text-body-xs-semibold whitespace-nowrap text-tertiary max-md:text-[15px]!",
+              {
+                "bg-layer-1 opacity-60": isDragging,
+              }
+            )}
           >
             {t("favorites")}
           </span>

@@ -16,13 +16,13 @@ export function SidebarGroup({ id, title, action, children }: Props) {
   const { storedValue, setValue } = useLocalStorage<boolean>(`plivix_${id}_open`, true);
   const isOpen = storedValue ?? true;
   return (
-    <section aria-label={title} className="flex flex-col gap-0.5">
+    <section aria-label={title} className="flex flex-col gap-0.5 max-md:gap-0">
       <div className="group/section flex h-8 items-center pr-1 pl-2.5 max-md:h-10 max-md:pl-2 md:h-7 md:justify-between">
         <button
           type="button"
           aria-expanded={isOpen}
           onClick={() => setValue(!isOpen)}
-          className="flex items-center gap-1 rounded-sm text-body-xs-medium text-tertiary max-md:h-full max-md:flex-1 max-md:text-body-sm-medium"
+          className="max-md:font-normal flex items-center gap-1 rounded-sm text-body-xs-medium text-tertiary max-md:h-full max-md:flex-1 max-md:text-[15px]"
         >
           {title}
           <ChevronRightOutline
@@ -49,7 +49,7 @@ export function SidebarGroup({ id, title, action, children }: Props) {
           onClick={() => setValue(!isOpen)}
           className="grid size-9 place-items-center text-tertiary md:hidden"
         >
-          <ChevronRightOutline className={cn("size-4 transition-transform", isOpen && "rotate-90")} />
+          <ChevronRightOutline className={cn("size-5 transition-transform", isOpen && "rotate-90")} />
         </button>
       </div>
       {isOpen && children}

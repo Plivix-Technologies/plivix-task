@@ -44,8 +44,8 @@ export const PhonePage = observer(function PhonePage({ title, heading, tool, bar
     <div className="flex size-full flex-col bg-[var(--plivix-frame)]">
       {!heading && <PageHead title={title} />}
       <header className="plivix-chrome flex shrink-0 flex-col gap-2 bg-canvas px-4 pt-1 pb-3">
-        <div className="flex h-11 items-center justify-between gap-2">
-          {heading ?? <h1 className="truncate text-h4-semibold text-primary">{title}</h1>}
+        <div className="flex h-9 items-center justify-between gap-2">
+          {heading ?? <h1 className="truncate text-[20px] leading-7 font-medium text-primary">{title}</h1>}
           <div className="flex shrink-0 items-center gap-1">
             <RefreshButton />
             {isAdmin && (
@@ -55,7 +55,9 @@ export const PhonePage = observer(function PhonePage({ title, heading, tool, bar
                 className={ROUND}
                 onClick={() => router.push(`/${workspaceSlug}/settings/members`)}
               >
-                <UserPlusOutline className="size-5" />
+                <span className="plivix-filled-icon">
+                  <UserPlusOutline className="size-5" />
+                </span>
               </button>
             )}
             <button
@@ -63,7 +65,7 @@ export const PhonePage = observer(function PhonePage({ title, heading, tool, bar
               aria-label="Your profile"
               aria-haspopup="dialog"
               onClick={() => openSheet("profile")}
-              className="relative rounded-full bg-layer-1 p-1 outline-none focus-visible:ring-2 focus-visible:ring-accent-strong"
+              className="relative rounded-full bg-layer-1 p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-accent-strong"
             >
               <Avatar
                 alt=""
@@ -90,7 +92,7 @@ export const PhonePage = observer(function PhonePage({ title, heading, tool, bar
           {tool}
         </div>
       </header>
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-t-2xl bg-surface-1">
+      <div className="plivix-phone-panel flex min-h-0 flex-1 flex-col overflow-hidden rounded-t-[20px] bg-surface-1">
         {bar}
         <div className="plivix-under-tab-bar min-h-0 flex-1 overflow-y-auto overscroll-contain">{children}</div>
       </div>

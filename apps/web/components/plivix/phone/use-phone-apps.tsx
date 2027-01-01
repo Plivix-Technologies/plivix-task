@@ -3,6 +3,7 @@
  */
 
 import type { ReactNode } from "react";
+import { orderBy } from "lodash-es";
 import { useParams, usePathname } from "next/navigation";
 import { StickyNoteOutline } from "@makeplane/propel/icons";
 import { useRailItems } from "../rail-items";
@@ -18,6 +19,20 @@ export type TPhoneApp = {
   isOpen?: boolean;
 };
 
+const ORDER = [
+  "Docs",
+  "Office",
+  "Reports",
+  "Teams",
+  "Goals",
+  "Time",
+  "Spaces",
+  "Notepad",
+  "Planner",
+  "Chat",
+  "Whiteboards",
+];
+
 /** Everything that opens from the last place of the bar on a phone. Use it in a component wrapped in `observer`. */
 export const usePhoneApps = (): TPhoneApp[] => {
   const { workspaceSlug } = useParams();
@@ -27,7 +42,7 @@ export const usePhoneApps = (): TPhoneApp[] => {
   // On a phone only the page counts, not the item of the rail that was chosen last
   const section = sectionOf(pathname.replace(/\/$/, ""), workspaceSlug?.toString() ?? "");
   const isNotepad = pathname.startsWith(`${base}/stickies`);
-  return [
+  const apps: TPhoneApp[] = [
     ...items.map(({ label, icon, href, color, badge, isExternal }) => ({
       label,
       icon,
@@ -46,4 +61,5 @@ export const usePhoneApps = (): TPhoneApp[] => {
       isOpen: isNotepad,
     },
   ];
+  return orderBy(apps, ({ label }) => ORDER.indexOf(label));
 };

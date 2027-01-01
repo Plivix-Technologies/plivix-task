@@ -9,11 +9,11 @@ import { observer } from "mobx-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
+  AssigneeOutline,
+  ActivityOutline,
   DraftsOutline,
-  InboxOutline,
   PreferencesOutline,
   ReplyOutline,
-  StickyNoteOutline,
 } from "@makeplane/propel/icons";
 import { Switch } from "@makeplane/propel/components/switch";
 import { BookmarkGlyph } from "@plivix/icons/glyphs";
@@ -24,13 +24,13 @@ import { WorkspaceMenuRoot } from "@/components/workspace/sidebar/workspace-menu
 import { useWorkspaceNotifications } from "@/hooks/store/notifications";
 import { useCommandPalette } from "@/hooks/store/use-command-palette";
 import { useFavorite } from "@/hooks/store/use-favorite";
-import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useUserPermissions } from "@/hooks/store/user";
 import { useThreads } from "../chat/use-chat";
 import { Recents } from "../home/recents-card";
 import { ChatTree } from "../sidebar/chat-tree";
 import { SidebarGroup } from "../sidebar/sidebar-group";
 import { SpacesTree } from "../sidebar/spaces-tree";
+import { useMyTasks } from "../use-my-tasks";
 import { BottomSheet } from "./bottom-sheet";
 import { PhonePage } from "./phone-page";
 import { HOME_SECTIONS, useHomeSections } from "./use-home-sections";
@@ -40,11 +40,11 @@ type CardProps = { href: string; icon: ReactNode; name: string; about: string; i
 const Card = ({ href, icon, name, about, isNew }: CardProps) => (
   <Link
     href={href}
-    className="flex w-31 shrink-0 snap-start flex-col rounded-2xl bg-layer-1 p-3 outline-none focus-visible:ring-2 focus-visible:ring-accent-strong active:bg-layer-1-active"
+    className="flex min-w-25 shrink-0 snap-start flex-col rounded-2xl bg-layer-1 p-3 outline-none focus-visible:ring-2 focus-visible:ring-accent-strong active:bg-layer-1-active"
   >
-    <span className="mb-2 grid size-8 place-items-center rounded-lg bg-layer-3 text-secondary">{icon}</span>
-    <span className="truncate text-body-sm-medium text-primary">{name}</span>
-    <span className={isNew ? "text-caption-md-medium text-accent-primary" : "text-caption-md-regular text-tertiary"}>
+    <span className="mb-1.5 grid size-7 place-items-center rounded-lg bg-layer-3 text-secondary">{icon}</span>
+    <span className="truncate text-[15px] leading-5 text-primary">{name}</span>
+    <span className={isNew ? "text-[14px] leading-5 text-accent-primary" : "text-[14px] leading-5 text-tertiary"}>
       {about}
     </span>
   </Link>
@@ -57,12 +57,13 @@ export const PhoneHome = observer(function PhoneHome() {
   const { unreadNotificationsCount } = useWorkspaceNotifications();
   const { toggleCreateProjectModal } = useCommandPalette();
   const { groupedFavorites } = useFavorite();
-  const { setPeekIssue } = useIssueDetail();
+  const { tasks, isDone, openTask } = useMyTasks(workspaceSlug);
   const { allowPermissions } = useUserPermissions();
   const { isShown, setIsShown } = useHomeSections();
   const [isCustomizing, setIsCustomizing] = useState(false);
   const isMember = allowPermissions([EUserPermissions.ADMIN, EUserPermissions.MEMBER], EUserPermissionsLevel.WORKSPACE);
   const base = `/${workspaceSlug}`;
+  const assigned = tasks?.filter((task) => !isDone(task)).length ?? 0;
   const replies = threads?.filter(({ is_unread }) => is_unread).length ?? 0;
   const unread =
     unreadNotificationsCount.total_unread_notifications_count +
@@ -101,7 +102,7 @@ export const PhoneHome = observer(function PhoneHome() {
         </div>
       </BottomSheet>
       {isShown("cards") && (
-        <div className="no-scrollbar flex snap-x scroll-px-4 gap-2.5 overflow-x-auto px-4 pt-4 pb-1">
+        <div className="no-scrollbar flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 pt-4 pb-4">
           <Card
             href={`${base}/chat/replies`}
             icon={<ReplyOutline className="size-4.5" />}
@@ -109,38 +110,36 @@ export const PhoneHome = observer(function PhoneHome() {
             about={`${replies} new`}
             isNew={replies > 0}
           />
+          {isMember && (
+            <Card
+              href={`${base}/my-work?show=all`}
+              icon={<AssigneeOutline className="size-4.5" />}
+              name="Assigned"
+              about={tasks ? `${assigned} ${assigned === 1 ? "task" : "tasks"}` : "-"}
+            />
+          )}
           <Card
             href={`${base}/notifications`}
-            icon={<InboxOutline className="size-4.5" />}
-            name="Inbox"
-            about={`${unread} unread`}
+            icon={<ActivityOutline className="size-4.5" />}
+            name="Activity"
+            about={unread ? `${unread} unread` : "-"}
             isNew={unread > 0}
           />
+          {isMember && (
+            <Card href={`${base}/drafts`} icon={<DraftsOutline className="size-4.5" />} name="Drafts" about="Tasks" />
+          )}
           <Card
             href={`${base}/chat/saved`}
             icon={<BookmarkGlyph className="size-4.5" />}
             name="Saved"
             about="Messages"
           />
-          {isMember && (
-            <Card href={`${base}/drafts`} icon={<DraftsOutline className="size-4.5" />} name="Drafts" about="Tasks" />
-          )}
-          <Card
-            href={`${base}/stickies`}
-            icon={<StickyNoteOutline className="size-4.5" />}
-            name="Notepad"
-            about="Your notes"
-          />
         </div>
       )}
-      <div className="flex flex-col divide-y divide-subtle px-2 *:py-3">
+      <div className="flex flex-col divide-y divide-subtle border-t border-subtle *:px-2 *:py-2">
         {isShown("recents") && (
           <SidebarGroup id="phone_recents" title="Recents">
-            <Recents
-              workspaceSlug={workspaceSlug}
-              openTask={(projectId, issueId) => setPeekIssue({ workspaceSlug, projectId, issueId })}
-              limit={5}
-            />
+            <Recents workspaceSlug={workspaceSlug} openTask={openTask} limit={5} />
           </SidebarGroup>
         )}
         {isShown("favorites") && isMember && !isEmpty(groupedFavorites) && (
