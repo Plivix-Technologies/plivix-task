@@ -33,6 +33,7 @@ import { useCanEditPerson } from "../people/use-can-edit-person";
 import { SectionPage } from "../section-page";
 import { TeamDialog } from "./team-dialog";
 import { useTeams } from "./use-teams";
+import { EmptyArt } from "../motion/empty-art";
 
 type TPersonProps = { id: string; workspaceSlug: string; onEdit?: () => void };
 
@@ -163,7 +164,8 @@ export const TeamsPage = observer(function TeamsPage({ workspaceSlug }: { worksp
               onClick={() => open()}
               className="flex flex-col items-center gap-1 rounded-lg border border-dashed border-strong px-4 py-8 text-center hover:bg-layer-transparent-hover"
             >
-              <span className="text-body-xs-medium text-primary">Create your first team</span>
+              <EmptyArt art="team" />
+              <span className="mt-2 text-body-xs-medium text-primary">Create your first team</span>
               <span className="text-caption-md-regular text-tertiary">
                 Group people, such as Design or Development, to see who works together.
               </span>

@@ -33,6 +33,7 @@ import { GoalDialog } from "./goal-dialog";
 import { ProgressCircle } from "./progress-circle";
 import { TargetDialog } from "./target-dialog";
 import { percentOf, useGoals } from "./use-goals";
+import { EmptyArt } from "../motion/empty-art";
 
 const NUMBER = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
 const amountOf = ({ type, unit }: TTarget, value: number) =>
@@ -296,9 +297,10 @@ const Goal = observer(function Goal({ workspaceSlug, goal }: { workspaceSlug: st
               ))}
             </ul>
           ) : (
-            <p className="rounded-lg border border-dashed border-strong px-4 py-8 text-center text-body-xs-regular text-secondary">
+            <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-strong px-4 py-8 text-center text-body-xs-regular text-secondary">
+              <EmptyArt art="goal" />
               {canEdit ? "Add a target to see how far this goal is." : "This goal has no targets yet."}
-            </p>
+            </div>
           )}
         </section>
       </div>

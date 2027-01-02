@@ -25,6 +25,7 @@ import { PersonAvatar } from "./parts";
 import { timesOf, useMeetings } from "./use-meetings";
 import type { TOccurrence } from "./use-meetings";
 import { useOffice } from "./use-office";
+import { EmptyArt } from "../motion/empty-art";
 
 const DAYS = 30;
 const SHOWN = 5;
@@ -167,14 +168,18 @@ export const MeetingsPage = observer(function MeetingsPage({ workspaceSlug }: { 
         )}
         {shown?.length === 0 &&
           (isPast ? (
-            <p className="text-body-xs-regular text-tertiary">No meetings in the past 30 days.</p>
+            <div className="flex flex-col items-center gap-3 py-10 text-body-xs-regular text-tertiary">
+              <EmptyArt art="recent" />
+              No meetings in the past 30 days.
+            </div>
           ) : (
             <button
               type="button"
               onClick={() => edit()}
               className="flex w-full flex-col items-center gap-1 rounded-lg border border-dashed border-strong px-4 py-10 text-center hover:bg-layer-transparent-hover"
             >
-              <span className="text-body-xs-medium text-primary">Plan a meeting</span>
+              <EmptyArt art="calendar" />
+              <span className="mt-2 text-body-xs-medium text-primary">Plan a meeting</span>
               <span className="text-caption-md-regular text-tertiary">
                 Everyone in it gets a message, and another one ten minutes before it starts.
               </span>

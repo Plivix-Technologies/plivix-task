@@ -24,8 +24,9 @@ import { WorkspaceMenuRoot } from "@/components/workspace/sidebar/workspace-menu
 import { useWorkspaceNotifications } from "@/hooks/store/notifications";
 import { useCommandPalette } from "@/hooks/store/use-command-palette";
 import { useFavorite } from "@/hooks/store/use-favorite";
-import { useUserPermissions } from "@/hooks/store/user";
+import { useUser, useUserPermissions } from "@/hooks/store/user";
 import { useThreads } from "../chat/use-chat";
+import { HomeStage, partOfDay } from "../motion/home-stage";
 import { Recents } from "../home/recents-card";
 import { ChatTree } from "../sidebar/chat-tree";
 import { SidebarGroup } from "../sidebar/sidebar-group";
@@ -49,6 +50,14 @@ const Card = ({ href, icon, name, about, isNew }: CardProps) => (
     </span>
   </Link>
 );
+
+const PhoneStage = observer(function PhoneStage() {
+  const { data: me } = useUser();
+  const part = partOfDay(new Date().getHours());
+  return (
+    <HomeStage part={part} title={<h2 className="text-h5-semibold">{`Good ${part}, ${me?.first_name ?? ""}`}</h2>} />
+  );
+});
 
 /** Home on a phone: what is new, what was open last, the spaces and the conversations. */
 export const PhoneHome = observer(function PhoneHome() {
@@ -101,6 +110,7 @@ export const PhoneHome = observer(function PhoneHome() {
           ))}
         </div>
       </BottomSheet>
+      <PhoneStage />
       {isShown("cards") && (
         <div className="no-scrollbar flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 pt-4 pb-4">
           <Card

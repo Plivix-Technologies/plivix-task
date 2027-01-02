@@ -27,6 +27,7 @@ import { OrgChart } from "./org-chart";
 import { OrgPersonDialog } from "./org-person-dialog";
 import { managersOf, treeOf, withEveryoneBelow } from "./org-tree";
 import { useOrgChart } from "./use-org-chart";
+import { EmptyArt } from "../motion/empty-art";
 
 const MIN_ZOOM = 0.3;
 const MAX_ZOOM = 1.5;
@@ -215,7 +216,7 @@ export const OrgChartPage = observer(function OrgChartPage({ workspaceSlug }: { 
         {!!error && !chart && <p className="p-5 text-body-xs-regular text-danger-primary">It could not be loaded.</p>}
         {chart && !hasPeople && (
           <div className="flex flex-1 flex-col items-center justify-center gap-1 p-5 text-center">
-            <HierarchyOutline className="mb-2 size-8 text-tertiary" aria-hidden="true" />
+            <EmptyArt art="team" className="mb-2" />
             <p className="text-body-sm-medium text-primary">
               {canEdit ? "Show who reports to whom" : "There is no org chart yet"}
             </p>

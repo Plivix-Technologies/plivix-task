@@ -25,7 +25,7 @@ export const StreakChip = observer(function StreakChip() {
     <span
       title={about}
       className={cn(
-        "inline-flex h-7 items-center gap-1.5 rounded-full border border-subtle pr-3 pl-2 text-body-xs-semibold",
+        "inline-flex h-7 items-center gap-1.5 rounded-full border border-subtle bg-surface-1 pr-3 pl-2 text-body-xs-semibold",
         finished ? "text-[#b9540a] dark:text-[#ff9d45]" : "text-tertiary"
       )}
     >

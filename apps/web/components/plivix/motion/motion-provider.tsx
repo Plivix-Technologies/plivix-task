@@ -5,6 +5,9 @@
 import type { ReactNode } from "react";
 import { domMax, LazyMotion, MotionConfig } from "motion/react";
 import type { Transition } from "motion/react";
+import { showOwnArt } from "./art-of-blocks";
+
+showOwnArt();
 
 /** How one thing turns into another: the pill of the bar of tabs, or a card that opens as a task. */
 export const MORPH: Transition = { type: "spring", visualDuration: 0.35, bounce: 0.15 };

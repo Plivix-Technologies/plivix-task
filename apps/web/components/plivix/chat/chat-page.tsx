@@ -54,6 +54,7 @@ import { MessageList } from "./message-list";
 import type { TMessageActions } from "./message-item";
 import { ThreadPanel } from "./thread-panel";
 import { chatUrl, keepLastChannel, textOf, useChannelName, useChannels, useMessages } from "./use-chat";
+import { EmptyArt } from "../motion/empty-art";
 
 /** A task from a message: its first line is the name, and what does not fit in a name is the description */
 const taskOf = ({ html }: TMessage) => {
@@ -313,9 +314,7 @@ const Conversation = observer(function Conversation({
               chat={chat}
               intro={
                 <div className="flex flex-col gap-1 px-4 pt-8 md:px-5">
-                  <span className="mb-1 grid size-12 place-items-center rounded-xl bg-accent-subtle text-accent-primary">
-                    <ChannelIcon channel={channel} className="size-6" />
-                  </span>
+                  <EmptyArt art="chat" className="mb-2 self-start" />
                   <h2 className="text-heading-sm-semibold text-primary">{title}</h2>
                   <p className="text-body-xs-regular text-secondary">
                     {channel.topic ||
@@ -401,13 +400,14 @@ export const ChatPage = observer(function ChatPage(props: { workspaceSlug: strin
   if (channel) return <Conversation key={channel.id} workspaceSlug={workspaceSlug} channel={channel} />;
   return (
     <SectionPage icon={<ChatOutline className="size-4 shrink-0 text-tertiary" />} title="Chat">
-      <p className="p-5 text-body-xs-regular text-secondary">
+      <div className="flex flex-col items-center gap-3 p-5 pt-20 text-center text-body-xs-regular text-secondary">
+        {channels && <EmptyArt art="lost" />}
         {channels
           ? "This channel is not there anymore, or you are not in it."
           : error
             ? "The chat could not be loaded. Check your connection."
             : "Loading…"}
-      </p>
+      </div>
     </SectionPage>
   );
 });
