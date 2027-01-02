@@ -17,6 +17,7 @@ import { SectionPage } from "../section-page";
 import { SpaceAvatar } from "../space-avatar";
 import { NewDocMenu } from "./new-doc-menu";
 import { useDocs } from "./use-docs";
+import { EmptyArt } from "../motion/empty-art";
 
 /** The docs (Plane's pages) of all spaces the person is in. */
 export const DocsPage = observer(function DocsPage({ workspaceSlug }: { workspaceSlug: string }) {
@@ -67,13 +68,14 @@ export const DocsPage = observer(function DocsPage({ workspaceSlug }: { workspac
         </label>
         {!!error && <p className="text-body-xs-regular text-danger-primary">Docs could not be loaded.</p>}
         {(shown?.length === 0 || spaces.length === 0) && (
-          <p className="py-10 text-center text-body-xs-regular text-tertiary">
+          <div className="flex flex-col items-center gap-3 py-10 text-center text-body-xs-regular text-tertiary">
+            <EmptyArt key={search ? "search" : "doc"} art={search ? "search" : "doc"} />
             {search
               ? "No doc has this name."
               : show || spaceId
                 ? "No docs here yet."
                 : "No docs yet. Write plans, notes and guides here."}
-          </p>
+          </div>
         )}
         {!!shown?.length && (
           <table className="w-full table-fixed text-left">

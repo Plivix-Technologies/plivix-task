@@ -17,6 +17,7 @@ import { SectionPage } from "../section-page";
 import { useWhiteboards } from "./use-whiteboards";
 import { WhiteboardDialog } from "./whiteboard-dialog";
 import { WhiteboardMenu } from "./whiteboard-menu";
+import { EmptyArt } from "../motion/empty-art";
 
 export const WhiteboardsPage = observer(function WhiteboardsPage({ workspaceSlug }: { workspaceSlug: string }) {
   const router = useAppRouter();
@@ -72,16 +73,18 @@ export const WhiteboardsPage = observer(function WhiteboardsPage({ workspaceSlug
             onClick={() => setIsOpen(true)}
             className="flex w-full flex-col items-center gap-1 rounded-lg border border-dashed border-strong px-4 py-10 text-center hover:bg-layer-transparent-hover"
           >
-            <span className="text-body-xs-medium text-primary">Start your first whiteboard</span>
+            <EmptyArt art="board" />
+            <span className="mt-2 text-body-xs-medium text-primary">Start your first whiteboard</span>
             <span className="text-caption-md-regular text-tertiary">
               Draw together, collect ideas and turn a shape into a task.
             </span>
           </button>
         )}
         {!!boards?.length && !shown?.length && (
-          <p className="py-10 text-center text-body-xs-regular text-tertiary">
+          <div className="flex flex-col items-center gap-3 py-10 text-center text-body-xs-regular text-tertiary">
+            <EmptyArt art="board" />
             {show === "mine" ? "You have not made a whiteboard yet." : "You have no private whiteboards."}
-          </p>
+          </div>
         )}
         {!!shown?.length && (
           <ul className="divide-y divide-subtle rounded-lg border border-subtle bg-surface-1">

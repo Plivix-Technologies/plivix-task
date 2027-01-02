@@ -7,6 +7,7 @@
 export * from "./assets/asset-registry";
 export * from "./assets/asset-types";
 export * from "./assets/helper";
+export { setEmptyArt } from "./assets/own-art";
 // NOTE: The illustration components (./assets/horizontal-stack, ./assets/illustration, ./assets/vertical-stack)
 // are intentionally NOT re-exported here. They are heavy inline-SVG components consumed exclusively
 // through the lazily code-split registries in ./assets/asset-registry. Re-exporting them from this public

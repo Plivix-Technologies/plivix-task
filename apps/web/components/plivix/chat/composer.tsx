@@ -23,6 +23,7 @@ import { showFailure } from "../form-dialog";
 import { FileCard } from "./message-files";
 import { useAttachments } from "./use-attachments";
 import { VoiceButton } from "./voice-button";
+import { throwPlane } from "../motion/chat-motion";
 
 const EMPTY = "<p></p>";
 // The buttons work on the text, which keeps its cursor
@@ -81,11 +82,13 @@ export const Composer = observer(function Composer(props: Props) {
     else setValueIntoLocalStorage(draftKey, value);
   };
 
+  const fieldRef = useRef<HTMLDivElement>(null);
   const submit = async () => {
     // A picture that is still on its way would be lost
     if (!canSend || isBusy.current || !editorRef.current?.isEditorReadyToDiscard()) return;
     isBusy.current = true;
     setIsSending(true);
+    if (isNew) throwPlane(fieldRef.current);
     try {
       await onSubmit(
         isEmpty ? EMPTY : html,
@@ -120,6 +123,7 @@ export const Composer = observer(function Composer(props: Props) {
 
   return (
     <div
+      ref={fieldRef}
       onDropCapture={(event) => take(event, event.dataTransfer)}
       onPasteCapture={(event) => take(event, event.clipboardData)}
       className="w-full overflow-hidden rounded-xl border border-strong bg-surface-1 transition-shadow focus-within:border-accent-strong focus-within:ring-2 focus-within:ring-accent-strong/20"

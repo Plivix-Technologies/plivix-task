@@ -15,6 +15,7 @@ import { BottomSheet } from "./bottom-sheet";
 import { usePhoneSheet } from "./phone-state";
 import { useCreateActions } from "./use-create-actions";
 import type { TCreateAction } from "./use-create-actions";
+import { EmptyArt } from "../motion/empty-art";
 
 /** So many actions at the top are about talking */
 const TALK = 2;
@@ -179,7 +180,12 @@ export const CreateSheet = observer(function CreateSheet({
                 }}
               />
             ))}
-          {isEmpty && <p className="px-2 py-8 text-center text-body-sm-regular text-tertiary">Nothing found.</p>}
+          {isEmpty && (
+            <div className="flex flex-col items-center gap-3 px-2 py-8 text-body-sm-regular text-tertiary">
+              <EmptyArt art="search" />
+              Nothing found.
+            </div>
+          )}
         </div>
       </BottomSheet>
     </>

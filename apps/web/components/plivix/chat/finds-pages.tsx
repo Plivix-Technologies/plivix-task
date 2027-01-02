@@ -24,16 +24,16 @@ import { ChannelIcon } from "./channel-icon";
 import { FoundMessage } from "./found-message";
 import { chatUrl, useChannels, useSaved, useThreads } from "./use-chat";
 import { useNewChat } from "./use-new-chat";
+import { EmptyArt } from "../motion/empty-art";
+import type { TEmptyArt } from "../motion/empty-art";
 
 const ICON = "size-4 shrink-0 text-tertiary";
 type Props = { workspaceSlug: string };
 
-function Empty({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
+function Empty({ art, title, children }: { art: TEmptyArt; title: string; children: ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-2 pt-20 text-center">
-      <span className="mb-1 grid size-14 place-items-center rounded-2xl bg-accent-subtle text-accent-primary">
-        {icon}
-      </span>
+      <EmptyArt art={art} className="mb-2" />
       <h2 className="text-body-md-semibold text-primary">{title}</h2>
       <p className="max-w-sm text-body-xs-regular text-secondary">{children}</p>
     </div>
@@ -133,7 +133,7 @@ export const RepliesPage = observer(function RepliesPage({ workspaceSlug }: Prop
           </FoundMessage>
         ))}
         {shown?.length === 0 && (
-          <Empty icon={<ReplyOutline className="size-7" />} title="You're all caught up">
+          <Empty art="chat" title="You're all caught up">
             Replies to your messages, and to threads that you are in, show here.
           </Empty>
         )}
@@ -171,7 +171,7 @@ export const SavedPage = observer(function SavedPage({ workspaceSlug }: Props) {
           />
         ))}
         {messages?.length === 0 && (
-          <Empty icon={<BookmarkGlyph className="size-7" />} title="Nothing saved yet">
+          <Empty art="saved" title="Nothing saved yet">
             Save a message to come back to it later. Only you can see this list.
           </Empty>
         )}
@@ -259,7 +259,7 @@ export const ChannelsPage = observer(function ChannelsPage({ workspaceSlug }: Pr
           ))}
         </ul>
         {channels && !found.length && (
-          <Empty icon={<HashOutline className="size-7" />} title="No channels here">
+          <Empty key={words ? "search" : "chat"} art={words ? "search" : "chat"} title="No channels here">
             {words ? "Nothing has this name." : "A channel is a place for one subject, such as a project or a team."}
           </Empty>
         )}

@@ -38,6 +38,7 @@ import { AppTile } from "./app-tile";
 import { BottomSheet } from "./bottom-sheet";
 import { useInstallApp } from "./install-app";
 import { usePhoneSheet } from "./phone-state";
+import { SoundSwitch } from "../motion/sound-switch";
 
 const ROW =
   "flex min-h-11 w-full items-center gap-2.5 px-1 text-left text-[16px] text-primary outline-none active:bg-layer-transparent-active";
@@ -203,6 +204,7 @@ const Profile = observer(function Profile() {
         <Row label="Customize" icon={<PreferencesOutline className="size-5" />} onClick={() => setIsPushOpen(true)} />
       </Group>
       <Group title="App">
+        <SoundSwitch className="px-1 py-3 text-[16px] text-primary" />
         {way && (
           <Row
             label="Install the app"

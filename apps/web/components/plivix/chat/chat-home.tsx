@@ -15,6 +15,7 @@ import { useIsPhone } from "../use-is-phone";
 import { ChatLinks, CreateChat } from "./chat-sidebar";
 import { chatUrl, lastChannel, useChannels } from "./use-chat";
 import { useNewChat } from "./use-new-chat";
+import { EmptyArt } from "../motion/empty-art";
 
 /** Opens the channel where the person was. On a phone it is the list of channels. */
 export const ChatHome = observer(function ChatHome({ workspaceSlug }: { workspaceSlug: string }) {
@@ -50,9 +51,7 @@ export const ChatHome = observer(function ChatHome({ workspaceSlug }: { workspac
       {dialog}
       {channels && !channel && (
         <div className="flex flex-col items-center gap-3 px-5 pt-24 text-center">
-          <span className="grid size-14 place-items-center rounded-2xl bg-accent-subtle text-accent-primary">
-            <ChatOutline className="size-7" />
-          </span>
+          <EmptyArt art="chat" />
           <h2 className="text-heading-sm-semibold text-primary">Talk with your team</h2>
           <p className="max-w-sm text-body-xs-regular text-secondary">
             Make a channel for a subject or a project, or write to one person.

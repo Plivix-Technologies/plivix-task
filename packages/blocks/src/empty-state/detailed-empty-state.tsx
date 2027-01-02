@@ -10,6 +10,7 @@ import { EmptyStateActionButton } from "./action-button";
 import { cn } from "@plane/utils";
 import type { Align } from "../utils/placement";
 import { getDetailedAsset } from "./assets/asset-registry";
+import { getOwnArt } from "./assets/own-art";
 import type { CompactAssetType, DetailedAssetType } from "./assets/asset-types";
 import type { ActionButton } from "./types";
 
@@ -39,7 +40,9 @@ export function EmptyStateDetailed({
   align = "start",
 }: EmptyStateDetailedProps) {
   // Determine which asset to use: assetKey takes precedence, fallback to custom asset
-  const resolvedAsset = assetKey ? getDetailedAsset(assetKey as DetailedAssetType, assetClassName) : asset;
+  const resolvedAsset = assetKey
+    ? (getOwnArt(assetKey, false) ?? getDetailedAsset(assetKey as DetailedAssetType, assetClassName))
+    : asset;
 
   return (
     <div className={cn("flex size-full items-center justify-center", rootClassName)}>

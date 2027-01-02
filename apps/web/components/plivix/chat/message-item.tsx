@@ -30,6 +30,7 @@ import { useUser } from "@/hooks/store/user";
 import { chatService } from "@/services/chat.service";
 import type { TMessage } from "@/services/chat.service";
 import { showFailure } from "../form-dialog";
+import { throwEmoji } from "../motion/chat-motion";
 import { useArrival } from "../motion/use-arrival";
 import { Composer } from "./composer";
 import { MessageBody } from "./message-body";
@@ -84,7 +85,13 @@ export const MessageItem = observer(function MessageItem(props: Props) {
       showFailure(error);
     }
   };
-  const react = (emoji: string) => void change(chatService.react(workspaceSlug, message, emoji));
+  const react = (emoji: string) => {
+    const hasIt = message.reactions.some(
+      (reaction) => reaction.emoji === emoji && reaction.user_ids.includes(me?.id ?? "")
+    );
+    if (!hasIt) throwEmoji(stringToEmoji(emoji));
+    void change(chatService.react(workspaceSlug, message, emoji));
+  };
 
   return (
     <article

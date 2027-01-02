@@ -123,13 +123,14 @@ export const GoalsPage = observer(function GoalsPage({ workspaceSlug }: { worksp
           </Loader>
         )}
         {shown?.length === 0 && !!goals?.length && (
-          <p className="py-10 text-center text-body-xs-regular text-tertiary">
+          <div className="flex flex-col items-center gap-3 py-10 text-center text-body-xs-regular text-tertiary">
+            <EmptyArt art="goal" />
             {isArchive
               ? "No archived goals."
               : show === "mine"
                 ? "No goal has you as its owner."
                 : "All goals are archived."}
-          </p>
+          </div>
         )}
         {goals?.length === 0 && (
           <button

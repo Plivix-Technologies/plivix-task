@@ -45,8 +45,8 @@ export const getDayNumbers = (tasks: TIssue[], groupOf: (task: TIssue) => string
     finished: finishedAt.filter((date) => isSameDay(date, today)).length,
     /** Open tasks that are due today or late */
     left: due.filter(isOpen).length,
-    /** One of the tasks finished today had to be done by today */
-    hadDue: due.some((task) => isDone(task) && wasFinishedToday(task)),
+    /** Tasks finished today that were due by today */
+    dueDone: due.filter((task) => isDone(task) && wasFinishedToday(task)).length,
     /** The last seven days, today as the last one */
     week: Array.from({ length: 7 }, (_, index) => {
       const date = addDays(today, index - 6);

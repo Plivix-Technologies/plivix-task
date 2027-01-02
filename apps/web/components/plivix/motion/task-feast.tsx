@@ -15,6 +15,7 @@ import { fetchMyTasks } from "../use-my-tasks";
 import { Flame } from "./flame";
 import { Mascot } from "./mascot";
 import { EXIT } from "./motion-provider";
+import { play } from "./sounds";
 import { getDayNumbers } from "./streak";
 import type { TDayNumbers } from "./streak";
 import { burst, isStill, onTaskFinished, openLayer } from "./task-motion";
@@ -177,8 +178,9 @@ export const TaskFeast = observer(function TaskFeast({ workspaceSlug }: { worksp
       // The server did not take the change, or the task is open again
       if (!numbers.finished) return;
       const today = new Date().toDateString();
-      const isDayDone = !numbers.left && numbers.hadDue && localStorage.getItem(storageKey(userId)) !== today;
+      const isDayDone = !numbers.left && numbers.dueDone > 0 && localStorage.getItem(storageKey(userId)) !== today;
       if (isDayDone) localStorage.setItem(storageKey(userId), today);
+      play(isDayDone ? "feast" : "done", numbers.finished - 1);
       setFeast({ ...numbers, id: numbers.finished, isDayDone });
     };
     const stop = onTaskFinished((taskId) => {

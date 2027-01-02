@@ -9,6 +9,7 @@ import { EmptyStateActionButton } from "./action-button";
 import { cn } from "@plane/utils";
 import type { Align } from "../utils/placement";
 import { getCompactAsset } from "./assets/asset-registry";
+import { getOwnArt } from "./assets/own-art";
 import type { CompactAssetType, DetailedAssetType } from "./assets/asset-types";
 import type { ActionButton } from "./types";
 
@@ -38,7 +39,9 @@ export function EmptyStateCompact({
   customButton,
 }: EmptyStateCompactProps) {
   // Determine which asset to use: assetKey takes precedence, fallback to custom asset
-  const resolvedAsset = assetKey ? getCompactAsset(assetKey as CompactAssetType, assetClassName) : asset;
+  const resolvedAsset = assetKey
+    ? (getOwnArt(assetKey, true) ?? getCompactAsset(assetKey as CompactAssetType, assetClassName))
+    : asset;
 
   const rootAlignClasses = align === "center" ? "items-center" : "items-start";
   const containerAlignClasses = align === "center" ? "items-center text-center" : "items-start text-left";

@@ -26,6 +26,7 @@ import { ensureTrailingSlash } from "@/app/compat/next/helper";
 import { useAppTheme } from "@/hooks/store/use-app-theme";
 import { useAppRouter } from "@/hooks/use-app-router";
 import { useUser } from "@/hooks/store/user";
+import { SoundSwitch } from "@/components/plivix/motion/sound-switch";
 
 export const UserMenuRoot = observer(function UserMenuRoot() {
   // states
@@ -123,6 +124,7 @@ export const UserMenuRoot = observer(function UserMenuRoot() {
                 />
               )}
             </div>
+            <SoundSwitch className="h-8 rounded-md px-2 text-body-xs-regular text-secondary hover:bg-layer-transparent-hover" />
             <MenuSeparator />
             <MenuItem
               variant="danger"
