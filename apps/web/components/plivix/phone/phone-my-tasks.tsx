@@ -27,6 +27,8 @@ import { HomeCardEmpty } from "../home/card";
 import { TaskRow } from "../home/my-work-card";
 import { groupTasks, TASK_GROUPS } from "../home/task-groups";
 import type { TTaskGroup } from "../home/task-groups";
+import { StreakChip } from "../motion/streak-chip";
+import { CountUp } from "../motion/use-count-up";
 import { SectionPage } from "../section-page";
 import { SidebarGroup } from "../sidebar/sidebar-group";
 import { SidebarRow } from "../sidebar/row";
@@ -97,7 +99,7 @@ const Tile = ({ href, name, color, icon, count, isLate, onClick }: TileProps) =>
       <AppTile color={color} size={28}>
         {icon}
       </AppTile>
-      <span className="text-[19px] leading-7 tabular-nums">{count}</span>
+      <span className="text-[19px] leading-7 tabular-nums">{count !== undefined && <CountUp value={count} />}</span>
     </span>
     {name}
   </Link>
@@ -123,7 +125,11 @@ export const PhoneMyTasks = observer(function PhoneMyTasks({ workspaceSlug }: { 
         <IssuePeekOverview />
         {failed}
         <div className="h-full px-2 pt-2">
-          {tasks && !groups[chosen].length && <HomeCardEmpty>{TILES[chosen].empty}</HomeCardEmpty>}
+          {tasks && !groups[chosen].length && (
+            <HomeCardEmpty art={chosen === "today" || chosen === "overdue" ? "rest" : "tasks"}>
+              {TILES[chosen].empty}
+            </HomeCardEmpty>
+          )}
           {groups[chosen].slice(0, 300).map((task) => (
             <TaskRow key={task.id} task={task} openTask={openTask} />
           ))}
@@ -145,6 +151,9 @@ export const PhoneMyTasks = observer(function PhoneMyTasks({ workspaceSlug }: { 
     <PhonePage title="My Tasks">
       <IssuePeekOverview />
       {failed}
+      <div className="px-4 pt-4 empty:hidden">
+        <StreakChip />
+      </div>
       <div className="grid grid-cols-2 gap-3 p-4">
         {TASK_GROUPS.map((group) => (
           <Tile

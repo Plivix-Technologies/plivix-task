@@ -12,6 +12,7 @@ import { StoreContext } from "@/lib/store-context";
 import { plivixService } from "@/services/plivix.service";
 import type { TLive, TNotice } from "@/services/plivix.service";
 import { watchWrites } from "@/services/writes";
+import { TaskFeast } from "../motion/task-feast";
 import { ChatNews } from "./chat-news";
 import { MonitorNotice } from "./monitor-notice";
 import { useKeepPush, usePush } from "../push";
@@ -224,6 +225,7 @@ export const LiveHost = observer(function LiveHost() {
   return (
     <>
       <ChatNews workspaceSlug={slug} />
+      <TaskFeast workspaceSlug={slug} />
       {notice && <MonitorNotice key={notice.id} notice={notice} />}
     </>
   );

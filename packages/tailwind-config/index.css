@@ -17,6 +17,7 @@
 @import "./plivix.css";
 @import "./plivix-loader.css";
 @import "./plivix-logo.css";
+@import "./plivix-motion.css";
 @source "../**/*.{ts,tsx}";
 
 * {

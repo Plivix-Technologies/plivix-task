@@ -30,6 +30,7 @@ import { useUser } from "@/hooks/store/user";
 import { chatService } from "@/services/chat.service";
 import type { TMessage } from "@/services/chat.service";
 import { showFailure } from "../form-dialog";
+import { useArrival } from "../motion/use-arrival";
 import { Composer } from "./composer";
 import { MessageBody } from "./message-body";
 import { messageUrl } from "./use-chat";
@@ -71,6 +72,7 @@ export const MessageItem = observer(function MessageItem(props: Props) {
   const author = getUserDetails(message.created_by ?? "");
   const name = author?.display_name ?? "Someone who left";
   const isMine = message.created_by === me?.id;
+  const arrivingRef = useArrival<HTMLElement>(message.id, message.created_at);
   const time = renderFormattedTime(message.created_at, "12-hour");
 
   const nameOf = (id: string | null) => getUserDetails(id ?? "")?.display_name ?? "Someone who left";
@@ -86,6 +88,7 @@ export const MessageItem = observer(function MessageItem(props: Props) {
 
   return (
     <article
+      ref={arrivingRef}
       aria-label={`${name}, ${time}`}
       // A tap gives it focus, which shows its buttons on a phone
       tabIndex={-1}

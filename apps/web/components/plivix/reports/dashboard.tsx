@@ -19,6 +19,7 @@ import { useUserProfile } from "@/hooks/store/user";
 import { WorkspaceService } from "@/services/workspace.service";
 import { HomeCard, HomeCardEmpty } from "../home/card";
 import { TaskRow } from "../home/my-work-card";
+import { CountUp } from "../motion/use-count-up";
 
 const workspaceService = new WorkspaceService();
 const PAGE = 1000;
@@ -68,7 +69,7 @@ const countBy = (items: TIssue[], keysOf: (task: TIssue) => (string | null | und
 /** One color for all bars: their length says how many, and their name says what. */
 function Bars({ bars, empty }: { bars: TBar[]; empty: string }) {
   const max = Math.max(...bars.map(({ count }) => count), 0);
-  if (!max) return <HomeCardEmpty>{empty}</HomeCardEmpty>;
+  if (!max) return <HomeCardEmpty art="chart">{empty}</HomeCardEmpty>;
   return (
     <ul className="flex flex-col gap-1 px-2 pt-1">
       {bars.map(({ key, name, count }) => (
@@ -82,7 +83,7 @@ function Bars({ bars, empty }: { bars: TBar[]; empty: string }) {
             {count > 0 && (
               <span
                 aria-hidden="true"
-                className="h-3 min-w-1 rounded-r-sm bg-accent-primary"
+                className="plivix-grow-x h-3 min-w-1 rounded-r-sm bg-accent-primary transition-[width] duration-500"
                 // Leaves room for the number behind the longest bar
                 style={{ width: `calc((100% - 2.5rem) * ${count / max})` }}
               />
@@ -97,7 +98,7 @@ function Bars({ bars, empty }: { bars: TBar[]; empty: string }) {
 
 function Columns({ columns, empty }: { columns: TBar[]; empty: string }) {
   const max = Math.max(...columns.map(({ count }) => count), 0);
-  if (!max) return <HomeCardEmpty>{empty}</HomeCardEmpty>;
+  if (!max) return <HomeCardEmpty art="chart">{empty}</HomeCardEmpty>;
   return (
     <ul className="flex h-full gap-2 px-2 pt-2">
       {columns.map(({ key, name, count }) => (
@@ -111,7 +112,7 @@ function Columns({ columns, empty }: { columns: TBar[]; empty: string }) {
             {count > 0 && (
               <span
                 aria-hidden="true"
-                className="w-6 max-w-full rounded-t-sm bg-accent-primary"
+                className="plivix-grow-y w-6 max-w-full rounded-t-sm bg-accent-primary transition-[height] duration-500"
                 style={{ height: `calc((100% - 1.5rem) * ${count / max})` }}
               />
             )}
@@ -128,7 +129,7 @@ function Tile({ label, value, isAlert }: { label: string; value: number; isAlert
     <div className="flex flex-col gap-1 rounded-xl border border-subtle bg-surface-1 px-4 py-3 shadow-raised-100">
       <span className="text-caption-md-medium text-tertiary">{label}</span>
       <span className={cn("text-h3-semibold text-primary", isAlert && value > 0 && "text-danger-primary")}>
-        {value.toLocaleString()}
+        <CountUp value={value} />
       </span>
     </div>
   );
@@ -210,7 +211,7 @@ export const ReportsDashboard = observer(function ReportsDashboard() {
         .slice(0, 50)
         .map((task) => <TaskRow key={task.id} task={task} openTask={openTask} />)
     ) : (
-      <HomeCardEmpty>{empty}</HomeCardEmpty>
+      <HomeCardEmpty art="rest">{empty}</HomeCardEmpty>
     );
 
   return (

@@ -4,10 +4,7 @@
 
 import { useLayoutEffect } from "react";
 import type { RefObject } from "react";
-
-/** The same spring as MORPH, for the browser's own animations */
-const SPRING =
-  "linear(0, 0.063, 0.213, 0.4, 0.585, 0.744, 0.866, 0.95, 1.001, 1.025, 1.03, 1.024, 1.015, 1.007, 1.002, 1)";
+import { SPRING } from "./task-motion";
 
 /** A window grows out of the card that opened it. Without that card on the screen, it fades in. */
 export const useMorphFrom = (ref: RefObject<HTMLElement | null>, cardId: string, isEnabled: boolean) => {

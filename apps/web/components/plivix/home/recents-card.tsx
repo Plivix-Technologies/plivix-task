@@ -85,7 +85,9 @@ export const Recents = observer(function Recents({ workspaceSlug, openTask, limi
   const rows = recents?.filter(({ entity_data }) => entity_data);
   return (
     <>
-      {rows?.length === 0 && <HomeCardEmpty>The tasks, docs and spaces you open will show here.</HomeCardEmpty>}
+      {rows?.length === 0 && (
+        <HomeCardEmpty art="recent">The tasks, docs and spaces you open will show here.</HomeCardEmpty>
+      )}
       {rows?.slice(0, limit).map(renderRow)}
     </>
   );

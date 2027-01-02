@@ -94,10 +94,14 @@ export const MyWorkCard = observer(function MyWorkCard({
         </div>
       }
     >
-      {tasks && tab === "Done" && !done.length && <HomeCardEmpty>The tasks you finish will show here.</HomeCardEmpty>}
+      {tasks && tab === "Done" && !done.length && (
+        <HomeCardEmpty art="tasks">The tasks you finish will show here.</HomeCardEmpty>
+      )}
       {tab === "Done" && done.slice(0, 50).map((task) => <TaskRow key={task.id} task={task} openTask={openTask} />)}
+      {tasks && tab === "To do" && !open.length && <HomeCardEmpty art="rest">You have no open tasks.</HomeCardEmpty>}
       {tasks &&
         tab === "To do" &&
+        open.length > 0 &&
         groups.map(({ title: group, items }) => {
           const isOpen = !closed.includes(group);
           return (

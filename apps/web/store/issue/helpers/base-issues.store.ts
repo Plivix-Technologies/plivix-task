@@ -32,6 +32,7 @@ import { afterAutomations, AUTOMATED_PROPERTIES } from "./automated-changes";
 import { convertToISODateString } from "@plane/utils";
 // plane web imports
 // services
+import { beforeTaskChange } from "@/components/plivix/motion/task-motion";
 import { watchWrites } from "@/services/writes";
 import { CycleService } from "@/services/cycle.service";
 import { IssueArchiveService, IssueService } from "@/services/issue";
@@ -607,6 +608,11 @@ export abstract class BaseIssuesStore implements IBaseIssuesStore {
   ) {
     // Store Before state of the issue
     const issueBeforeUpdate = clone(this.rootIssueStore.issues.getIssueById(issueId));
+    if (shouldSync) {
+      const groupOf = (stateId?: string | null) => this.rootIssueStore.stateMap?.[stateId ?? ""]?.group;
+      const isFinished = groupOf(data.state_id) === "completed" && groupOf(issueBeforeUpdate?.state_id) !== "completed";
+      beforeTaskChange(issueId, isFinished);
+    }
     try {
       // Update the Respective Stores
       this.rootIssueStore.issues.updateIssue(issueId, data);

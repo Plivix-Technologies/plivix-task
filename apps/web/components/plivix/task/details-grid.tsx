@@ -115,6 +115,7 @@ export const TaskDetailsGrid = observer(function TaskDetailsGrid(props: Props) {
         <Row icon={TickCircleOutline} label="Status">
           <div
             className="flex min-w-0"
+            data-task-status={issueId}
             style={
               { "--status": `color-mix(in oklab, ${status?.color ?? "#60646c"}, black 14%)` } as React.CSSProperties
             }

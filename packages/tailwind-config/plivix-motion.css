@@ -1,0 +1,390 @@
+/*
+ * The moving pictures of Plivix Tasks. Each one answers what a person does or opens, runs once and only moves with
+ * transform and opacity. People who prefer reduced motion see where it ends. See apps/web/components/plivix/motion.
+ */
+@layer components {
+  /* The mark of the logo, whose planes unfold as in the loader: see LogoPlanes */
+  .plivix-planes {
+    position: relative;
+    display: block;
+    flex: none;
+    aspect-ratio: 674 / 1241;
+  }
+
+  .plivix-planes > svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    transform-origin: var(--hinge) 0;
+    animation: plivix-unfold var(--unfold, 0.7s) var(--wait) cubic-bezier(0.16, 0.84, 0.3, 1) both;
+  }
+
+  .plivix-planes > .plivix-plane-stem {
+    --hinge: 2.967%;
+    --lean: 10deg;
+    --wait: 0.1s;
+  }
+
+  .plivix-planes > .plivix-plane-top {
+    --hinge: 36.795%;
+    --lean: 10deg;
+    --wait: 0.28s;
+  }
+
+  .plivix-planes > .plivix-plane-tail {
+    --hinge: 97.033%;
+    --lean: -10deg;
+    --wait: 0.46s;
+  }
+
+  /* Behind the card of the sign-in screens */
+  .plivix-auth-mark {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    --plane-1: #d9d2ff;
+    --plane-2: #c6bcfb;
+    --plane-3: #b5a8f5;
+  }
+
+  [data-theme*="dark"] .plivix-auth-mark {
+    --plane-1: #211b3d;
+    --plane-2: #2a224f;
+    --plane-3: #352b63;
+  }
+
+  .plivix-auth-mark > .plivix-planes {
+    --unfold: 1.3s;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    height: max(118vh, 60rem);
+    translate: -50% -50%;
+    rotate: 14deg;
+  }
+
+  .plivix-auth-card {
+    animation: plivix-rise 0.6s 0.15s cubic-bezier(0.16, 0.84, 0.3, 1) both;
+  }
+
+  /* A new message, and the number on an icon when it changes */
+  .plivix-arrive {
+    transform-origin: 0 100%;
+    animation: plivix-rise 0.32s cubic-bezier(0.16, 0.84, 0.3, 1) both;
+  }
+
+  .plivix-pop {
+    animation: plivix-pop 0.4s both;
+  }
+
+  /* Bars of a report */
+  .plivix-grow-x {
+    transform-origin: 0 50%;
+    animation: plivix-grow-x 0.7s cubic-bezier(0.16, 0.84, 0.3, 1) both;
+  }
+
+  .plivix-grow-y {
+    transform-origin: 50% 100%;
+    animation: plivix-grow-y 0.7s cubic-bezier(0.16, 0.84, 0.3, 1) both;
+  }
+
+  /* Pictures of empty places: see EmptyArt */
+  .plivix-art {
+    --art-1: #6f5fe2;
+    --art-2: #b9adf8;
+    --art-3: #e3ddff;
+    --art-line: #2c2163;
+  }
+
+  [data-theme*="dark"] .plivix-art {
+    --art-1: #8f80f0;
+    --art-2: #55489c;
+    --art-3: #332b5c;
+    --art-line: #d3cbff;
+  }
+
+  .plivix-art * {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+    animation-fill-mode: both;
+    animation-timing-function: cubic-bezier(0.16, 0.84, 0.3, 1);
+  }
+
+  .plivix-art .art-pop {
+    animation: plivix-pop 0.4s 0.9s both;
+  }
+
+  .plivix-art .art-flip {
+    transform-origin: 50% 0;
+    animation: art-flip 0.7s 0.25s ease-in both;
+  }
+
+  .plivix-art :is(.art-hand-long, .art-hand-short) {
+    transform-box: view-box;
+    transform-origin: 60px 48px;
+    animation-name: art-back;
+    animation-duration: 1.2s;
+  }
+
+  .plivix-art .art-hand-long {
+    --turn: 720deg;
+  }
+
+  .plivix-art .art-hand-short {
+    --turn: 60deg;
+  }
+
+  .plivix-art :is(.art-from-left, .art-from-right, .art-from-top) {
+    animation-name: art-from;
+    animation-duration: 0.7s;
+    animation-delay: 0.1s;
+  }
+
+  .plivix-art .art-from-left {
+    --from: -22px, 12px;
+  }
+
+  .plivix-art .art-from-right {
+    --from: 22px, 12px;
+  }
+
+  .plivix-art .art-from-top {
+    --from: 0, -22px;
+  }
+
+  .plivix-art .art-grow {
+    transform-origin: 50% 100%;
+    animation-name: plivix-grow-y;
+    animation-duration: 0.6s;
+    animation-delay: calc(0.1s + var(--i) * 0.12s);
+  }
+
+  .plivix-art .art-flag {
+    transform-origin: 0 50%;
+    animation: art-flag 0.9s 0.15s cubic-bezier(0.16, 0.84, 0.3, 1) both;
+  }
+
+  /* Plix: see Mascot */
+  .plix * {
+    transform-box: fill-box;
+  }
+
+  .plix .plix-body {
+    transform-origin: 50% 100%;
+  }
+
+  .plix .plix-eyes {
+    transform-origin: 50% 50%;
+    animation: plix-blink 4.6s 1.5s infinite;
+  }
+
+  .plix .plix-arm-left {
+    transform-origin: 100% 100%;
+  }
+
+  .plix .plix-arm-right {
+    transform-origin: 0 100%;
+  }
+
+  .plix-cheer .plix-body {
+    animation: plix-jump 0.75s 0.15s 3 both;
+  }
+
+  .plix-cheer .plix-shadow {
+    transform-origin: 50% 50%;
+    animation: plix-shadow 0.75s 0.15s 3 both;
+  }
+
+  .plix-cheer .plix-arm-left {
+    animation: plix-wave 0.25s 0.15s 9 alternate ease-in-out both;
+  }
+
+  .plix-cheer .plix-arm-right {
+    animation: plix-wave 0.25s 0.15s 9 alternate-reverse ease-in-out both;
+  }
+
+  .plix-wave .plix-arm-right {
+    animation: plix-wave 0.5s 0.4s 4 alternate ease-in-out both;
+  }
+
+  .plix-rest .plix-body {
+    animation: plix-breathe 3.2s infinite alternate ease-in-out;
+  }
+
+  .plix-rest .plix-zzz path {
+    animation: plix-zzz 3.2s infinite both;
+  }
+
+  .plix-rest .plix-zzz path + path {
+    animation-delay: 0.8s;
+  }
+
+  .plix-peek .plix-body {
+    animation: plix-peek 0.8s 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  }
+
+  .plivix-flame {
+    transform-origin: 50% 100%;
+    animation: plivix-flame 0.5s 6 alternate ease-in-out;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .plix *,
+    .plivix-flame,
+    .plivix-planes > svg,
+    .plivix-auth-card,
+    .plivix-arrive,
+    .plivix-pop,
+    .plivix-grow-x,
+    .plivix-grow-y,
+    .plivix-art * {
+      animation: none !important;
+    }
+
+    .plivix-art .art-flip {
+      display: none;
+    }
+  }
+}
+
+@keyframes plivix-unfold {
+  from {
+    transform: scaleX(0) skewY(var(--lean));
+    opacity: 0.3;
+  }
+}
+
+@keyframes plivix-rise {
+  from {
+    transform: translateY(14px);
+    opacity: 0;
+  }
+}
+
+@keyframes plivix-pop {
+  from {
+    transform: scale(0.3);
+  }
+  55% {
+    transform: scale(1.25);
+  }
+}
+
+@keyframes plivix-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes plivix-grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes art-flip {
+  to {
+    transform: scaleY(0);
+    opacity: 0.6;
+  }
+}
+
+@keyframes art-back {
+  from {
+    transform: rotate(var(--turn));
+  }
+}
+
+@keyframes art-from {
+  from {
+    transform: translate(var(--from));
+    opacity: 0;
+  }
+}
+
+@keyframes art-flag {
+  from {
+    transform: translateY(44px) scaleX(0.3);
+  }
+  60% {
+    transform: translateY(0) scaleX(0.5);
+  }
+}
+
+@keyframes plix-jump {
+  0%,
+  100% {
+    transform: none;
+  }
+  18% {
+    transform: scale(1.12, 0.84);
+  }
+  50% {
+    transform: translateY(-20px) scale(0.94, 1.08);
+  }
+  82% {
+    transform: scale(1.1, 0.88);
+  }
+}
+
+@keyframes plix-shadow {
+  50% {
+    transform: scaleX(0.6);
+  }
+}
+
+@keyframes plix-blink {
+  0%,
+  94%,
+  100% {
+    transform: none;
+  }
+  97% {
+    transform: scaleY(0.08);
+  }
+}
+
+@keyframes plix-wave {
+  from {
+    transform: rotate(-14deg);
+  }
+  to {
+    transform: rotate(18deg);
+  }
+}
+
+@keyframes plix-breathe {
+  to {
+    transform: scale(1.03, 0.96);
+  }
+}
+
+@keyframes plix-zzz {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-6px);
+    opacity: 0;
+  }
+}
+
+@keyframes plix-peek {
+  from {
+    transform: translateY(80px);
+  }
+}
+
+@keyframes plivix-flame {
+  to {
+    transform: scale(1.1, 0.94) rotate(3deg);
+  }
+}

@@ -4,6 +4,8 @@
 
 import type { ReactNode } from "react";
 import { cn } from "@plane/utils";
+import { EmptyArt } from "../motion/empty-art";
+import type { TEmptyArt } from "../motion/empty-art";
 
 type CardProps = { title: string; actions?: ReactNode; className?: string; children: ReactNode };
 
@@ -25,9 +27,12 @@ export function HomeCard({ title, actions, className, children }: CardProps) {
   );
 }
 
-export function HomeCardEmpty({ children }: { children: ReactNode }) {
+export function HomeCardEmpty({ art, children }: { art: TEmptyArt; children: ReactNode }) {
   return (
-    <p className="grid h-full place-items-center px-6 text-center text-body-xs-regular text-tertiary">{children}</p>
+    <div className="flex h-full min-h-36 flex-col items-center justify-center gap-3 px-6 text-center text-body-xs-regular text-tertiary">
+      <EmptyArt art={art} />
+      <p>{children}</p>
+    </div>
   );
 }
 
