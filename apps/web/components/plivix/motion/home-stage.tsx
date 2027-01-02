@@ -8,7 +8,7 @@ import { useParams } from "next/navigation";
 import { cn } from "@plane/utils";
 import { useProjectState } from "@/hooks/store/use-project-state";
 import { useMyTasks } from "../use-my-tasks";
-import { Facet } from "./mascot";
+import { Facet } from "./facet";
 import { Perch } from "./perch";
 import { getQuests, isWon } from "./quests";
 import type { TQuest } from "./quests";
@@ -149,7 +149,7 @@ export const HomeStage = observer(function HomeStage({ part, title, about }: Pro
 
   return (
     <section aria-label="Today" className="shrink-0 rounded-2xl border border-subtle bg-surface-1">
-      <div className="plivix-stage relative h-36 rounded-t-[15px] max-md:h-32" style={{ background: sky, color: ink }}>
+      <div className="plivix-stage relative h-42 rounded-t-[15px] max-md:h-34" style={{ background: sky, color: ink }}>
         <div className="absolute inset-0 overflow-hidden rounded-t-[15px]">
           <Sky part={part} />
           <Hills part={part} />
@@ -160,9 +160,9 @@ export const HomeStage = observer(function HomeStage({ part, title, about }: Pro
           <StreakChip />
         </div>
         <Perch
-          mood={hour >= 22 || hour < 5 ? "rest" : "stand"}
+          isNight={hour >= 22 || hour < 5}
           hasCrown={hasCrown}
-          className="absolute right-[9%] bottom-2 h-27 max-md:right-3 max-md:h-22"
+          className="absolute right-[9%] bottom-2.5 h-34 max-md:right-4 max-md:h-26"
         />
       </div>
       {quests && (

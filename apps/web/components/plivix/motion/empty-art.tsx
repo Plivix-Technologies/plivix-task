@@ -4,8 +4,9 @@
 
 import type { ReactNode } from "react";
 import { cn } from "@plane/utils";
-import { Facet, Mascot, Plix } from "./mascot";
-import type { TMood } from "./mascot";
+import { Facet } from "./facet";
+import { PlixActor, PlixInPicture } from "./plix/actor";
+import type { TActorProps } from "./plix/actor";
 
 export type TEmptyArt =
   | "tasks"
@@ -33,10 +34,12 @@ const LEAF = ["#8fd69b", "#46a758", "#2f7d3f"];
 const WOOD = ["#d9a066", "#b87a3f", "#8c5828"];
 const INK = "#1b1440";
 
+type OnProps = TActorProps & { x: number; y: number; size?: number };
+
 /** Plix with its feet on `x`, `y` */
-const On = ({ x, y, mood = "stand", size = 0.62 }: { x: number; y: number; mood?: TMood; size?: number }) => (
-  <g transform={`translate(${x - 84 * size} ${y - 138 * size}) scale(${size})`}>
-    <Plix mood={mood} />
+const On = ({ x, y, size = 0.6, ...actor }: OnProps) => (
+  <g transform={`translate(${x} ${y}) scale(${size})`}>
+    <PlixInPicture isCurious {...actor} />
   </g>
 );
 
@@ -120,7 +123,7 @@ const ART: Record<Exclude<TEmptyArt, "tasks" | "rest">, ReactNode> = {
           <Box x={x} y={top + 10} w={20} h={132 - top} colors={colors} />
         </g>
       ))}
-      <On x={130} y={89} mood="wave" />
+      <On x={130} y={89} first="hello" />
     </>
   ),
   goal: (
@@ -133,7 +136,7 @@ const ART: Record<Exclude<TEmptyArt, "tasks" | "rest">, ReactNode> = {
         <Facet at="136,28 172,38 136,40" fill={SUN[0]} />
         <Facet at="172,38 136,40 136,54" fill={SUN[2]} />
       </g>
-      <On x={101} y={86} size={0.56} />
+      <On x={105} y={89} size={0.54} first="land" />
     </>
   ),
   chat: (
@@ -180,7 +183,7 @@ const ART: Record<Exclude<TEmptyArt, "tasks" | "rest">, ReactNode> = {
       <Line d="M32 96h44" />
       <Line d="M32 110h50" />
       <Line d="M32 124h26" />
-      <On x={136} y={141} size={0.82} />
+      <On x={140} y={142} size={0.74} />
     </>
   ),
   board: (
@@ -193,7 +196,7 @@ const ART: Record<Exclude<TEmptyArt, "tasks" | "rest">, ReactNode> = {
       </g>
       <Line d="M60 66c14-10 18 20 32 6" color={V.middle} width={4} />
       <Line d="M36 94h22l12-10 12 12 18-8" color={LEAF[1]} width={4} />
-      <On x={150} y={141} size={0.7} mood="wave" />
+      <On x={150} y={141} size={0.66} first="hello" />
     </>
   ),
   team: (
@@ -201,15 +204,9 @@ const ART: Record<Exclude<TEmptyArt, "tasks" | "rest">, ReactNode> = {
       <path d="M4 126c60 9 130 9 192 0" fill="none" stroke={WOOD[2]} strokeWidth="5" />
       <Facet at="168,128 186,106 194,124" fill={LEAF[1]} />
       <Facet at="168,128 194,124 184,138" fill={LEAF[2]} />
-      <g transform="translate(4 62) scale(.48)">
-        <Plix mood="stand" paper="green" />
-      </g>
-      <g transform="translate(58 30) scale(.72)">
-        <Plix mood="stand" />
-      </g>
-      <g transform="translate(194 72) scale(-.42 .42)">
-        <Plix mood="wave" paper="orange" />
-      </g>
+      <On x={40} y={129} size={0.42} paper="green" late={2.3} />
+      <On x={98} y={132} size={0.64} />
+      <On x={154} y={129} size={0.38} paper="orange" late={5.1} first="hello" />
     </>
   ),
   office: (
@@ -222,12 +219,10 @@ const ART: Record<Exclude<TEmptyArt, "tasks" | "rest">, ReactNode> = {
       <Facet at="93,38 118,28 158,66 130,78" fill={V.middle} />
       <circle cx="93" cy="92" r="19" fill={INK} />
       <clipPath id="plivix-art-hole">
-        <path d="M74 20h110v80h-73a19 19 0 01-37-8z" />
+        <path d="M74 20h38v72a19 19 0 01-38 0z" />
       </clipPath>
       <g clipPath="url(#plivix-art-hole)">
-        <g transform="translate(46 66) scale(.5)">
-          <Plix mood="peek" />
-        </g>
+        <On x={93} y={121} size={0.32} base="peek" />
       </g>
       <path d="M93 118h-14" stroke={WOOD[2]} strokeWidth="5" />
     </>
@@ -235,9 +230,7 @@ const ART: Record<Exclude<TEmptyArt, "tasks" | "rest">, ReactNode> = {
   mail: (
     <>
       <g className="art-hover">
-        <g transform="translate(34 4) scale(.84)">
-          <Plix mood="fly" />
-        </g>
+        <On x={104} y={112} size={0.68} base="fly" />
         <path d="M96 102l-6 10M112 100l8 10" stroke={SUN[2]} strokeWidth="4" />
         <Facet at="78,110 132,106 136,138 82,142" fill={PAPER[0]} />
         <Facet at="78,110 132,106 108,128" fill={PAPER[1]} />
@@ -248,7 +241,7 @@ const ART: Record<Exclude<TEmptyArt, "tasks" | "rest">, ReactNode> = {
   ),
   search: (
     <>
-      <On x={72} y={141} size={0.86} mood="look" />
+      <On x={72} y={141} size={0.8} />
       <g className="art-search">
         <path d="M156 108l18 30" stroke={WOOD[2]} strokeWidth="9" />
         <circle cx="146" cy="88" r="23" fill={V.light} fillOpacity=".4" stroke={V.shade} strokeWidth="6" />
@@ -265,7 +258,7 @@ const ART: Record<Exclude<TEmptyArt, "tasks" | "rest">, ReactNode> = {
       <g className="art-sign" style={{ "--i": 1 } as React.CSSProperties}>
         <Facet at="166,68 122,68 108,79 122,90 166,90" fill={LEAF[1]} />
       </g>
-      <On x={66} y={141} size={0.86} mood="look" />
+      <On x={62} y={141} size={0.8} first="startle" />
     </>
   ),
   lock: (
@@ -275,7 +268,7 @@ const ART: Record<Exclude<TEmptyArt, "tasks" | "rest">, ReactNode> = {
       <Facet at="144,92 144,142 56,142" fill={SUN[2]} />
       <circle cx="100" cy="112" r="7" fill={INK} />
       <path d="M100 112v16" stroke={INK} strokeWidth="6" />
-      <On x={100} y={56} size={0.4} mood="look" />
+      <On x={100} y={57} size={0.36} />
     </>
   ),
 };
@@ -283,8 +276,8 @@ const ART: Record<Exclude<TEmptyArt, "tasks" | "rest">, ReactNode> = {
 /** A picture for a place with nothing in it, folded from paper. Its things move once when it appears. */
 export function EmptyArt({ art, className }: { art: TEmptyArt; className?: string }) {
   // Where tasks will come Plix waves, and where all is done it has a rest
-  if (art === "tasks" || art === "rest")
-    return <Mascot mood={art === "rest" ? "rest" : "wave"} className={cn("h-24", className)} />;
+  if (art === "tasks") return <PlixActor first="hello" isCurious className={cn("h-24", className)} />;
+  if (art === "rest") return <PlixActor base="sleep" className={cn("h-24", className)} />;
   return (
     <svg
       viewBox="0 0 200 150"

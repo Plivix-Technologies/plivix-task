@@ -251,6 +251,7 @@ function finish(taskId: string, start: TPoint | undefined, copy: HTMLElement | u
   const draw = () => {
     const point = findPoint() ?? start;
     if (!point) return;
+    lastPoint = { ...point, at: performance.now() };
     const layer = openLayer(1500);
     const tick = document.createElement("span");
     tick.style.cssText = `position:absolute;left:${point.x - 13}px;top:${point.y - 13}px;width:26px;height:26px`;
@@ -280,6 +281,59 @@ function finish(taskId: string, start: TPoint | undefined, copy: HTMLElement | u
   // It lands first
   setTimeout(draw, !isQuiet && copy && isInSight ? MOVE_MS * 0.6 : 0);
   for (const listener of listeners) listener(taskId);
+}
+
+let lastPoint: (TPoint & { at: number }) | undefined;
+
+/** Where the tick of the last finished task was. Without one, or after a while, it is the middle of the window. */
+export const lastTick = (): TPoint =>
+  lastPoint && performance.now() - lastPoint.at < 6000
+    ? { x: lastPoint.x, y: lastPoint.y }
+    : { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+
+/** A paper plane takes a finished task from its tick to `to`, on a curve and with a trail. */
+export function sendPlane(to: TPoint, ms: number) {
+  const from = lastTick();
+  const layer = openLayer(ms + 500);
+  const top = { x: (from.x + to.x) / 2, y: Math.min(from.y, to.y) - 120 };
+  const at = (share: number): TPoint => ({
+    x: (1 - share) ** 2 * from.x + 2 * share * (1 - share) * top.x + share ** 2 * to.x,
+    y: (1 - share) ** 2 * from.y + 2 * share * (1 - share) * top.y + share ** 2 * to.y,
+  });
+  const steps = 24;
+  const frames = Array.from({ length: steps + 1 }, (_, step) => {
+    const share = (step / steps) ** 1.5;
+    const [here, next] = [at(share), at(Math.min(share + 0.02, 1.02))];
+    const angle = (Math.atan2(next.y - here.y, next.x - here.x) * 180) / Math.PI;
+    const size = Math.min(step / 5, 1) * (1 - Math.max(step / steps - 0.8, 0) * 2.5);
+    return { ...here, transform: `translate(${here.x}px, ${here.y}px) rotate(${angle}deg) scale(${size})` };
+  });
+  const plane = document.createElement("span");
+  plane.style.cssText = "position:absolute;left:-20px;top:-16px;width:40px;height:32px";
+  plane.innerHTML = svg(
+    "0 0 40 32",
+    '<path d="M39 16L2 1l9 15z" fill="#ffd257"/><path d="M39 16L2 31l9-15z" fill="#ff9d14"/><path d="M39 16L11 16l-3 6z" fill="#c96300"/>',
+    "inset:0;width:100%;height:100%"
+  );
+  for (const [index, { x, y }] of frames.entries()) {
+    if (index < 3 || index > steps - 2) continue;
+    const dot = document.createElement("span");
+    const size = 3 + (index % 3) * 2;
+    dot.style.cssText = `position:absolute;left:${x - size / 2}px;top:${y - size / 2}px;width:${size}px;height:${size}px;border-radius:50%;background:${index % 2 ? "#ffc93c" : "#a99bf5"};opacity:0`;
+    layer.append(dot);
+    dot.animate(
+      [
+        { opacity: 1, transform: "none" },
+        { opacity: 0, transform: "translateY(14px) scale(0.2)" },
+      ],
+      { duration: 420, delay: (index / steps) * ms, easing: "ease-out" }
+    );
+  }
+  layer.append(plane);
+  plane.animate(
+    frames.map(({ transform }) => ({ transform })),
+    { duration: ms, fill: "both" }
+  );
 }
 
 const listeners = new Set<(taskId: string) => void>();
