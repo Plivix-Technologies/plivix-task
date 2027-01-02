@@ -47,7 +47,10 @@ function TabContent({ icon, isActive, count = 0, children }: TabContentProps) {
         {icon}
         {children}
         {count > 0 && (
-          <span className="absolute -top-2 left-3.5 min-w-4 rounded-full bg-danger-primary px-1 text-center text-[10px] leading-4 font-semibold text-white">
+          <span
+            key={count}
+            className="plivix-pop absolute -top-2 left-3.5 min-w-4 rounded-full bg-danger-primary px-1 text-center text-[10px] leading-4 font-semibold text-white"
+          >
             {count > 99 ? "99+" : count}
           </span>
         )}

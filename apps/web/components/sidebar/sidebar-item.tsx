@@ -113,7 +113,10 @@ function AppSidebarItemIcon({ icon, highlight, badge, hasDot }: AppSidebarItemIc
       )}
       <span className="relative flex">{icon}</span>
       {badge ? (
-        <span className="absolute -top-0.5 left-4.5 min-w-4 rounded-full bg-danger-primary px-1 text-center text-[10px] leading-4 font-semibold text-white">
+        <span
+          key={badge}
+          className="plivix-pop absolute -top-0.5 left-4.5 min-w-4 rounded-full bg-danger-primary px-1 text-center text-[10px] leading-4 font-semibold text-white"
+        >
           {badge > 99 ? "99+" : badge}
         </span>
       ) : (

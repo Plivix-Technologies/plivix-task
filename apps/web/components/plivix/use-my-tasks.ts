@@ -12,7 +12,7 @@ import { UserService } from "@/services/user.service";
 const userService = new UserService();
 const PAGE = 100;
 
-const fetchMyTasks = async (workspaceSlug: string, userId: string) => {
+export const fetchMyTasks = async (workspaceSlug: string, userId: string) => {
   const tasks: TIssue[] = [];
   for (let page = 0; page < 10; page += 1) {
     // oxlint-disable-next-line no-await-in-loop -- each page tells if there is another

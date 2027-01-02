@@ -75,7 +75,9 @@ export const AgendaCard = observer(function AgendaCard({ workspaceSlug, tasks, o
           })}
         </div>
         <div className="flex-1">
-          {tasks && !items.length && !hasMeetings(day) && <HomeCardEmpty>Nothing on this day.</HomeCardEmpty>}
+          {tasks && !items.length && !hasMeetings(day) && (
+            <HomeCardEmpty art="calendar">Nothing on this day.</HomeCardEmpty>
+          )}
           <DayMeetings workspaceSlug={workspaceSlug} occurrences={occurrences} day={day} className="mx-1 mb-1" />
           {items.map((task) => (
             <TaskRow key={task.id} task={task} openTask={openTask} />

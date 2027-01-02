@@ -277,7 +277,7 @@ export const IssueBlock = observer(function IssueBlock(props: IssueBlockProps) {
             )}
           </div>
           {/* The circle in front of the name shows and changes the status */}
-          <div role="presentation" className="shrink-0" onClick={stopRowClick}>
+          <div role="presentation" className="shrink-0" data-task-status={issue.id} onClick={stopRowClick}>
             <StateSelect
               value={issue.state_id}
               onChange={(stateId) => void updateIssue?.(issue.project_id, issue.id, { state_id: stateId })}

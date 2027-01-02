@@ -38,7 +38,9 @@ export const SpacesCard = observer(function SpacesCard({ workspaceSlug }: { work
         )
       }
     >
-      {!joinedProjectIds.length && <HomeCardEmpty>Work starts in a space: one for each team or client.</HomeCardEmpty>}
+      {!joinedProjectIds.length && (
+        <HomeCardEmpty art="spaces">Work starts in a space: one for each team or client.</HomeCardEmpty>
+      )}
       {joinedProjectIds.map((id) => {
         const space = getProjectById(id);
         if (!space) return null;

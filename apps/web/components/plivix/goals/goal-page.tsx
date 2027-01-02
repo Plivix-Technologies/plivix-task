@@ -82,7 +82,10 @@ const TargetRow = observer(function TargetRow(props: RowProps) {
           </p>
         )}
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-layer-3">
-          <div className="h-full rounded-full" style={{ width: `${progress * 100}%`, backgroundColor: color }} />
+          <div
+            className="plivix-grow-x h-full rounded-full transition-[width] duration-700"
+            style={{ width: `${progress * 100}%`, backgroundColor: color }}
+          />
         </div>
       </div>
       <div className={cn("flex items-center gap-4", type !== "done" && "max-md:w-full")}>

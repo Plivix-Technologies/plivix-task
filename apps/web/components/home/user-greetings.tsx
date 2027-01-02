@@ -9,6 +9,7 @@ import { useTranslation } from "@plane/i18n";
 import type { IUser } from "@plane/types";
 // plane ui
 // hooks
+import { StreakChip } from "@/components/plivix/motion/streak-chip";
 import { useCurrentTime } from "@/hooks/use-current-time";
 
 export interface IUserGreetingsView {
@@ -47,9 +48,12 @@ export function UserGreetingsView(props: IUserGreetingsView) {
 
   return (
     <div className="mt-1 flex items-baseline justify-between gap-4">
-      <h2 className="text-h4-semibold">
-        {t("good")} {t(greeting)}, {user?.first_name} {user?.last_name}
-      </h2>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <h2 className="text-h4-semibold">
+          {t("good")} {t(greeting)}, {user?.first_name} {user?.last_name}
+        </h2>
+        <StreakChip />
+      </div>
       <p className="hidden text-body-xs-regular whitespace-nowrap text-tertiary sm:block">
         {weekDay}, {date} {timeString}
       </p>

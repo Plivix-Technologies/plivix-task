@@ -17,6 +17,7 @@ import { useAppRouter } from "@/hooks/use-app-router";
 import type { TGoal } from "@/services/goal.service";
 import { SectionPage } from "../section-page";
 import { GoalDialog } from "./goal-dialog";
+import { EmptyArt } from "../motion/empty-art";
 import { ProgressCircle } from "./progress-circle";
 import { useGoals } from "./use-goals";
 
@@ -136,7 +137,8 @@ export const GoalsPage = observer(function GoalsPage({ workspaceSlug }: { worksp
             onClick={() => setIsOpen(true)}
             className="flex flex-col items-center gap-1 rounded-lg border border-dashed border-strong px-4 py-10 text-center hover:bg-layer-transparent-hover"
           >
-            <span className="text-body-xs-medium text-primary">Set your first goal</span>
+            <EmptyArt art="goal" />
+            <span className="mt-2 text-body-xs-medium text-primary">Set your first goal</span>
             <span className="text-caption-md-regular text-tertiary">
               Give it targets, such as a number, an amount or tasks that are done, and see how far you are.
             </span>
