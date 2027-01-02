@@ -65,7 +65,27 @@ const SOUNDS = {
     const from = Math.min(step, SCALE.length - 1);
     return [...bar(0, SCALE[from]), ...bar(0.09, SCALE[from] * 1.5, 0.45)];
   },
-  feast: () => [0, 2, 3, 5].flatMap((step, index) => bar(index * 0.11, SCALE[step], index === 3 ? 0.8 : 0.3)),
+  /** Plix comes down on something */
+  thump: () => [
+    { at: 0, pitch: 170, to: 52, length: 0.2, loud: 2.2 },
+    { at: 0, pitch: 520, to: 180, length: 0.05, loud: 0.5, shape: "triangle" as const },
+  ],
+  /** It winds up and spins, higher and higher */
+  rise: () =>
+    Array.from({ length: 12 }, (_, index) => ({
+      at: 0.5 + index * 0.06 - index ** 2 * 0.0008,
+      pitch: 330 * 2 ** (index / 7),
+      length: 0.07,
+      loud: 0.3 + index * 0.035,
+      shape: "triangle" as const,
+    })),
+  /** It unfolds: a deep one under a chord, and bells that run up */
+  bloom: () => [
+    { at: 0, pitch: 130, to: 48, length: 0.5, loud: 2.4 },
+    ...[261.63, 392, 523.25, 659.25].map((pitch) => ({ at: 0.02, pitch, length: 1.5, loud: 0.55 })),
+    ...[0, 2, 3, 5].flatMap((step, index) => bar(0.1 + index * 0.085, SCALE[step] * 2, index === 3 ? 1 : 0.35)),
+  ],
+  tick: (step: number) => bar(0, SCALE[step % SCALE.length], 0.12),
   chirp: (step: number) => {
     const pitch = 2100 + (step % 3) * 260;
     return [

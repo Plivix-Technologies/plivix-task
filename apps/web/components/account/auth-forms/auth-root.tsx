@@ -14,7 +14,7 @@ import { Banner } from "@makeplane/propel/components/banner";
 import { OAuthOptions } from "@plane/blocks/auth";
 import { useTranslation } from "@plane/i18n";
 // helpers
-import { Mascot } from "@/components/plivix/motion/mascot";
+import { PlixActor } from "@/components/plivix/motion/plix/actor";
 import type { TAuthErrorInfo } from "@/helpers/authentication.helper";
 import {
   EAuthModes,
@@ -164,8 +164,8 @@ function AuthContainer({ children }: { children: React.ReactNode }) {
   return (
     <div className="mt-6 flex w-full flex-grow flex-col items-center justify-center py-6">
       <div className="plivix-auth-card relative w-full max-w-[27rem]">
-        <span className="absolute -top-[74px] right-8 h-[76px] overflow-hidden px-3">
-          <Mascot mood="peek" className="h-24" />
+        <span className="absolute -top-28 right-8 h-[114px] overflow-hidden px-3">
+          <PlixActor base="peek" first="popUp" isCurious className="mt-1 h-36" />
         </span>
         <div className="relative flex w-full flex-col gap-6 rounded-2xl bg-surface-1 px-6 py-8 shadow-raised-200 sm:px-9 sm:py-10">
           {children}

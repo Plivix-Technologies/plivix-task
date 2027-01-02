@@ -3,29 +3,29 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import { format } from "date-fns";
 import { observer } from "mobx-react";
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
-import { cn } from "@plane/utils";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useProjectState } from "@/hooks/store/use-project-state";
 import { useUser } from "@/hooks/store/user";
 import { fetchMyTasks } from "../use-my-tasks";
+import { FeastShow } from "./feast-show";
 import { Flame } from "./flame";
-import { Mascot } from "./mascot";
-import { EXIT } from "./motion-provider";
+import { PlixActor } from "./plix/actor";
+import type { TActor } from "./plix/actor";
+import type { TClipName } from "./plix/clips";
 import { play } from "./sounds";
 import { getDayNumbers } from "./streak";
 import type { TDayNumbers } from "./streak";
-import { burst, isStill, onTaskFinished, openLayer } from "./task-motion";
-import { CountUp } from "./use-count-up";
+import { isStill, onTaskFinished, sendPlane } from "./task-motion";
 
 const PRAISE = ["Nicely done!", "One less to do!", "Great work!", "You are on a roll!", "That was quick!"];
-const BANNER_MS = 3800;
-const DAY_MS = 7000;
+const BANNER_MS = 4600;
 /** The server has the change by then, and the tick on the task itself is over. Tasks finished meanwhile count too. */
 const WAIT_MS = 900;
+/** The plane with the task reaches the bar after this time, in seconds */
+const PLANE = 0.95;
 const BOUNCE = { type: "spring", visualDuration: 0.45, bounce: 0.45 } as const;
 
 const storageKey = (userId: string) => `plivix_day_done_${userId}`;
@@ -45,36 +45,65 @@ function DayBar({ finished, left }: Pick<TFeast, "finished" | "left">) {
       <m.span
         initial={barAt((finished - 1) / total)}
         animate={barAt(finished / total)}
-        transition={{ ...BOUNCE, delay: 0.35 }}
+        transition={{ ...BOUNCE, delay: PLANE }}
         className="absolute inset-y-0 -left-full w-[200%] rounded-full bg-[#46a758] before:absolute before:inset-x-2 before:top-[3px] before:h-1 before:rounded-full before:bg-white/35"
       />
     </span>
   );
 }
 
+const TRICKS: TClipName[] = ["cheer", "spin", "dance", "hello"];
+
 function Banner({ feast, onClose }: { feast: TFeast; onClose: () => void }) {
   const { id, finished, left, streak } = feast;
+  const actor = useRef<TActor>(null);
+  const bar = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    if (isStill()) return;
+    const timers = [
+      // The card is in its place by then
+      setTimeout(
+        () => {
+          const box = bar.current?.getBoundingClientRect();
+          if (!box) return;
+          const share = finished / (finished + left);
+          sendPlane({ x: box.left + box.width * share, y: box.top + box.height / 2 }, 600);
+        },
+        PLANE * 1000 - 600
+      ),
+      setTimeout(() => play("done", finished - 1), PLANE * 1000),
+      setTimeout(() => actor.current?.play(TRICKS[finished % TRICKS.length]), PLANE * 1000 + 520),
+    ];
+    return () => timers.forEach(clearTimeout);
+  }, [finished, left]);
+
   return (
     <m.button
       type="button"
       onClick={onClose}
-      initial={{ y: 160, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      exit={{ y: 160, opacity: 0, transition: EXIT }}
-      transition={BOUNCE}
-      className="pointer-events-auto absolute right-4 bottom-4 flex w-80 max-w-[calc(100vw-2rem)] items-end gap-3 rounded-2xl border-2 border-b-[5px] border-subtle bg-surface-1 px-4 pt-3 pb-3.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-accent-strong max-md:inset-x-4 max-md:bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] max-md:w-auto"
+      initial={{ y: 190 }}
+      animate={{ y: 0 }}
+      exit={{ y: 320, transition: { duration: 0.28, ease: [0.5, 0, 0.9, 0.5] } }}
+      transition={{ type: "spring", visualDuration: 0.35, bounce: 0.3 }}
+      className="pointer-events-auto absolute right-5 bottom-5 w-84 max-w-[calc(100vw-2rem)] text-left outline-none max-md:inset-x-4 max-md:bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] max-md:w-auto"
     >
-      <Mascot mood="cheer" className="-mt-9 h-21" />
-      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+      {/* Plix comes up behind the card and stands on its edge */}
+      <span className="absolute bottom-full left-6 block h-28 [clip-path:inset(-120px_-90px_0)]">
+        <PlixActor ref={actor} first="popUp" className="h-full translate-y-[3px] will-change-transform" />
+      </span>
+      <span className="relative flex flex-col gap-2 rounded-2xl border-2 border-b-[5px] border-subtle bg-surface-1 px-4 pt-3 pb-3.5">
         <span className="flex items-center justify-between gap-2">
-          <span className="truncate text-body-md-semibold text-primary">{PRAISE[id % PRAISE.length]}</span>
-          <span className="flex shrink-0 items-center gap-1 text-body-sm-semibold text-[#d9650b] dark:text-[#ff9d45]">
-            <Flame className="h-4.5" />
+          <span className="truncate text-h6-semibold text-primary">{PRAISE[id % PRAISE.length]}</span>
+          <span className="flex shrink-0 items-center gap-1 text-body-md-semibold text-[#d9650b] dark:text-[#ff9d45]">
+            <Flame className="h-5" />
             <span className="sr-only">Streak in days:</span>
             {streak}
           </span>
         </span>
-        <DayBar finished={finished} left={left} />
+        <span ref={bar}>
+          <DayBar finished={finished} left={left} />
+        </span>
         <span className="text-caption-md-medium text-tertiary">
           {left ? `${plural(finished, "task")} done today, ${left} to go` : `${plural(finished, "task")} done today`}
         </span>
@@ -83,79 +112,9 @@ function Banner({ feast, onClose }: { feast: TFeast; onClose: () => void }) {
   );
 }
 
-function DayDone({ feast, onClose }: { feast: TFeast; onClose: () => void }) {
-  const plix = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (isStill()) return;
-    const timer = setTimeout(() => {
-      const box = plix.current?.getBoundingClientRect();
-      if (!box) return;
-      const reach = Math.min(window.innerWidth, 620) / 2.2;
-      burst(openLayer(1600), box.left + box.width / 2, box.top + box.height / 2, reach, 28);
-    }, 420);
-    return () => clearTimeout(timer);
-  }, []);
-
-  return (
-    <m.button
-      type="button"
-      onClick={onClose}
-      initial={{ opacity: 0, scale: 0.7 }}
-      animate={{ opacity: 1, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.9, transition: EXIT }}
-      transition={BOUNCE}
-      className="pointer-events-auto relative flex w-full max-w-88 flex-col items-center rounded-3xl border-2 border-b-[6px] border-subtle bg-surface-1 px-6 pt-7 pb-7 text-center shadow-overlay-200 outline-none focus-visible:ring-2 focus-visible:ring-accent-strong"
-    >
-      <div ref={plix}>
-        <Mascot mood="cheer" className="h-34" />
-      </div>
-      <span className="mt-4 text-h4-semibold text-primary">Today is done!</span>
-      <span className="mt-1 text-body-sm-regular text-secondary">
-        You finished {plural(feast.finished, "task")}. Nothing else is due.
-      </span>
-      <span className="mt-5 flex items-center gap-2 text-h5-semibold text-[#d9650b] dark:text-[#ff9d45]">
-        <Flame className="h-8" />
-        <span>
-          <CountUp value={feast.streak} /> day streak
-        </span>
-      </span>
-      <span aria-hidden="true" className="mt-4 flex gap-2">
-        {feast.week.map(({ date, hasFinished }, index) => (
-          <span key={date.toISOString()} className="flex flex-col items-center gap-1.5">
-            <span className="text-caption-md-medium text-tertiary">{format(date, "EEEEE")}</span>
-            <m.span
-              initial={{ scale: hasFinished ? 0 : 1 }}
-              animate={{ scale: 1 }}
-              transition={{ ...BOUNCE, delay: 0.5 + index * 0.08 }}
-              className={cn(
-                "grid size-7 place-items-center rounded-full",
-                hasFinished ? "bg-[#ff8a1f] text-white" : "bg-layer-3"
-              )}
-            >
-              {hasFinished && (
-                <svg
-                  viewBox="0 0 16 16"
-                  className="size-4"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M3.5 8.5l3 3 6-7" />
-                </svg>
-              )}
-            </m.span>
-          </span>
-        ))}
-      </span>
-    </m.button>
-  );
-}
-
 /**
  * After the person finishes one of their tasks, Plix jumps up with how much of today is done and the streak. Once a
- * day, after the last task that is due today or late, it does so in the middle of the page.
+ * day, after the last task that is due today or late, the feast of the day takes the whole window.
  */
 export const TaskFeast = observer(function TaskFeast({ workspaceSlug }: { workspaceSlug: string }) {
   const { data: me } = useUser();
@@ -180,7 +139,7 @@ export const TaskFeast = observer(function TaskFeast({ workspaceSlug }: { worksp
       const today = new Date().toDateString();
       const isDayDone = !numbers.left && numbers.dueDone > 0 && localStorage.getItem(storageKey(userId)) !== today;
       if (isDayDone) localStorage.setItem(storageKey(userId), today);
-      play(isDayDone ? "feast" : "done", numbers.finished - 1);
+      if (!isDayDone && isStill()) play("done", numbers.finished - 1);
       setFeast({ ...numbers, id: numbers.finished, isDayDone });
     };
     const stop = onTaskFinished((taskId) => {
@@ -197,28 +156,18 @@ export const TaskFeast = observer(function TaskFeast({ workspaceSlug }: { worksp
   }, [workspaceSlug, me?.id, getIssueById, getStateById]);
 
   useEffect(() => {
-    if (!feast) return;
-    const timer = setTimeout(() => setFeast(null), feast.isDayDone ? DAY_MS : BANNER_MS);
+    if (!feast || feast.isDayDone) return;
+    const timer = setTimeout(() => setFeast(null), BANNER_MS);
     return () => clearTimeout(timer);
   }, [feast]);
 
   const close = () => setFeast(null);
   return (
-    <div role="status" className="pointer-events-none fixed inset-0 z-[59] grid place-items-center px-6">
+    <div role="status" className="pointer-events-none fixed inset-0 z-[59] overflow-clip">
       <AnimatePresence>
-        {feast?.isDayDone && (
-          <m.div
-            key="backdrop"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0, transition: EXIT }}
-            onClick={close}
-            className="pointer-events-auto absolute inset-0 bg-backdrop"
-          />
-        )}
         {feast &&
           (feast.isDayDone ? (
-            <DayDone key="day" feast={feast} onClose={close} />
+            <FeastShow key="day" numbers={feast} onClose={close} />
           ) : (
             <Banner key={feast.id} feast={feast} onClose={close} />
           ))}
