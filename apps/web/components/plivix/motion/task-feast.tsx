@@ -33,16 +33,19 @@ type TFeast = TDayNumbers & { id: number; isDayDone: boolean };
 
 const plural = (count: number, one: string) => `${count} ${one}${count === 1 ? "" : "s"}`;
 
+/** The bar is twice the track's width and slides, so a bounce past the end never opens a gap on the left. */
+const barAt = (share: number) => ({ x: `${(share - 1) * 50}%` });
+
 /** How much of today is done. The bar goes from where it was to where it is now. */
 function DayBar({ finished, left }: Pick<TFeast, "finished" | "left">) {
   const total = finished + left;
   return (
     <span className="relative block h-3.5 w-full overflow-hidden rounded-full bg-layer-3">
       <m.span
-        initial={{ width: `${((finished - 1) / total) * 100}%` }}
-        animate={{ width: `${(finished / total) * 100}%` }}
+        initial={barAt((finished - 1) / total)}
+        animate={barAt(finished / total)}
         transition={{ ...BOUNCE, delay: 0.35 }}
-        className="absolute inset-y-0 left-0 rounded-full bg-[#46a758] before:absolute before:inset-x-2 before:top-[3px] before:h-1 before:rounded-full before:bg-white/35"
+        className="absolute inset-y-0 -left-full w-[200%] rounded-full bg-[#46a758] before:absolute before:inset-x-2 before:top-[3px] before:h-1 before:rounded-full before:bg-white/35"
       />
     </span>
   );
